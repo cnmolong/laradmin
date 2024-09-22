@@ -1,0 +1,47 @@
+@import "main.css";
+@import "icon.css";
+@import "animation.css";
+@import "iconfont.css";
+
+.mt-10{margin-top: 10px;}
+.mb-10{margin-bottom: 10px;}
+.m-10{margin: 10px;}
+
+radio,checkbox{transform: scale(0.7);}
+
+.text-blod{font-weight: bold;}
+
+.cu-modal{z-index: 10;}
+
+/* flex start */
+/* flex布局的方向 */
+.flex-direction-column,.flex-column {flex-direction: column;}
+.flex-direction-row,.flex-row {flex-direction: row;}
+.flex-direction-column-reverse,.flex-column-reverse {flex-direction: column-reverse;}
+.flex-direction-row-reverse,.flex-row-reverse {flex-direction: row-reverse;}
+
+/* flex容器设置换行 */
+.flex-wrap {flex-wrap: wrap;}
+
+.flex-nowrap {flex-wrap: nowrap;}
+
+/* flex容器自身垂直方向对齐方式 */
+.flex-center {align-self: center;}
+.flex-top {align-self: flex-start;}
+.flex-end {align-self: flex-end;}
+.flex-stretch {align-self: stretch;}
+
+/* flex子元素垂直方向对齐方式 */
+.flex-col-center {align-items: center;}
+.flex-col-top {align-items: flex-start;}
+.flex-col-bottom {align-items: flex-end;}
+/* flex子元素水平方向对齐方式 */
+.flex-row-center {justify-content: center;}
+.flex-row-left {justify-content: flex-start;}
+.flex-row-right {justify-content: flex-end;}
+.flex-row-between {justify-content: space-between;}
+.flex-row-around {justify-content: space-around;}
+
+.data-picker .uni-data-tree-input .input-value-border{border: none !important; color: #FFFFFF; height: auto;}
+.data-picker .uni-data-tree-input .input-value-border .text-color, .data-picker .uni-data-tree-input .input-value-border .placeholder{color: #ffffff;}
+.data-picker .uni-data-tree-input .input-value-border .input-arrow{border-color: #FFFFFF;}

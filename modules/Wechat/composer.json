@@ -1,0 +1,30 @@
+{
+    "name": "tensent/wechat",
+    "description": "",
+    "authors": [
+        {
+            "name": "molong",
+            "email": "molong@tensent.cn"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Wechat\\": "app/",
+            "Modules\\Wechat\\Database\\Factories\\": "database/factories/",
+            "Modules\\Wechat\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Wechat\\Tests\\": "tests/"
+        }
+    }
+}

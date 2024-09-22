@@ -1,0 +1,10 @@
+{
+    "Auth": true,
+    "System": true,
+    "Member": true,
+    "Ads": true,
+    "Wechat": true,
+    "Cms": true,
+    "Site": true,
+    "Workerman": true
+}
