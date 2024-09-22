@@ -20,7 +20,7 @@ export default defineConfig({
 		__INTLIFY_PROD_DEVTOOLS__: false
 	},
 	server: {
-		port: 8080,
+		// port: 8000,
 		host: true,
 		open: false,
 		proxy: {

@@ -10,7 +10,6 @@
         "laravel/framework": "^11.0",
         "nevadskiy/laravel-tree": "^0.5.0",
         "nwidart/laravel-modules": "^11.0",
-        "sent/tree": "^1.1",
         "tymon/jwt-auth": "^2.1",
         "w7corp/easywechat": "^6.15",
         "workerman/gateway-worker": "^3.1"
