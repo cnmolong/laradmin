@@ -1,86 +1,64 @@
 <template>
-<el-dialog :title="titleMap[mode]" v-model="visible" size="50%" destroy-on-close @closed="$emit('closed')">
-	<el-main>
-		<el-form ref="dialogForm" :model="form" :rules="rules" label-width="100px">
-			<el-form-item label="名称" prop="title">
-				<el-input v-model="form.title" placeholder="请输入名称" clearable />
-			</el-form-item>
-			<el-form-item label="编号" prop="code">
-				<el-input v-model="form.code" placeholder="请输入编号" clearable />
-			</el-form-item>
-			<el-form-item label="上级编号" prop="parent_code">
-				<el-input v-model="form.parent_code" placeholder="请输入上级编号" clearable />
-			</el-form-item>
-			<el-form-item label="状态" prop="status">
-				<el-select v-model="form.status" placeholder="请选择状态" clearable>
-					<el-option v-for="item in config_status" :key="item.value" :value="item.value" :label="item.label" />
-				</el-select>
-			</el-form-item>
-		</el-form>
-	</el-main>
-	<template #footer>
-		<el-button type="primary" @click="onSubmit" :loading="isSaveing">确人提交</el-button>
-		<el-button @click="visible = false;isSaveing = false">取消</el-button>
-	</template>
-</el-dialog>
+<a-modal v-model:open="visiabled" :title="titleMap[mode]" width="50%" :footer="null">
+	<a-layout-content>
+		<sent-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></sent-form>
+	</a-layout-content>
+</a-modal>
 </template>
 
 <script>
-export default{
+export default {
+	emits: ['success', 'closed'],
 	data(){
 		return {
-			visible: false,
-			isSaveing: false,
 			mode: 'add',
-			titleMap: {
-				add: '添加',
-				edit: '编辑',
-				show: '显示'
-			},
-			config_status: [
-				{label: '启用', value: 1},
-				{label: '禁用', value: 0}
+			titleMap: { add: '添加', edit: '编辑', show: '查看' },
+			form: {status: 1},
+			fields: [
+				{ name: 'parent_code', label: '上级编码', type: 'scSelectTree', apiObj: this.$API.system.area.list, props: {label: 'title', value: 'code'} },
+				{ name: 'title', label: '名称', type: 'string' },
+				{ name: 'code', label: '编码', type: 'string' },
+				{ name: 'status', label: '状态', type: 'boolean' }
 			],
-			form: {},
 			rules: {
-				title: [{required: true, message: '请输入配置标题', trigger: 'blur'}],
-			}
+				title: [{ required: true, message: '请输入模型标题' }],
+				name: [{ required: true, message: '请输入模型标识' }]
+			},
+			apiObj: this.$API.system.area.add,
+			visiabled: false,
+			isSaveing: false
 		}
 	},
 	mounted(){
 	},
-	methods: {
-		//显示
-		open(mode = 'add'){
-			this.mode = mode
-			this.visible = true;
-			return this
+	methods:{
+		open(mode){
+			this.mode = mode;
+			this.visiabled = true;
+			return this;
 		},
-		async onSubmit(){
-			this.$refs.dialogForm.validate(async (valid) => {
-				if(valid){
-					this.isSaveing = true;
-					let res = null
-					if(this.mode == 'add'){
-						res = await this.$API.system.area.add.post(this.form)
-					}else{
-						res = await this.$API.system.area.edit.post(this.form)
-					}
-					if(res.code == 1){
-						this.$message.success(res.message);
-						this.visible = false;
-						this.$emit('success')
-					}else{
-						this.$message.error(res.message);
-					}
-					this.isSaveing = false;
-				}
-			})
+		setData(data){
+			if(this.mode == 'edit'){
+				this.apiObj = this.$API.system.area.edit
+			}else{
+				this.apiObj = this.$API.system.area.add
+			}
+			Object.assign(this.form, data)
 		},
-		setData(data) {
-			this.form = data
-			this.form.status = data.status || 1
-		}
+		onSuccess(res){
+			if(res.code == 1){
+				this.$emit('success', res)
+				this.visiabled = false
+				this.isSaveing = false
+				this.$message.success("操作成功！")
+			}else{
+				this.$message.error(res.message)
+				this.isSaveing = false
+			}
+		},
 	}
 }
 </script>
+
+<style scoped>
+</style>

@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import vue from '@vitejs/plugin-vue'
 
+// https://vitejs.dev/config/
 export default defineConfig({
 	base:'./',
 	plugins: [vue()],
@@ -20,7 +21,7 @@ export default defineConfig({
 		__INTLIFY_PROD_DEVTOOLS__: false
 	},
 	server: {
-		// port: 8000,
+		port: 8080,
 		host: true,
 		open: false,
 		proxy: {

@@ -5,7 +5,7 @@
 /public/storage
 /storage/*.key
 /vendor
-/resources/admin-ant
+/resources/admin-bak
 .env
 .env.backup
 .env.production
@@ -20,3 +20,4 @@ yarn-error.log
 /.idea
 /.vscode
 composer.lock
+bootstrap/cache/*

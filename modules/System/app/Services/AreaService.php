@@ -43,7 +43,7 @@ class AreaService {
 			if($request->filled('is_tree') && $request->filled('is_tree') == 1){
 				$query = $query->get()->toArray();
 				$tree = new Tree();
-				$data = $tree->list_to_tree($query, 0, 'id', 'parent_id');
+				$data = $tree->list_to_tree($query, 0, 'code', 'parent_code');
 			}else{
 				$data = $query->get();
 			}

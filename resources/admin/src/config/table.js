@@ -1,12 +1,22 @@
 //数据表格配置
 
 import tool from '@/utils/tool'
+import { paginationConfig } from 'ant-design-vue/es/pagination'
 
 export default {
 	successCode: 1,												//请求完成代码
 	pageSize: 30,													//表格每一页条数
 	pageSizes: [30, 100, 200, 500],								//表格可设置的一页条数
 	paginationLayout: "total, sizes, prev, pager, next, jumper",	//表格分页布局，可设置"total, sizes, prev, pager, next, jumper"
+	paginationConfig: {
+		showLessItems: true,
+		showQuickJumper: true,
+		showSizeChanger: true,
+		pageSizeOptions: ['30', '100', '200', '500'],
+		showTotal: function (total) {
+			return `共 ${total} 条`
+		}
+	},
 	parseData: function (res) {										//数据分析
 		return {
 			data: res.data,				//分析无分页的数据字段结构

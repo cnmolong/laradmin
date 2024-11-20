@@ -101,6 +101,12 @@ class UsersService {
 		if ($request->filled('department_id')) {
 			$admins->department_id = $request->input('department_id');
 		}
+		if ($request->filled('avatar')) {
+			$admins->avatar = $request->input('avatar');
+		}
+		if ($request->filled('remark')) {
+			$admins->remark = $request->input('remark');
+		}
 		if ($request->filled('status')) {
 			$admins->status = $request->input('status');
 		}

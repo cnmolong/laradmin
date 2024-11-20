@@ -40,8 +40,8 @@ class Index extends BaseController {
 		$this->data['data'] = [
 			['label' => '系统名称', 'values' => 'SentCMS'],
 			['label' => '后端框架', 'values' => 'PHP8 + Laravel 11.*'],
-			['label' => '前端框架', 'values' => 'VITE + VUE3 + element-plus'],
-			['label' => '系统后台UI', 'values' => 'SCUI 1.6.9'],
+			['label' => '前端框架', 'values' => 'VITE + VUE3 + Ant-Design-Vue'],
+			['label' => '系统后台UI', 'values' => 'SentUI 1.0.0'],
 			['label' => 'Development', 'values' => 'molong']
 		];
 		return response()->json($this->data);

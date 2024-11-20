@@ -106,17 +106,56 @@ return new class extends Migration {
 			$table->collation = 'utf8mb4_unicode_ci';
 			$table->comment('系统定时任务表');
 		});
+		Schema::create('system_client', function (Blueprint $table) {
+			$table->id()->uniqid()->comment('主键id');
+			$table->string('title')->comment('客户端名称');
+			$table->string('app_id')->comment('客户端ID');
+			$table->string('secret')->comment('客户端密钥');
+			$table->string('redirect')->comment('回调地址');
+			$table->string('status')->default(1)->comment('状态 1正常 2禁用');
+			$table->timestamp('created_at')->nullable()->comment('创建时间');
+			$table->timestamp('updated_at')->nullable()->comment('更新时间');
+
+			$table->engine = 'InnoDB';
+			$table->charset = 'utf8mb4';
+			$table->collation = 'utf8mb4_unicode_ci';
+			$table->comment('系统客户端表');
+		});
+		Schema::create('system_client_menu', function (Blueprint $table) {
+			$table->id()->uniqid()->comment('主键id');
+			$table->string('client_id')->comment('客户端ID');
+			$table->unsignedBigInteger('parent_id')->default(0)->comment('父级id');
+			$table->string('position')->comment('菜单位置');
+			$table->string('name')->comment('菜单名称标识');
+			$table->string('title')->comment('菜单标题');
+			$table->string('url')->comment('菜单链接');
+			$table->string('icon')->nullable()->comment('菜单图标');
+			$table->string('sort')->default(0)->comment('排序');
+			$table->tinyInteger('is_show')->default(1)->comment('是否显示 1显示 2不显示');
+			$table->tinyInteger('is_blank')->default(1)->comment('是否新窗口打开 1是 2否');
+			$table->string('status')->default(1)->comment('状态 1正常 2禁用');
+			$table->timestamp('created_at')->nullable()->comment('创建时间');
+			$table->timestamp('updated_at')->nullable()->comment('更新时间');
+
+			$table->engine = 'InnoDB';
+			$table->charset = 'utf8mb4';
+			$table->collation = 'utf8mb4_unicode_ci';
+			$table->comment('系统客户端菜单表');
+		});
+
     }
 
     /**
      * Reverse the migrations.
      */
     public function down(): void {
-		Schema::drop('system_logs');
-		Schema::drop('system_configs');
-		Schema::drop('system_dicts');
-		Schema::drop('system_dict_groups');
-		Schema::drop('system_areas');
-		Schema::drop('system_crontabs');
+		Schema::dropIfExists('system_logs');
+		Schema::dropIfExists('system_configs');
+		Schema::dropIfExists('system_dicts');
+		Schema::dropIfExists('system_dict_groups');
+		Schema::dropIfExists('system_areas');
+		Schema::dropIfExists('system_client');
+		Schema::dropIfExists('system_client_menu');
+		Schema::dropIfExists('system_crontabs');
     }
 };

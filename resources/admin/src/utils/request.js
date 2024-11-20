@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { ElNotification, ElMessageBox } from 'element-plus';
+import { notification, Modal } from 'ant-design-vue';
 import sysConfig from "@/config";
 import tool from '@/utils/tool';
 import router from '@/router';
@@ -33,15 +33,16 @@ axios.interceptors.response.use(
 	(response) => {
 		if(response.data.code == 2000 || response.data.code == 2001){
 			if(!isMessage){
-				ElMessageBox.confirm('当前用户已被登出或无权限访问当前资源，请尝试重新登录后再操作。', '无权限访问', {
+				Modal.confirm({
+					title: '无权限访问',
+					content: '当前用户已被登出或无权限访问当前资源，请尝试重新登录后再操作。或登录状态已过期，请重新登录！',
 					type: 'error',
-					closeOnClickModal: false,
-					center: true,
-					confirmButtonText: '重新登录'
-				}).then(() => {
-					router.replace({path: '/login'});
-					isMessage = false;
-				}).catch(() => {})
+					okText: '重新登录',
+					onOk () {
+						router.replace({path: '/login'});
+						isMessage = false;
+					}
+				})
 				isMessage = true;
 			}
 		}
@@ -50,38 +51,39 @@ axios.interceptors.response.use(
 	(error) => {
 		if (error.response) {
 			if (error.response.status == 404) {
-				ElNotification.error({
-					title: '请求错误',
-					message: "Status:404，正在请求不存在的服务器记录！"
+				notification.error({
+					message: '请求错误',
+					description: "Status:404，正在请求不存在的服务器记录！"
 				});
 			} else if (error.response.status == 500) {
-				ElNotification.error({
-					title: '请求错误',
-					message: error.response.data.message || "Status:500，服务器发生错误！"
+				notification.error({
+					message: '请求错误',
+					description: error.response.data.message || "Status:500，服务器发生错误！"
 				});
 			} else if (error.response.status == 401 || error.response.status == 2000) {
 				if(!isMessage){
-					ElMessageBox.confirm('当前用户已被登出或无权限访问当前资源，请尝试重新登录后再操作。', '无权限访问', {
+					Modal.confirm({
+						title: '无权限访问',
+						content: '当前用户已被登出或无权限访问当前资源，请尝试重新登录后再操作。或登录状态已过期，请重新登录！',
 						type: 'error',
-						closeOnClickModal: false,
-						center: true,
-						confirmButtonText: '重新登录'
-					}).then(() => {
-						router.replace({path: '/login'});
-						isMessage = false;
-					}).catch(() => {})
+						okText: '重新登录',
+						onOk () {
+							router.replace({path: '/login'});
+							isMessage = false;
+						}
+					})
 					isMessage = true;
 				}
 			} else {
-				ElNotification.error({
-					title: '请求错误',
-					message: error.message || `Status:${error.response.status}，未知错误！`
+				notification.error({
+					message: '请求错误',
+					description: error.message || `Status:${error.response.status}，未知错误！`
 				});
 			}
 		} else {
-			ElNotification.error({
-				title: '请求错误',
-				message: "请求服务器无响应！"
+			notification.error({
+				message: '请求错误',
+				description: "请求服务器无响应！"
 			});
 		}
 

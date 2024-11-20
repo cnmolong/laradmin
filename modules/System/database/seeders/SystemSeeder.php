@@ -5,7 +5,7 @@ namespace Modules\System\Database\Seeders;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Hash;
+use Modules\Auth\Services\MenuService;
 
 class SystemSeeder extends Seeder
 {
@@ -16,6 +16,8 @@ class SystemSeeder extends Seeder
 		$this->insertSettingDict();
 		$this->insertDataAuthDict();
 		$this->insertAdsDict();
+		$this->insertClientMenuPosition();
+		$this->insertPermissions();
 	}
 
 	public function insertSettingDict(){
@@ -62,6 +64,42 @@ class SystemSeeder extends Seeder
 					'sort'    => 2,
 					'status'    => 1,
 					'remark'    => '系统Logo',
+					'created_at' => date('Y-m-d H:i:s'),
+					'updated_at' => date('Y-m-d H:i:s'),
+				],
+				[
+					'name'      => 'system_email',
+					'title'     => '邮箱',
+					'values'     => '',
+					'type'      => 'string',
+					'group' => 'base',
+					'sort'    => 6,
+					'status'    => 1,
+					'remark'    => '邮箱',
+					'created_at' => date('Y-m-d H:i:s'),
+					'updated_at' => date('Y-m-d H:i:s'),
+				],
+				[
+					'name'      => 'system_copyright',
+					'title'     => '版权信息',
+					'values'     => 'Copyright © 2019-2024 SentCMS All Rights Reserved.',
+					'type'      => 'string',
+					'group' => 'base',
+					'sort'    => 3,
+					'status'    => 1,
+					'remark'   => '版权信息',
+					'created_at' => date('Y-m-d H:i:s'),
+					'updated_at' => date('Y-m-d H:i:s'),
+				],
+				[
+					'name'      => 'system_icp',
+					'title'     => '备案信息',
+					'values'     => '',
+					'type'      => 'string',
+					'group' =>'base',
+					'sort'    => 4,
+					'status'    => 1,
+					'remark'    => '备案信息',
 					'created_at' => date('Y-m-d H:i:s'),
 					'updated_at' => date('Y-m-d H:i:s'),
 				]
@@ -142,6 +180,33 @@ class SystemSeeder extends Seeder
 					'group_name' => 'ads_places',
 					'title'     => '首页轮播',
 					'values'     => 'index_banner',
+					'sort'    => 2,
+					'status'    => 1,
+					'created_at' => date('Y-m-d H:i:s'),
+					'updated_at' => date('Y-m-d H:i:s'),
+				]
+			]);
+		}
+	}
+
+	public function insertClientMenuPosition(){
+		$group_id = DB::table('system_dict_groups')->insertGetId([
+			'parent_id'  => 0,
+			'title'      => '菜单位置',
+			'name'       => 'client_menu_position',
+			'sort'    => 3,
+			'status'    => 1,
+			'created_at' => date('Y-m-d H:i:s'),
+			'updated_at' => date('Y-m-d H:i:s'),
+		]);
+
+		if($group_id){
+			DB::table('system_dicts')->insert([
+				[
+					'group_id'  => $group_id,
+					'group_name' => 'client_menu_position',
+					'title'     => '顶部菜单',
+					'values'     => 'top',
 					'sort'    => 1,
 					'status'    => 1,
 					'created_at' => date('Y-m-d H:i:s'),
@@ -149,5 +214,19 @@ class SystemSeeder extends Seeder
 				]
 			]);
 		}
+	}
+
+	public function insertPermissions(){
+		$permissions = [
+			['title' => '系统', 'name' => 'system', 'path' => '/system', 'component' => '', 'type' => 'menu', 'sort' => 100, 'children' => [
+				['title' => '系统设置', 'name' => 'system.setting', 'path' => '/system/setting', 'component' => 'system/setting', 'type' => 'menu'],
+				['title' => '城市数据', 'name' => 'system.area', 'path' => '/system/area', 'component' => 'system/area', 'type' => 'menu'],
+				['title' => '字典管理', 'name' => 'system.dic', 'path' => '/system/dic', 'component' => 'system/dic', 'type' => 'menu'],
+				['title' => '客户端管理', 'name' => 'system.client', 'path' => '/system/client', 'component' => 'system/client', 'type' => 'menu'],
+				['title' => '系统日志', 'name' => 'system.log', 'path' => '/system/log', 'component' => 'system/log', 'type' => 'menu'],
+				['title' => '定时任务', 'name' => 'system.cronttab', 'path' => '/system/cronttab', 'component' => 'system/cronttab', 'type' => 'menu'],
+			]]
+		];
+		app(MenuService::class)->importMenu($permissions, 0);
 	}
 }

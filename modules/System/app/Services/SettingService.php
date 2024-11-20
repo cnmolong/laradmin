@@ -39,6 +39,22 @@ class SettingService {
 	}
 
 	public function update($request){
+		$request->validate([
+			'title' => 'required',
+			'name' => 'required',
+		]);
+		$config = Config::where('id', $request->input('id'))->first();
+
+
+		foreach ($config->setFilterFields($request->all()) as $key => $value) {
+			$config->$key = $value;
+		}
+		$config->save();
+
+		return $config;
+	}
+
+	public function saveSetting($request){
 		$data = $request->all();
 
 		foreach ($data as $key => $value) {

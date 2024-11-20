@@ -7,7 +7,7 @@ export default {
 		//移动端布局
 		ismobile: false,
 		//布局
-		layout: config.LAYOUT,
+		layout: tool.data.get('LAYOUT') || config.LAYOUT,
 		//菜单是否折叠 toggle
 		menuIsCollapse: config.MENU_IS_COLLAPSE,
 		//多标签栏
@@ -21,6 +21,7 @@ export default {
 			state.ismobile = key
 		},
 		SET_layout(state, key){
+			tool.data.set('LAYOUT', key)
 			state.layout = key
 		},
 		SET_theme(state, key){

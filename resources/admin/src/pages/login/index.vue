@@ -1,188 +1,141 @@
 <template>
-	<div class="login_bg">
-		<div class="login_adv" style="background-image: url(/static/images/auth_banner.jpg);">
-			<div class="login_adv__title">
-			</div>
-			<div class="login_adv__mask"></div>
-			<div class="login_adv__bottom">
-				© {{$CONFIG.APP_NAME}} {{$CONFIG.APP_VER}}
-			</div>
-		</div>
-		<div class="login_main">
-			<div class="login_config">
-				<el-button :icon="config.dark?'el-icon-sunny':'el-icon-moon'" circle type="info" @click="configDark"></el-button>
-				<el-dropdown trigger="click" placement="bottom-end" @command="configLang">
-					<el-button circle>
-						<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 512 512"><path d="M478.33 433.6l-90-218a22 22 0 0 0-40.67 0l-90 218a22 22 0 1 0 40.67 16.79L316.66 406h102.67l18.33 44.39A22 22 0 0 0 458 464a22 22 0 0 0 20.32-30.4zM334.83 362L368 281.65L401.17 362z" fill="currentColor"></path><path d="M267.84 342.92a22 22 0 0 0-4.89-30.7c-.2-.15-15-11.13-36.49-34.73c39.65-53.68 62.11-114.75 71.27-143.49H330a22 22 0 0 0 0-44H214V70a22 22 0 0 0-44 0v20H54a22 22 0 0 0 0 44h197.25c-9.52 26.95-27.05 69.5-53.79 108.36c-31.41-41.68-43.08-68.65-43.17-68.87a22 22 0 0 0-40.58 17c.58 1.38 14.55 34.23 52.86 83.93c.92 1.19 1.83 2.35 2.74 3.51c-39.24 44.35-77.74 71.86-93.85 80.74a22 22 0 1 0 21.07 38.63c2.16-1.18 48.6-26.89 101.63-85.59c22.52 24.08 38 35.44 38.93 36.1a22 22 0 0 0 30.75-4.9z" fill="currentColor"></path></svg>
-					</el-button>
-					<template #dropdown>
-						<el-dropdown-menu>
-							<el-dropdown-item v-for="item in lang" :key="item.value" :command="item" :class="{'selected':config.lang==item.value}">{{item.name}}</el-dropdown-item>
-						</el-dropdown-menu>
-					</template>
-				</el-dropdown>
-			</div>
-			<div class="login-form">
-				<div class="login-header">
-					<div class="logo">
-						<img :alt="$CONFIG.APP_NAME" :src="'/static/images/logo.png'">
-						<label>{{$CONFIG.APP_NAME}}</label>
-					</div>
+	<div class="login-container" @keyup.enter="login('loginData')">
+		<div class="login-weaper animated bounceInDown">
+			<div class="login-left">
+				<div class="login-time" style="text-shadow: 0 0 5px rgba(0, 0, 0, 0.7); font-weight: bold;">
+					{{ time }}
 				</div>
-				<el-tabs>
-					<el-tab-pane :label="$t('login.accountLogin')" lazy>
-						<password-form></password-form>
-					</el-tab-pane>
-					<el-tab-pane :label="$t('login.mobileLogin')" lazy v-if="false">
-						<phone-form></phone-form>
-					</el-tab-pane>
-				</el-tabs>
-				<template v-if="$CONFIG.MY_SHOW_LOGIN_OAUTH">
-					<el-divider>{{ $t('login.signInOther') }}</el-divider>
-					<div class="login-oauth">
-						<el-button type="success" icon="sc-icon-wechat" circle @click="wechatLogin"></el-button>
-					</div>
-				</template>
+				<img class="img" src="/static/images/logo.png" alt="" style="border-radius: 20px; box-shadow: 0 0 20px 4px rgba(0, 0, 0, 0.3); background-color: #ffffff;" />
+				<p class="title" style="text-shadow: 0 0 5px rgba(0, 0, 0, 0.7); font-weight: bold;">{{ systemName }}</p>
+			</div>
+			<div class="login-border">
+				<div class="login-main">
+					<h4 class="login-title">系统登录</h4>
+					<a-form ref="loginForm" :model="form" :rules="rules">
+						<a-form-item name="user">
+							<a-input v-model:value="form.user" allowClear :placeholder="$t('login.userPlaceholder')">
+								<template #prefix><a-icon-user-outlined /></template>
+							</a-input>
+						</a-form-item>
+						<a-form-item name="password">
+							<a-input-password v-model:value="form.password" allowClear :placeholder="$t('login.PWPlaceholder')">
+								<template #prefix><a-icon-lock-outlined /></template>
+							</a-input-password>
+						</a-form-item>
+						<a-form-item style="margin-bottom: 10px;" v-if="false">
+								<a-col :span="12">
+									<a-checkbox :label="$t('login.rememberMe')" v-model:checked="form.autologin"></a-checkbox>
+								</a-col>
+								<a-col :span="12" class="login-forgot">
+									<router-link to="/reset_password">{{ $t('login.forgetPassword') }}？</router-link>
+								</a-col>
+						</a-form-item>
+						<a-form-item>
+							<a-button type="primary" style="width: 100%;" :loading="islogin" round @click="login">{{ $t('login.signIn') }}</a-button>
+						</a-form-item>
+					</a-form>
+				</div>
 			</div>
 		</div>
 	</div>
-	<el-dialog v-model="showWechatLogin" :title="$t('login.wechatLoginTitle')" :width="400" destroy-on-close>
-		<div class="qrCodeLogin">
-			<sc-qr-code class="qrCode" :text="WechatLoginCode" :size="200"></sc-qr-code>
-			<p class="msg">{{$tc('login.wechatLoginMsg', 1)}}<br/>{{$tc('login.wechatLoginMsg', 2)}}</p>
-			<div class="qrCodeLogin-result" v-if="isWechatLoginResult">
-				<el-result icon="success" :title="$tc('login.wechatLoginResult', 1)" :sub-title="$tc('login.wechatLoginResult', 2)"></el-result>
-			</div>
-		</div>
-	</el-dialog>
 </template>
 
 <script>
-	import passwordForm from './components/passwordForm'
-	import phoneForm from './components/phoneForm'
+import tool from '@/utils/tool.js'
 
-	export default {
-		components: {
-			passwordForm,
-			phoneForm
-		},
-		data() {
-			return {
-				config: {
-					lang: this.$TOOL.data.get('APP_LANG') || this.$CONFIG.LANG,
-					dark: this.$TOOL.data.get('APP_DARK') || false
-				},
-				lang: [
-					{
-						name: '简体中文',
-						value: 'zh-cn',
-					},
-					{
-						name: 'English',
-						value: 'en',
-					}
+export default{
+	name: 'login',
+	data () {
+		return {
+			time: '',
+			systemName: this.$CONFIG.APP_NAME,
+			redirect: '',
+			form: {
+				user: "",
+				password: "",
+				autologin: false
+			},
+			rules: {
+				user: [
+					{required: true, message: this.$t('login.userError'), trigger: 'blur'}
 				],
-				WechatLoginCode: "",
-				showWechatLogin: false,
-				isWechatLoginResult: false
-			}
+				password: [
+					{required: true, message: this.$t('login.PWError'), trigger: 'blur'}
+				]
+			},
+			islogin: false,
+		}
+	},
+	created(){
+		this.getTime();
+		setInterval(() => {
+			this.getTime();
+		}, 1000);
+		this.redirect = this.$route.query.redirect;
+		if (this.$electron) {
+			this.$electron.remote.getCurrentWindow().setSize(470, 370);
+			this.$electron.remote.getCurrentWindow().center();
+		}
+	},
+	methods: {
+		getTime: function(){
+			this.time = tool.dateFormat(new Date())
 		},
-		watch:{
-			'config.dark'(val){
-				if(val){
-					document.documentElement.classList.add("dark")
-					this.$TOOL.data.set("APP_DARK", val)
-				}else{
-					document.documentElement.classList.remove("dark")
-					this.$TOOL.data.remove("APP_DARK")
+		async login(){
+
+			var validate = await this.$refs.loginForm.validate().catch(()=>{})
+			if(!validate){ return false }
+
+			this.islogin = true
+			var data = {
+				username: this.form.user,
+				// password: this.$TOOL.crypto.BASE64.encrypt(this.ruleForm.password)
+				password: this.form.password
+			}
+			//获取token
+			var user = await this.$API.auth.login.post(data)
+			if(user.code == 1){
+				this.$TOOL.data.set("TOKEN", user.data.access_token)
+				this.$TOOL.data.set("USER_INFO", user.data)
+			}else{
+				this.islogin = false
+				this.$message.warning(user.message)
+				return false
+			}
+			//获取菜单
+			var menu = null
+			menu = await this.$API.auth.menu.myMenus.get()
+			if(menu.code == 1){
+				if(menu.data.menu.length==0){
+					this.islogin = false
+					this.$notification.error({
+						message: '无权限访问',
+						description: '当前用户无任何菜单权限，请联系系统管理员',
+					})
+					return false
 				}
-			},
-			'config.lang'(val){
-				this.$i18n.locale = val
-				this.$TOOL.data.set("APP_LANG", val)
+				this.$TOOL.data.set("MENU", menu.data.menu)
+				this.$TOOL.data.set("PERMISSIONS", menu.data.permissions)
+			}else{
+				this.islogin = false
+				this.$message.warning(menu.msg)
+				return false
 			}
-		},
-		created: function() {
-			this.$TOOL.data.remove("TOKEN")
-			this.$TOOL.data.remove("USER_INFO")
-			this.$TOOL.data.remove("MENU")
-			this.$TOOL.data.remove("PERMISSIONS")
-			this.$TOOL.data.remove("grid")
-			this.$store.commit("clearViewTags")
-			this.$store.commit("clearKeepLive")
-			this.$store.commit("clearIframeList")
-			// console.log('%c SCUI %c Gitee: https://gitee.com/lolicode/scui', 'background:#666;color:#fff;border-radius:3px;', '')
-		},
-		methods: {
-			configDark(){
-				this.config.dark = this.config.dark ? false : true
-			},
-			configLang(command){
-				this.config.lang = command.value
-			},
-			wechatLogin(){
-				this.showWechatLogin = true
-				this.WechatLoginCode = "SCUI-823677237287236-" + new Date().getTime()
-				this.isWechatLoginResult = false
-				setTimeout(()=>{
-					this.isWechatLoginResult = true
-				},3000)
-			}
+
+			this.$router.replace({
+				path: '/'
+			})
+			this.$message.success("登录成功")
+			this.islogin = false
 		}
 	}
+}
 </script>
 
-<style scoped>
-	.login_bg {width: 100%;height: 100%;background: #fff;display: flex;}
-	.login_adv {width: 33.33333%;background-color: #555;background-size: cover;background-position: center center;background-repeat: no-repeat;position: relative;}
-	.login_adv__title {color: #fff;padding: 40px;position: absolute;top:0px;left:0px;right: 0px;z-index: 2;}
-	.login_adv__title h2 {font-size: 40px;}
-	.login_adv__title h4 {font-size: 18px;margin-top: 10px;font-weight: normal;}
-	.login_adv__title p {font-size: 14px;margin-top:10px;line-height: 1.8;color: rgba(255,255,255,0.6);}
-	.login_adv__title div {margin-top: 10px;display: flex;align-items: center;}
-	.login_adv__title div span {margin-right: 15px;}
-	.login_adv__title div i {font-size: 40px;}
-	.login_adv__title div i.add {font-size: 20px;color: rgba(255,255,255,0.6);}
-	.login_adv__bottom {position: absolute;left:0px;right: 0px;bottom: 0px;color: #fff;padding: 40px;background-image:linear-gradient(transparent, #000);z-index: 3;}
-	.login_adv__mask {position: absolute;top:0px;left:0px;right: 0px;bottom: 0px;background: rgba(255,255,255,0.1);z-index: 1;}
-
-	.login_main {flex: 1;overflow: auto;display:flex;}
-	.login-form {width: 400px;margin: auto;padding:20px 0;}
-	.login-header {margin-bottom: 40px;}
-	.login-header .logo {display: flex;align-items: center;}
-	.login-header .logo img {height: 40px;vertical-align: bottom;margin-right: 10px;}
-	.login-header .logo label {font-size: 26px;font-weight: bold;}
-	.login-oauth {display: flex;justify-content:space-around;}
-	.login-form .el-divider {margin-top:40px;}
-
-	.login-form {}
-	.login-form:deep(.el-tabs) .el-tabs__header {margin-bottom: 25px;}
-	.login-form:deep(.el-tabs) .el-tabs__header .el-tabs__item {font-size: 14px;}
-
-	.login-form:deep(.login-forgot) {text-align: right;}
-	.login-form:deep(.login-forgot) a {color: var(--el-color-primary);}
-	.login-form:deep(.login-forgot) a:hover {color: var(--el-color-primary-light-3);}
-	.login-form:deep(.login-reg) {font-size: 14px;color: var(--el-text-color-primary);}
-	.login-form:deep(.login-reg) a {color: var(--el-color-primary);}
-	.login-form:deep(.login-reg) a:hover {color: var(--el-color-primary-light-3);}
-
-	.login_config {position: absolute;top:20px;right: 20px;}
-
-	.login-form:deep(.login-msg-yzm) {display: flex;width: 100%;}
-	.login-form:deep(.login-msg-yzm) .el-button {margin-left: 10px;--el-button-size:42px;}
-
-	.qrCodeLogin {text-align: center;position: relative;padding: 20px 0;}
-	.qrCodeLogin img.qrCode {background: #fff;padding:20px;border-radius:10px;}
-	.qrCodeLogin p.msg {margin-top: 15px;}
-	.qrCodeLogin .qrCodeLogin-result {position: absolute;top:0;left:0;right: 0;bottom: 0;text-align: center;background: var(--el-mask-color);}
-
-	@media (max-width: 1200px){
-		.login-form {width: 340px;}
-	}
-	@media (max-width: 1000px){
-		.login_main {display: block;}
-		.login_main .login_config {position: static;padding:20px 20px 0 20px;text-align: right;}
-		.login-form {width:100%;padding:20px 40px;}
-		.login_adv {display: none;}
-	}
+<style lang="scss" scoped>
+@import "@/assets/style/login.scss";
+body{background: #efefef;}
+.login-box{margin: 50px auto;}
+.login-box .ivu-card-body{padding: 10px 40px;}
+.login-box .title{line-height: 45px; font-size: 20px; text-align: center; padding-bottom: 20px;}
 </style>

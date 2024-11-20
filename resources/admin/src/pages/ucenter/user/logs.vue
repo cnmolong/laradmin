@@ -1,35 +1,57 @@
 <template>
-<el-card shadow="never" header="近7天操作记录">
-	<scTable ref="table" :apiObj="apiObj" :params="search" stripe highlightCurrentRow>
-		<el-table-column label="级别" prop="code" width="60">
-			<template #default="scope">
-				<el-icon v-if="scope.row.code=='500'" style="color: #F56C6C;"><el-icon-circle-close-filled /></el-icon>
-				<el-icon v-if="scope.row.code!='200' && scope.row.code!='500'" style="color: #E6A23C;"><el-icon-warning-filled /></el-icon>
-				<el-icon v-if="scope.row.code=='200'" style="color: #409EFF;"><el-icon-info-filled /></el-icon>
+<a-card>
+	<template #title>
+		<component :is="icon" /> {{ title }}
+	</template>
+	<sent-table :apiObj="apiObj" :params="search">
+		<a-table-column title="级别" data-index="code" width="60">
+			<template #default="{record}">
+				<span v-if="record.status=='500'" style="color: #F56C6C;">{{ record.status }}</span>
+				<span v-else-if="record.status!='200' && record.status!='500'" style="color: #E6A23C;">{{ record.status }}</span>
+				<span v-else style="color: #409EFF;">{{ record.status }}</span>
 			</template>
-		</el-table-column>
-		<el-table-column label="ID" prop="id" width="100"></el-table-column>
-		<el-table-column label="日志名" prop="title" width="150"></el-table-column>
-		<el-table-column label="请求接口" prop="url" width="220"></el-table-column>
-		<el-table-column label="请求方法" prop="method" width="150"></el-table-column>
-		<el-table-column label="用户" prop="nickname" width="150"></el-table-column>
-		<el-table-column label="客户端IP" prop="client_ip" width="220"></el-table-column>
-		<el-table-column label="日志时间" prop="created_at" width="170"></el-table-column>
-	</scTable>
-</el-card>
+		</a-table-column>
+		<a-table-column title="ID" data-index="id" width="100"></a-table-column>
+		<a-table-column title="日志名" data-index="title" width="150"></a-table-column>
+		<a-table-column title="请求接口" data-index="url" width="220"></a-table-column>
+		<a-table-column title="请求方法" data-index="method" width="150"></a-table-column>
+		<a-table-column title="用户" data-index="nickname" width="150">
+			<template #default="{ record }">
+				{{ record.user?.nickname || '游客' }}
+			</template>
+		</a-table-column>
+		<a-table-column title="客户端IP" data-index="client_ip" width="220"></a-table-column>
+		<a-table-column title="日志时间" data-index="created_at" width="170"></a-table-column>
+	</sent-table>
+</a-card>
 </template>
 
 <script>
 export default {
-	data() {
+	name: 'logs',
+	props: {
+		icon: {
+			type: String,
+			default: 'a-icon-user'
+		},
+		title: {
+			type: String,
+			default: '操作日志'
+		}
+	},
+	data(){
 		return {
 			data: [],
 			apiObj: this.$API.system.log.my,
 			search: {date_type: 'seven'}
 		}
+	},
+	mounted(){
+	},
+	methods:{
 	}
 }
 </script>
 
-<style>
+<style scoped>
 </style>

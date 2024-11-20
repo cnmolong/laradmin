@@ -1,10 +1,9 @@
 import {createRouter, createWebHashHistory} from 'vue-router';
-import { ElNotification } from 'element-plus';
+import { notification } from 'ant-design-vue';
 import config from "@/config"
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import tool from '@/utils/tool'
-import store from '@/store'
 import systemRouter from './systemRouter'
 import userRoutes from '@/config/route'
 import {beforeEach, afterEach} from './scrollBehavior'
@@ -42,7 +41,7 @@ router.beforeEach(async (to, from, next) => {
 
 	NProgress.start()
 	//动态标题
-	document.title = to.meta.title ? `${to.meta.title} - ${config.APP_NAME}` : `${config.APP_NAME}`
+	document.title = to.meta?.title ? `${to.meta.title} - ${config.APP_NAME}` : `${config.APP_NAME}`
 
 	let token = tool.data.get("TOKEN");
 
@@ -74,7 +73,7 @@ router.beforeEach(async (to, from, next) => {
 	}
 	//加载动态/静态路由
 	if(!isGetRouter){
-		let apiMenu = store.state.global.menu || []
+		let apiMenu = tool.data.get('MENU') || []
 		let userInfo = tool.data.get("USER_INFO")
 		let userMenu = treeFilter(userRoutes, node => {
 			return node.meta.role ? node.meta.role.filter(item=>userInfo.role.indexOf(item)>-1).length > 0 : true
@@ -102,7 +101,7 @@ router.afterEach((to, from) => {
 
 router.onError((error) => {
 	NProgress.done();
-	ElNotification.error({
+	notification.error({
 		title: '路由错误',
 		message: error.message
 	});
@@ -110,7 +109,7 @@ router.onError((error) => {
 
 //入侵追加自定义方法、对象
 router.sc_getMenu = () => {
-	var apiMenu = store.state.global.menu || []
+	let apiMenu = tool.data.get('MENU') || []
 	let userInfo = tool.data.get("USER_INFO")
 	let userMenu = treeFilter(userRoutes, node => {
 		return node.meta.role ? node.meta.role.filter(item=>userInfo.role.indexOf(item)>-1).length > 0 : true

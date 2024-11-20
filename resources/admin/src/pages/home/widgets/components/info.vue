@@ -1,9 +1,9 @@
 <template>
-<el-card shadow="hover" header="系统信息" class="item-background">
-	<el-descriptions border :column="1">
-		<el-descriptions-item :label="item.label" v-for="(item,index) in sysInfo" :key="index">{{ item.values }}</el-descriptions-item>
-	</el-descriptions>
-</el-card>
+<a-card shadow="hover" title="系统信息" class="item-background" :bodyStyle="{'padding': '10px'}">
+	<a-descriptions bordered :column="1">
+		<a-descriptions-item :label="item.label" v-for="(item,index) in sysInfo" :key="index">{{ item.values }}</a-descriptions-item>
+	</a-descriptions>
+</a-card>
 </template>
 
 <script>

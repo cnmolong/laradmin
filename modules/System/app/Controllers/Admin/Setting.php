@@ -50,6 +50,17 @@ class Setting extends BaseController {
 		return response()->json($this->data);
 	}
 
+	public function edit(Request $request, SettingService $service){
+		try {
+			$this->data['data'] = $service->update($request);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
 	/**
 	 * @title 更新配置
 	 *
@@ -59,7 +70,7 @@ class Setting extends BaseController {
 	 */
 	public function save(Request $request, SettingService $service){
 		try {
-			$this->data['data'] = $service->update($request);
+			$this->data['data'] = $service->saveSetting($request);
 			$this->data['message'] = "保存成功！";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;

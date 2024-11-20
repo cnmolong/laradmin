@@ -27,6 +27,7 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 	Route::controller(Modules\System\Controllers\Admin\Setting::class)->prefix('setting')->name('setting.')->group(function () {
 		Route::get('/index', 'index')->name('index');
 		Route::post('/add', 'add')->name('add');
+		Route::put('/edit', 'edit')->name('edit');
 		Route::put('/save', 'save')->name('save');
 		Route::delete('/delete', 'delete')->name('delete');
 		Route::get('/fields', 'fields')->name('fields');
@@ -43,6 +44,18 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 		Route::delete('/delete', 'delete')->name('delete');
 	});
 	Route::controller(Modules\System\Controllers\Admin\Area::class)->prefix('area')->name('area.')->group(function () {
+		Route::get('/index', 'index')->name('index');
+		Route::post('/add', 'add')->name('add');
+		Route::put('/edit', 'edit')->name('edit');
+		Route::delete('/delete', 'delete')->name('delete');
+	});
+	Route::controller(Modules\System\Controllers\Admin\Client::class)->prefix('client')->name('client.')->group(function () {
+		Route::get('/index', 'index')->name('index');
+		Route::post('/add', 'add')->name('add');
+		Route::put('/edit', 'edit')->name('edit');
+		Route::delete('/delete', 'delete')->name('delete');
+	});
+	Route::controller(Modules\System\Controllers\Admin\Menu::class)->prefix('menu')->name('menu.')->group(function () {
 		Route::get('/index', 'index')->name('index');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');

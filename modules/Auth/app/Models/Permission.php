@@ -27,7 +27,7 @@ class Permission extends \App\Models\BaseModel {
 				'affix' => $data['affix'],
 				'color' => $data['color'],
 				'fullpage' => $data['fullpage'],
-				'icon' => isset($data['icon']) && $data['icon'] ? $data['icon'] : 'el-icon-document',
+				'icon' => isset($data['icon']) && $data['icon'] ? $data['icon'] : 'a-icon-file-text-outlined',
 			],
 		);
 	}
