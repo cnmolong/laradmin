@@ -2,7 +2,8 @@
 <a-layout :style="{height: '100%'}">
 	<a-layout-sider :style="{backgroundColor: '#ffffff', borderRight: '1px solid #efefef'}">
 		<a-layout-header :style="{backgroundColor: '#ffffff', borderBottom: '1px solid #efefef', padding: '0 10px', height: '50px', lineHeight: 'normal', display: 'flex', alignItems: 'center'}">
-			<a-input placeholder="输入关键字进行过滤" v-model:value="menuFilterText"/>
+			<a-input placeholder="关键字进行过滤" v-model:value="menuFilterText"/>
+			<a-button type="primary" @click="add()" style="margin-left: 10px;"><AIconPlusOutlined /></a-button>
 		</a-layout-header>
 		<a-layout-content :style="{padding: '10px'}">
 			<a-tree ref="menu" :tree-data="menuList" @select="menuClick" :fieldNames="{children:'children', title:'title', key:'id'}" :blockNode="true">

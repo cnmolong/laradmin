@@ -48,6 +48,15 @@ export default defineConfig({
 					}
 			],
 		},
+		preprocessorOptions: {
+			less: {
+				modifyVars: {},
+				javascriptEnabled: true
+			},
+			scss: {
+				api: "modern-compiler"
+			}
+		}
 	},
 	build: {
 		emptyOutDir: true,

@@ -133,7 +133,7 @@ export default{
 </script>
 
 <style lang="scss" scoped>
-@import "@/assets/style/login.scss";
+@use "@/assets/style/login.scss";
 body{background: #efefef;}
 .login-box{margin: 50px auto;}
 .login-box .ivu-card-body{padding: 10px 40px;}

@@ -46,5 +46,5 @@ export default{
 </script>
 
 <style lang="scss">
-@import "@/assets/style/global.scss";
+@use "@/assets/style/global.scss";
 </style>

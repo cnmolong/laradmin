@@ -13,18 +13,17 @@ export default {
 		return {
 			mode: 'add',
 			titleMap: { add: '添加', edit: '编辑', show: '查看' },
-			form: {diy_fields: [], status: 1},
+			form: {status: 1},
 			fields: [
-				{ name: 'title', label: '模型标题', type: 'string' },
-				{ name: 'name', label: '模型标识', type: 'string' },
-				{ name: 'sort', label: '排序', type: 'number' },
+				{ name: 'title', label: '角色标题', type: 'string' },
+				{ name: 'name', label: '角色别名', type: 'string' },
 				{ name: 'status', label: '状态', type: 'boolean' }
 			],
 			rules: {
-				title: [{ required: true, message: '请输入模型标题' }],
-				name: [{ required: true, message: '请输入模型标识' }]
+				title: [{ required: true, message: '请输入角色标题' }],
+				name: [{ required: true, message: '请输入角色别名' }]
 			},
-			apiObj: this.$API.cms.model.add,
+			apiObj: this.$API.auth.role.add,
 			visiabled: false,
 			isSaveing: false
 		}
@@ -38,10 +37,11 @@ export default {
 			return this;
 		},
 		setData(data){
+			this.form = {status: 1}
 			if(this.mode == 'edit'){
-				this.apiObj = this.$API.cms.model.edit
+				this.apiObj = this.$API.auth.role.edit
 			}else{
-				this.apiObj = this.$API.cms.model.add
+				this.apiObj = this.$API.auth.role.add
 			}
 			Object.assign(this.form, data)
 		},

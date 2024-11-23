@@ -24,7 +24,7 @@
 				</template>
 				<template #operation="{ row }">
 					<a-space>
-						<a-typography-link  @click="edit(row)">编辑</a-typography-link>
+						<a-typography-link  @click="actionClick(row, 'edit')">编辑</a-typography-link>
 						<a-popconfirm title="您确定要删除？" @confirm="table_delete(row)">
 							<a-typography-link type="danger">删除</a-typography-link>
 						</a-popconfirm>
@@ -33,6 +33,7 @@
 			</sent-table>
 		</a-layout-content>
 	</a-layout>
+	<save v-if="dialog.save" ref="saveBox" @success="upsearch" @closed="dialog.save = false" />
 </a-layout>
 </template>
 
@@ -44,6 +45,7 @@ export default {
 	components: { save },
 	data(){
 		return {
+			dialog: { save: false, search: false },
 			list: {
 				apiObj: this.$API.auth.users.list,
 				column: [
@@ -87,14 +89,7 @@ export default {
 		moreUpsearch(search){
 			this.search = search;
 			this.upsearch();
-		},
-		moreSearch(){
-			this.dialog.search = true
-			this.$nextTick(() => {
-				this.$refs.searchBox.open().setData(this.search)
-			})
-		},
-		//表格选择后回调事件
+		},		//表格选择后回调事件
 		selectionChange(selection){
 			this.selection = selection;
 			console.log(selection)
@@ -107,8 +102,24 @@ export default {
 						this.$refs.saveBox.open('add').setData({})
 					})
 					break;
+				case 'edit':
+					this.dialog.save = true
+					this.$nextTick(() => {
+						this.$refs.saveBox.open('edit').setData(item)
+					})
+					break;
 				default:
 					break;
+			}
+		},
+		async table_delete(item){
+			let res = await this.$API.auth.users.delete.post({id: item.uid});
+			if(res.code == 1){
+				//这里选择刷新整个表格 OR 插入/编辑现有表格数据
+				this.upsearch()
+				this.$message.success("删除成功")
+			}else{
+				this.$message.error(res.message)
 			}
 		},
 		//加载树数据

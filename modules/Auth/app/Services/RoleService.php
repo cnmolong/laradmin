@@ -36,11 +36,15 @@ class RoleService {
 			$tree = new Tree();
 			$data = $tree->list_to_tree($query, 0, 'id', 'parent_id');
 		}else{
-			$data = [
-				'total' => $query->count(),
-				'page' => $request->input('page', 1),
-				'data' => $query->offset($request->input('offset', 0))->limit($request->input('limit', 10))->get(),
-			];
+			if ($request->filled('page')){
+				$data = [
+					'total' => $query->count(),
+					'page' => $request->input('page', 1),
+					'data' => $query->offset($request->input('offset', 0))->limit($request->input('limit', 10))->get(),
+				];
+			}else{
+				$data = $query->get();
+			}
 		}
 		return $data;
 	}

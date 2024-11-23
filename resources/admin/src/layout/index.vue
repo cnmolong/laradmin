@@ -10,7 +10,7 @@
 					</li>
 				</ul>
 			</a-layout-sider>
-			<a-layout-sider v-if="!ismobile && nextMenu.length>0 || !pmenu.component" class="admin-side" theme="light" width="200px" collapsedWidth="60px" v-model:collapsed="menuIsCollapse" :trigger="null" collapsible>
+			<a-layout-sider v-if="!ismobile && nextMenu.length>0 || !pmenu.component" class="admin-side" theme="light" width="180px" collapsedWidth="60px" v-model:collapsed="menuIsCollapse" :trigger="null" collapsible>
 				<div v-if="!menuIsCollapse" class="admin-side-top"><h2><component :is="pmenu.meta.icon || 'a-icon-file-text-outlined'" /> {{ pmenu.meta.title }}</h2></div>
 				<a-menu class="admin-side-scroll":selectedKeys="selectedKeys" :openKeys="openKeys" :inlineIndent="15" mode="inline" theme="light" @click="menuClick">
 					<NavMenu :navMenus="nextMenu"></NavMenu>

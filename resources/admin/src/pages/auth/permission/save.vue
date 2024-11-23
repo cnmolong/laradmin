@@ -38,12 +38,25 @@ export default {
 	mounted(){
 	},
 	methods:{
-		onSuccess(){},
+		onSuccess(){
+			if(res.code == 1){
+				this.$emit('success', res)
+				this.visiabled = false
+				this.isSaveing = false
+				this.$message.success("操作成功！")
+			}else{
+				this.$message.error(res.message)
+				this.isSaveing = false
+			}
+		},
 		//表单注入数据
 		setData(data){
-			this.form = data
+			this.form.id = data.id
 			this.form.apiList = data.apiList || []
 			this.form.parent_id = data.parent_id
+			this.fields.forEach(item => {
+				this.form[item.name] = data[item.name]
+			})
 		}
 	}
 }
