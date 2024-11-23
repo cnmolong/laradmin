@@ -3,6 +3,7 @@
 /public/build
 /public/hot
 /public/storage
+/public/.user.ini
 /storage/*.key
 /vendor
 /resources/admin-bak
