@@ -23,7 +23,7 @@
 		</a-select>
 		</template>
 		<template v-else-if="['scSelect'].includes(item.type)">
-			<sent-select v-model:value="form[item.name]" :apiObj="item.apiObj" :dic="item.dic" :params="item.params" :props="item.props" :objValueType="item.objValueType" :disabled="item.disabled" allowClear style="width: 340px;" />
+			<sent-select v-model:value="form[item.name]" :apiObj="item.apiObj" :dic="item.dic" :data="item.data" :params="item.params" :props="item.props" :objValueType="item.objValueType" :disabled="item.disabled" allowClear style="width: 340px;" />
 		</template>
 		<template v-else-if="['scSelectTree'].includes(item.type)">
 			<sent-select-tree v-model:value="form[item.name]" :apiObj="item.apiObj" :props="item.props" :disabled="item.disabled" allowClear style="width: 340px;" />

@@ -15,6 +15,7 @@ export default {
 	props: {
 		apiObj: { type: Object, default: () => {} },
 		dic: { type: String, default: "" },
+		data: { type: Array, default: () => [] },
 		objValueType: { type: Boolean, default: false },
 		params: { type: Object, default: () => ({}) },
 		props: { type: Object, default: () => ({
@@ -30,9 +31,17 @@ export default {
 			initloading: false
 		}
 	},
+	watch: {
+		data: {
+			handler(val){
+				this.options = val
+			},
+			immediate: true
+		}
+	},
 	created() {
 		//如果有默认值就去请求接口获取options
-		if(this.hasValue()){
+		if(this.hasValue() && (this.dic || this.apiObj)){
 			this.initloading = true
 			this.getRemoteData()
 		}

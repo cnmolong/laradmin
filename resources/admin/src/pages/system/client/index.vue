@@ -26,7 +26,7 @@
 import save from './save.vue'
 
 export default {
-	name: 'cms.client',
+	name: 'system.client',
 	components: { save },
 	data(){
 		return {

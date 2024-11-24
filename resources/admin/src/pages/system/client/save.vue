@@ -39,6 +39,7 @@ export default {
 		},
 		setData(data){
 			if(this.mode == 'edit'){
+				this.form.id = data.id
 				this.apiObj = this.$API.system.client.edit
 			}else{
 				this.apiObj = this.$API.system.client.add

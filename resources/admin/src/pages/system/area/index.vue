@@ -25,7 +25,7 @@
 import save from './save.vue'
 
 export default {
-	name: 'cms.area',
+	name: 'system.area',
 	components: { save },
 	data(){
 		return {

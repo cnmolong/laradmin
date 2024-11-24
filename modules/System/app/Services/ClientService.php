@@ -50,4 +50,35 @@ class ClientService {
 
 		return $client;
 	}
+
+	public function update($request){
+		$request->validate([
+			'id' => 'required',
+			'title' => 'required',
+		], [
+			'id.required' => '参数错误',
+			'title.required' => '请输入标题',
+		]);
+
+		$client = Client::where('id', $request->input('id'))->first();
+
+		$client->title = $request->input('title');
+		$client->status = $request->input('status', 0);
+
+		$client->save();
+		return $client;
+	}
+
+	public function delete($request){
+		$request->validate([
+			'id' => 'required',
+		], [
+			'id.required' => '参数错误',
+		]);
+
+		$client = Client::where('id', $request->input('id'))->first();
+
+		$client->delete();
+		return $client;
+	}
 }
