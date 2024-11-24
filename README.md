@@ -15,14 +15,14 @@ SentOS管理系统是一个基于Laravel + Vue 开发的后台管理系统，主
 1. 运行composer install
 2. 运行php artisan key:generate
 3. 运行php artisan migrate
-4. 运行php artisan db:seed --class=AdminSeeder
-5. 运行php artisan db:seed --class=SystemSeeder
-6. 运行php artisan serve
+4. 运行php artisan module:seed
+5. 运行php artisan serve
+6. 访问http://localhost:8000
 
 ### 前端安装
 1. cd resources/admin
-2. npm install
-3. npm run serve
+2. yarn install
+3. yarn run serve
 4. 访问http://localhost:8080
 
 ### 功能
