@@ -23,7 +23,7 @@ trait AdminController {
 	 */
 	public function index(Request $request){
 		try {
-			$this->data['data'] = $service->getDataList($request);
+			$this->data['data'] = $this->service->getDataList($request);
 		} catch (\Throwable $th) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $th->getMessage();
@@ -41,7 +41,7 @@ trait AdminController {
 	 */
 	public function add(Request $request){
 		try {
-			$this->data['data'] = $service->create($request);
+			$this->data['data'] = $this->service->create($request);
 		} catch (\Throwable $th) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $th->getMessage();
@@ -59,7 +59,7 @@ trait AdminController {
 	 */
 	public function edit(Request $request){
 		try {
-			$this->data['data'] = $service->update($request);
+			$this->data['data'] = $this->service->update($request);
 		} catch (\Throwable $th) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $th->getMessage();
@@ -77,7 +77,7 @@ trait AdminController {
 	 */
 	public function delete(Request $request){
 		try {
-			$this->data['data'] = $service->del($request);
+			$this->data['data'] = $this->service->del($request);
 		} catch (\Throwable $th) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $th->getMessage();

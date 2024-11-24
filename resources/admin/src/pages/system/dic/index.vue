@@ -6,10 +6,10 @@
 			<a-button type="primary" @click="add()" style="margin-left: 10px;"><AIconPlusOutlined /></a-button>
 		</a-layout-header>
 		<a-layout-content :style="{padding: '10px'}">
-			<a-tree ref="menu" :tree-data="dicTypeList" @select="typeClick" :fieldNames="{children:'children', title:'title', key:'id'}" :blockNode="true">
+			<a-directory-tree ref="menu" :tree-data="dicTypeList" @select="typeClick" :fieldNames="{children:'children', title:'title', key:'id'}" v-model:expandedKeys="expandedKeys" v-model:selectedKeys="selectedKeys">
 				<template #title="node">
 					<a-dropdown :trigger="['contextmenu']">
-						<span><component :is="node.icon ? node.icon : 'a-icon-file-outlined'" /> {{ node.title }}</span>
+						<span>{{ node.title }}</span>
 						<template #overlay>
 							<a-menu @click="({ key: menuKey }) => onContextMenuClick(node, menuKey)">
 								<a-menu-item key="add">添加子菜单</a-menu-item>
@@ -18,7 +18,7 @@
 						</template>
 					</a-dropdown>
 				</template>
-			</a-tree>
+			</a-directory-tree>
 		</a-layout-content>
 	</a-layout-sider>
 	<a-layout class="admin-page-main">
@@ -46,6 +46,8 @@ export default {
 					return data.title
 				}
 			},
+			selectedKeys: [],
+			expandedKeys: [],
 			dicTypeId: 0,
 			dicTypeFilterText: ""
 		}
@@ -83,4 +85,5 @@ export default {
 </script>
 
 <style scoped>
+.ant-tree-switcher-noop{display: none !important;}
 </style>

@@ -162,12 +162,33 @@ export default {
 			}
 		},
 	},
-	app: {
+	client: {
 		list: {
-			url: `${config.API_URL}system/app/list`,
-			name: "应用列表",
-			get: async function(){
-				return await http.get(this.url);
+			url: `${config.API_URL}system/client/index`,
+			name: "客户端列表",
+			get: async function(params){
+				return await http.get(this.url, params);
+			}
+		},
+		add: {
+			url: `${config.API_URL}system/client/add`,
+			name: "客户端添加",
+			post: async function(params){
+				return await http.post(this.url, params);
+			}
+		},
+		edit: {
+			url: `${config.API_URL}system/client/edit`,
+			name: "客户端编辑",
+			post: async function(params){
+				return await http.put(this.url, params);
+			}
+		},
+		delete: {
+			url: `${config.API_URL}system/client/delete`,
+			name: "客户端删除",
+			post: async function(params){
+				return await http.delete(this.url, params);
 			}
 		}
 	},

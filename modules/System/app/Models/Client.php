@@ -6,22 +6,34 @@
 // +----------------------------------------------------------------------
 // | Author: molong <molong@tensent.cn> <http://www.tensent.cn>
 // +----------------------------------------------------------------------
-namespace Modules\Ads\Models;
+namespace Modules\System\Models;
 
-use App\Models\BaseModel;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 
-class Ads extends BaseModel {
+class Client extends \App\Models\BaseModel {
 
-	protected $table = 'operate_ads';
-	protected $fillable = ['title', 'description', 'logo', 'sort','status'];
-	// protected $hidden = ['deleted_at'];
+	protected $table = 'system_client';
+	protected $fillable = ['title', 'app_id', 'secret', 'redirect', 'status'];
 
 	protected function casts(): array {
 		return [
-			'sort' => 'integer',
 			'status' => 'integer',
-			'created_at' => 'datetime:Y-m-d H:i:s',
-			'updated_at' => 'datetime:Y-m-d H:i:s',
 		];
+	}
+
+	public function appId() : Attribute {
+		return Attribute::make(
+			set: function (mixed $value, array $data){
+				return uniqid();
+			}
+		);
+	}
+
+	public function secret() : Attribute {
+		return Attribute::make(
+			set: function (mixed $value, array $data){
+				return md5(uniqid());
+			}
+		);
 	}
 }

@@ -1,11 +1,7 @@
 <template>
 <a-layout :style="{height: '100%'}">
-	<a-layout-sider :style="{backgroundColor: '#ffffff', borderRight: '1px solid #efefef'}">
-		<a-tree ref="menu" :tree-data="dicTypeList" @select="typeClick" :fieldNames="{children:'children', title:'title', key:'id'}" :blockNode="true" defaultExpandAll>
-			<template #title="node">
-				<span><component :is="node.icon ? node.icon : 'a-icon-file-outlined'" /> {{ node.title }}</span>
-			</template>
-		</a-tree>
+	<a-layout-sider :style="{backgroundColor: '#ffffff', borderRight: '1px solid #efefef', padding: '10px'}">
+		<a-directory-tree ref="menu" :tree-data="dicTypeList" @select="typeClick" :fieldNames="{children:'children', title:'title', key:'id'}" defaultExpandAll v-model:expandedKeys="expandedKeys" v-model:selectedKeys="selectedKeys"></a-directory-tree>
 	</a-layout-sider>
 	<a-layout class="admin-page-main">
 		<a-layout-content>
@@ -27,13 +23,15 @@ export default {
 		return {
 			menuloading: false,
 			dicTypeList: [
-				{id: 0, title: '系统日志', icon: 'a-icon-folder-open-outlined', children: [
-					{id: 1, title: 'GET', icon: 'a-icon-file-outlined'},
-					{id: 2, title: 'POST', icon: 'a-icon-file-outlined'},
-					{id: 3, title: 'DELETE', icon: 'a-icon-file-outlined'},
-					{id: 4, title: 'PUT', icon: 'a-icon-file-outlined'},
+				{id: 0, title: '系统日志', children: [
+					{id: 1, title: 'GET'},
+					{id: 2, title: 'POST'},
+					{id: 3, title: 'DELETE'},
+					{id: 4, title: 'PUT'},
 				]}
 			],
+			expandedKeys: [],
+			selectedKeys: [],
 			dicTypeId: 0,
 			dicTypeFilterText: ""
 		}

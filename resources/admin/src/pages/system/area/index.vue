@@ -3,10 +3,6 @@
 	<sent-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
 	<a-layout-content class="admin-content">
 		<sent-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange">
-			<template #title="{row}">
-				<component :is="row.icon" />
-				{{ row.title }}
-			</template>
 			<template #status="{row}">
 				<a-tag :color="row.status == 1 ? 'green' : 'red'">{{ row.status == 1 ? '启用' : '禁用' }}</a-tag>
 			</template>
@@ -29,7 +25,7 @@
 import save from './save.vue'
 
 export default {
-	name: 'cms.model',
+	name: 'cms.area',
 	components: { save },
 	data(){
 		return {

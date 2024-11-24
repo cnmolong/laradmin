@@ -165,10 +165,10 @@ export default {
 				if(res.code == 1){
 					this.$emit('update:modelValue', this.form)
 					this.$emit('onSuccess', res)
-					this.loading = false
 				}else{
 					this.$message.error(res.message)
 				}
+				this.loading = false
 			}).catch(error => {
 				this.$message.error('请认真填写信息!')
 				this.loading = false
