@@ -13,6 +13,7 @@
 			<template #operation="{row}">
 				<a-space>
 					<a-typography-link  @click="table_show(row)">查看</a-typography-link>
+					<a-typography-link  @click="audit(row)">授权</a-typography-link>
 					<a-typography-link  @click="edit(row)">编辑</a-typography-link>
 					<a-popconfirm title="您确定要删除？" @confirm="table_delete(row)">
 						<a-typography-link type="danger">删除</a-typography-link>
@@ -23,17 +24,19 @@
 	</a-layout-content>
 </a-layout>
 <save ref="saveBox" v-if="dialog.save" @success="upsearch" @closed="dialog.save=false" />
+<audit ref="auditBox" v-if="dialog.audit" @success="upsearch" @closed="dialog.audit=false" />
 </template>
 
 <script>
 import save from './save.vue'
+import audit from './audit.vue'
 
 export default {
 	name: 'cms.model',
-	components: { save },
+	components: { save, audit },
 	data(){
 		return {
-			dialog: {search: false, push: false, save: false},
+			dialog: {search: false, audit: false, save: false},
 			list: {
 				apiObj: this.$API.auth.role.list,
 				column: [
@@ -43,7 +46,7 @@ export default {
 					{dataIndex: 'status', title: '状态', width: 80},
 					{dataIndex: 'created_at', title: '添加时间', width: 160},
 					{dataIndex: 'updated_at', title: '更新时间', width: 160},
-					{dataIndex: 'operation', title: '操作', width: 140, fixed: 'right'}
+					{dataIndex: 'operation', title: '操作', width: 160, fixed: 'right'}
 				],
 			},
 			searchFields: [
@@ -81,6 +84,12 @@ export default {
 			this.dialog.save = true
 			this.$nextTick(() => {
 				this.$refs.saveBox.open('edit').setData(item)
+			})
+		},
+		audit(item){
+			this.dialog.audit = true
+			this.$nextTick(() => {
+				this.$refs.auditBox.open().setData(item)
 			})
 		},
 		table_show(item){

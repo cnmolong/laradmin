@@ -46,33 +46,7 @@
 				<template v-else><div></div></template>
 
 				<template v-if="!hideDo">
-					<a-space>
-						<div @click="refresh"><a-icon-sync-outlined /></div>
-						<a-popover placement="topRight" arrow>
-							<a-icon-control-outlined />
-							<template #content>
-								<a-form>
-									<a-form-item label="表格尺寸">
-										<a-radio-group v-model:value="config.size">
-											<a-radio-button value="small">小</a-radio-button>
-											<a-radio-button value="middle">中</a-radio-button>
-											<a-radio-button value="large">大</a-radio-button>
-										</a-radio-group>
-									</a-form-item>
-									<a-form-item label="表格样式">
-										<a-checkbox v-model:checked="config.border">边框</a-checkbox>
-										<a-checkbox v-model:checked="config.stripe">斑马纹</a-checkbox>
-									</a-form-item>
-								</a-form>
-							</template>
-						</a-popover>
-						<a-popover placement="topRight" arrow>
-							<a-icon-setting-outlined />
-							<template #content>
-								dd
-							</template>
-						</a-popover>
-					</a-space>
+					<setting @refresh="refresh" :config="config" :column="userColumn" />
 				</template>
 			</a-flex>
 		</template>
@@ -82,6 +56,7 @@
 
 <script>
 import config from '@/config/table'
+import setting from './setting'
 
 export default {
 	name: 'scTable',
@@ -108,6 +83,7 @@ export default {
 		hideSetting: { type: Boolean, default: false },
 		paginationConfig: { type: Object, default: config.paginationConfig },
 	},
+	components: { setting },
 	data(){
 		return {
 			scPageSize: this.pageSize,
