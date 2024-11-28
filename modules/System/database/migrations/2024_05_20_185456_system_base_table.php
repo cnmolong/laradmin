@@ -36,6 +36,7 @@ return new class extends Migration {
 			$table->string('values')->nullable()->comment('配置值');
 			$table->string('type')->comment('配置类型');
 			$table->string('group')->comment('配置分组');
+			$table->text('option')->default('[]')->comment('配置选项');
 			$table->string('remark')->nullable()->comment('配置备注');
 			$table->string('sort')->default(0)->comment('排序');
 			$table->tinyInteger('status')->default(1)->comment('状态');

@@ -31,78 +31,17 @@ class SystemSeeder extends Seeder
 		]);
 		if($group_id){
 			$dict = DB::table('system_dicts')->insert([
-				[
-					'group_id'  => $group_id,
-					'group_name' => 'setting_group',
-					'title'     => '基础配置',
-					'values'     => 'base',
-					'sort'    => 1,
-					'status'    => 1,
-					'created_at' => date('Y-m-d H:i:s'),
-					'updated_at' => date('Y-m-d H:i:s'),
-				]
+				['group_id' => $group_id, 'group_name' => 'setting_group', 'title' => '基础配置', 'values' => 'base', 'sort' => 1, 'status' => 1, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
+				['group_id' => $group_id, 'group_name' => 'setting_group', 'title' => '上传配置', 'values' => 'upload', 'sort' => 1, 'status' => 1, 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
 			]);
 			DB::table('system_configs')->insert([
-				[
-					'name'      => 'system_name',
-					'title'     => '系统名称',
-					'values'     => 'SentOS',
-					'type'      => 'string',
-					'group' => 'base',
-					'sort'    => 1,
-					'status'    => 1,
-					'remark'    => '系统名称',
-					'created_at' => date('Y-m-d H:i:s'),
-					'updated_at' => date('Y-m-d H:i:s'),
-				],
-				[
-					'name'      => 'system_logo',
-					'title'     => '系统Logo',
-					'values'     => '',
-					'type'      => 'image',
-					'group' => 'base',
-					'sort'    => 2,
-					'status'    => 1,
-					'remark'    => '系统Logo',
-					'created_at' => date('Y-m-d H:i:s'),
-					'updated_at' => date('Y-m-d H:i:s'),
-				],
-				[
-					'name'      => 'system_email',
-					'title'     => '邮箱',
-					'values'     => '',
-					'type'      => 'string',
-					'group' => 'base',
-					'sort'    => 6,
-					'status'    => 1,
-					'remark'    => '邮箱',
-					'created_at' => date('Y-m-d H:i:s'),
-					'updated_at' => date('Y-m-d H:i:s'),
-				],
-				[
-					'name'      => 'system_copyright',
-					'title'     => '版权信息',
-					'values'     => 'Copyright © 2019-2024 SentCMS All Rights Reserved.',
-					'type'      => 'string',
-					'group' => 'base',
-					'sort'    => 3,
-					'status'    => 1,
-					'remark'   => '版权信息',
-					'created_at' => date('Y-m-d H:i:s'),
-					'updated_at' => date('Y-m-d H:i:s'),
-				],
-				[
-					'name'      => 'system_icp',
-					'title'     => '备案信息',
-					'values'     => '',
-					'type'      => 'string',
-					'group' =>'base',
-					'sort'    => 4,
-					'status'    => 1,
-					'remark'    => '备案信息',
-					'created_at' => date('Y-m-d H:i:s'),
-					'updated_at' => date('Y-m-d H:i:s'),
-				]
+				['name' => 'system_name', 'title' => '系统名称', 'values' => 'SentOS', 'type' => 'string', 'group' => 'base', 'sort' => 1, 'status' => 1, 'remark' => '系统名称', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
+				['name' => 'system_logo', 'title' => '系统Logo', 'values' => '', 'type' => 'image', 'group' => 'base', 'sort' => 2, 'status' => 1, 'remark' => '系统Logo', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
+				['name' => 'system_email', 'title' => '邮箱', 'values' => '', 'type' => 'string', 'group' => 'base', 'sort' => 6, 'status' => 1, 'remark' => '邮箱', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
+				['name' => 'system_copyright', 'title' => '版权信息', 'values' => 'Copyright © 2019-2024 SentCMS All Rights Reserved.', 'type' => 'string', 'group' => 'base', 'sort' => 3, 'status' => 1, 'remark'   => '版权信息', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
+				['name' => 'system_icp', 'title' => '备案信息', 'values' => '', 'type' => 'string', 'group' =>'base', 'sort' => 4, 'status' => 1, 'remark' => '备案信息', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
+				//上传配置
+				['name' => 'upload_way', 'title' => '上传引擎', 'values' => 'public', 'type' => 'rodia', 'group' =>'upload', 'option' => [], 'sort' => 1, 'status' => 1, 'remark' => '上传引擎', 'created_at' => date('Y-m-d H:i:s'), 'updated_at' => date('Y-m-d H:i:s')],
 			]);
 		}
 	}
