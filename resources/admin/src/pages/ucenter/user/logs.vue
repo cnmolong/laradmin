@@ -3,7 +3,7 @@
 	<template #title>
 		<component :is="icon" /> {{ title }}
 	</template>
-	<sent-table :apiObj="apiObj" :params="search">
+	<s-table :apiObj="apiObj" :params="search">
 		<a-table-column title="级别" data-index="code" width="60">
 			<template #default="{record}">
 				<span v-if="record.status=='500'" style="color: #F56C6C;">{{ record.status }}</span>
@@ -22,7 +22,7 @@
 		</a-table-column>
 		<a-table-column title="客户端IP" data-index="client_ip" width="220"></a-table-column>
 		<a-table-column title="日志时间" data-index="created_at" width="170"></a-table-column>
-	</sent-table>
+	</s-table>
 </a-card>
 </template>
 

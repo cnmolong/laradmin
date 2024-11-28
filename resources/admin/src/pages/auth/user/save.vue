@@ -1,7 +1,7 @@
 <template>
 <a-modal v-model:open="visiabled" :title="titleMap[mode]" width="50%" :footer="null">
 	<a-layout-content>
-		<sent-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></sent-form>
+		<s-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></s-form>
 	</a-layout-content>
 </a-modal>
 </template>
@@ -21,8 +21,8 @@ export default {
 				{ name: 'email', label: '邮箱', type: 'string' },
 				{ name: 'mobile', label: '手机号', type: 'string' },
 				{ name: 'password', label: '密码', type: 'string' },
-				{ name: 'department_id', label: '所属部门', type: 'scSelectTree', apiObj: this.$API.auth.department.list, props: {label: 'title', value: 'id'} },
-				{ name: 'role_id', label: '角色', type: 'scSelect', apiObj: this.$API.auth.role.list, props: {label: 'title', value: 'id'} },
+				{ name: 'department_id', label: '所属部门', type: 'sSelectTree', apiObj: this.$API.auth.department.list, props: {label: 'title', value: 'id'} },
+				{ name: 'roles_id', label: '角色', type: 'sSelect', apiObj: this.$API.auth.role.list, props: {label: 'title', value: 'id'}, multiple: true },
 				{ name: 'status', label: '状态', type: 'boolean' }
 			],
 			rules: {
@@ -49,6 +49,7 @@ export default {
 				this.fields.forEach(item => {
 					this.form[item.name] = data[item.name]
 				})
+				this.form.roles_id = data.roles.map(item => item.id)
 			}else{
 				this.form = {status: 1}
 				this.apiObj = this.$API.auth.users.add

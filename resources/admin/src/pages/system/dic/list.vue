@@ -1,8 +1,8 @@
 <template>
 <a-layout class="admin-page-main">
-	<sent-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
+	<s-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
 	<a-layout-content class="admin-content">
-		<sent-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange">
+		<s-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange">
 			<template #status="{row}">
 				<a-tag :color="row.status == 1 ? 'green' : 'red'">{{ row.status == 1 ? '启用' : '禁用' }}</a-tag>
 			</template>
@@ -14,7 +14,7 @@
 					</a-popconfirm>
 				</a-space>
 			</template>
-		</sent-table>
+		</s-table>
 	</a-layout-content>
 </a-layout>
 <save ref="saveBox" v-if="dialog.save" @success="upsearch" @closed="dialog.save=false" />

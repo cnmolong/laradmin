@@ -34,7 +34,7 @@ class UsersService {
 			$map[] = ['department_id', '=', $request->input('department_id')];
 		}
 
-		$query = Admin::with(['department', 'roles'])->where($map)->orderBy('uid', 'desc');
+		$query = Admin::where($map)->orderBy('uid', 'desc');
 
 		$data = [
 			'total' => $query->count(),
@@ -64,7 +64,7 @@ class UsersService {
 		$data['last_login_ip'] = $request->ip();
 
 		$admins = Admin::create($data);
-		$request->whenFilled('roles', function ($value) use ($admins) {
+		$request->whenFilled('roles_id', function ($value) use ($admins) {
 			$admins->roles()->sync($value);
 		});
 		return $admins;
@@ -113,7 +113,7 @@ class UsersService {
 		if ($request->filled('password')) {
 			$admins->password = $request->input('password');
 		}
-		$request->whenFilled('roles', function ($value) use ($admins) {
+		$request->whenFilled('roles_id', function ($value) use ($admins) {
 			$admins->roles()->sync($value);
 		});
 

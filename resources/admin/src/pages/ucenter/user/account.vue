@@ -4,9 +4,9 @@
 		<component :is="icon" />
 		<span style="padding-left: 5px;">{{title}}</span>
 	</template>
-	<sent-form v-model="form" :fields="fields" :apiObj="apiObj" @onSuccess="onSuccess">
+	<s-form v-model="form" :fields="fields" :apiObj="apiObj" @onSuccess="onSuccess">
 
-	</sent-form>
+	</s-form>
 </a-card>
 </template>
 

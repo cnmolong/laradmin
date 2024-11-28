@@ -10,7 +10,7 @@
 					<a-col :span="22" :style="{marginBottom: '10px'}">
 						<a-form-item :label="item.title" :name="item.name" :rules="item.rules" :style="{marginBottom: '0px'}">
 							<a-input v-if="item.type == 'string'" v-model:value="form[item.name]" :placeholder="'请输入'+item.title" />
-							<sent-upload v-if="item.type == 'image'" v-model="form[item.name]" :title="item.title" />
+							<s-upload v-if="item.type == 'image'" v-model="form[item.name]" :title="item.title" />
 						</a-form-item>
 					</a-col>
 					<a-col :span="2">

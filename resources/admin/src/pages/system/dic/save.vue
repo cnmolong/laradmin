@@ -1,7 +1,7 @@
 <template>
 <a-modal v-model:open="visiabled" :title="titleMap[mode]" width="50%" :footer="null">
 	<a-layout-content>
-		<sent-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></sent-form>
+		<s-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></s-form>
 	</a-layout-content>
 </a-modal>
 </template>

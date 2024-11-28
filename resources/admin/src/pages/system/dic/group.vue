@@ -1,7 +1,7 @@
 <template>
 <a-modal v-model:open="visiabled" :title="titleMap[mode]" width="50%" :footer="null">
 	<a-layout-content>
-		<sent-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></sent-form>
+		<s-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></s-form>
 	</a-layout-content>
 </a-modal>
 </template>
@@ -18,7 +18,7 @@ export default {
 			titleMap: { add: '添加', edit: '编辑', show: '查看' },
 			form: {status: 1},
 			fields: [
-				{ name: 'parent_id', label: '上级字典', type: 'scSelect', data: this.dicType, props: {label: 'title', value: 'id'}, disabled: true },
+				{ name: 'parent_id', label: '上级字典', type: 'sSelect', data: this.dicType, props: {label: 'title', value: 'id'}, disabled: true },
 				{ name: 'name', label: '字典编码', type: 'string' },
 				{ name: 'title', label: '字典名称', type: 'string' },
 				{ name: 'status', label: '状态', type: 'boolean' }

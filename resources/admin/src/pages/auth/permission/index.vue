@@ -92,6 +92,7 @@ export default {
 		},
 		//增加
 		async add(node){
+			node = node || {name: 'new', path: '/new'}
 			var newMenuData = {
 				parent_id: node ? node.id : 0,
 				name: node.name+'.new',
@@ -124,10 +125,7 @@ export default {
 
 					if(res.code == 1){
 						this.getMenu()
-						var node = this.$refs.menu.getNode(item)
-						if(node.isCurrent){
-							this.$refs.save.setData({})
-						}
+						this.$refs.save.setData({})
 					}else{
 						this.$message.warning(res.message)
 					}

@@ -5,7 +5,7 @@
 			请选择左侧菜单后操作
 		</template>
 	</a-empty>
-	<sent-form v-model="form" :rules="rules" :fields="fields" :apiObj="apiObj" @onSuccess="onSuccess" v-if="form.id" />
+	<s-form v-model="form" :rules="rules" :fields="fields" :apiObj="apiObj" @onSuccess="onSuccess" v-if="form.id" />
 </a-card>
 </template>
 
@@ -38,7 +38,7 @@ export default {
 	mounted(){
 	},
 	methods:{
-		onSuccess(){
+		onSuccess(res){
 			if(res.code == 1){
 				this.$emit('success', res)
 				this.visiabled = false

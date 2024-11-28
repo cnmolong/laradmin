@@ -22,7 +22,7 @@ class Admin extends Authenticatable implements JWTSubject {
     protected $fillable = ['username', 'nickname', 'email', 'mobile', 'password', 'department_id', 'status', 'last_login_at', 'last_login_ip'];
     protected $hidden = ['password', 'deleted_at'];
     protected $dateFormat = 'Y-m-d H:i:s';
-	protected $with = ['department'];
+	protected $with = ['department', 'roles'];
 
 	// Rest omitted for brevity
 

@@ -4,13 +4,13 @@ import tool from './utils/tool'
 import http from "./utils/request"
 import { permission, rolePermission } from './utils/permission'
 
-import sentTool from '@/components/sentTool'
-import sentTable from '@/components/sentTable'
-import sentForm from '@/components/sentForm'
-import sentSelect from '@/components/sentSelect'
-import sentSelectTree from '@/components/sentSelectTree'
-import sentIconSelect from '@/components/sentIconSelect'
-import sentUpload from '@/components/sentUpload'
+import sTool from '@/components/sTool'
+import sTable from '@/components/sTable'
+import sForm from '@/components/sForm'
+import sSelect from '@/components/sSelect'
+import sSelectTree from '@/components/sSelectTree'
+import sIconSelect from '@/components/sIconSelect'
+import sUpload from '@/components/sUpload'
 
 import * as AIcons from '@ant-design/icons-vue';
 
@@ -25,13 +25,13 @@ export default {
 		app.config.globalProperties.$AUTH = permission;
 		app.config.globalProperties.$ROLE = rolePermission;
 
-		app.component('sent-tool', sentTool)
-		app.component('sent-table', sentTable)
-		app.component('sent-form', sentForm)
-		app.component('sent-select', sentSelect)
-		app.component('sent-select-tree', sentSelectTree)
-		app.component('sent-icon-select', sentIconSelect)
-		app.component('sent-upload', sentUpload)
+		app.component('s-tool', sTool)
+		app.component('s-table', sTable)
+		app.component('s-form', sForm)
+		app.component('s-select', sSelect)
+		app.component('s-select-tree', sSelectTree)
+		app.component('s-icon-select', sIconSelect)
+		app.component('s-upload', sUpload)
 
 		for(let icon in AIcons){
 			app.component(`AIcon${icon}`,AIcons[icon])

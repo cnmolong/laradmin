@@ -5,8 +5,8 @@
 			<template v-if="index <= 1">
 				<a-input v-model:value="search[item.key]" :placeholder="'请输入'+item.title" :style="{width: item.width || '200px'}" v-if="item.type == 'string'" allowClear />
 				<a-select v-model:value="search[item.key]" :placeholder="item.title" :style="{width: item.width || '200px'}" v-if="item.type == 'select'" />
-				<sent-select v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :params="item.params" :multiple="item.multiple" v-if="item.type == 'scSelect'" />
-				<sent-select-tree v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :props="item.props" :multiple="item.multiple" v-if="item.type == 'scSelectTree'" style="width: 240px;" />
+				<s-select v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :params="item.params" :multiple="item.multiple" v-if="item.type == 'sSelect'" />
+				<s-select-tree v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :props="item.props" :multiple="item.multiple" v-if="item.type == 'sSelectTree'" style="width: 240px;" />
 			</template>
 		</template>
 		<a-button-group>

@@ -3,14 +3,19 @@
 	<a-form :model="form" :rules="rules" ref="formRef">
 	<a-tabs v-model:activeKey="activeKey">
 		<a-tab-pane key="permission" tab="权限">
-			<a-tree v-model:selectedKeys="form.permissions" v-model:checkedKeys="form.permissions" :tree-data="permissionData" checkable checkStrictly></a-tree>
+			<a-tree v-model:checkedKeys="defaultPermission" :tree-data="permissionData" checkable checkStrictly multiple :fieldNames="{children:'children', title:'title', key:'id'}" />
 		</a-tab-pane>
 		<a-tab-pane key="data_range" tab="数据权限">
 			<a-form-item label="数据权限" name="data_range">
-				<sent-select v-model:value="form.data_range" dic="data_auth" />
+				<s-select v-model:value="form.data_range" dic="data_auth" />
 			</a-form-item>
 		</a-tab-pane>
 		<a-tab-pane key="dashboard" tab="仪表盘">
+			<a-form-item label="仪表盘" name="dashboard">
+				<a-select v-model:value="form.dashboard" placeholder="请选择仪表盘">
+					<a-select-option v-for="(item, index) in [{value: 'stats', label: '数据统计'}, {value: 'work', label: '工作台'}]" :key="index" :value="item.value">{{item.label}}</a-select-option>
+				</a-select>
+			</a-form-item>
 		</a-tab-pane>
 	</a-tabs>
 	</a-form>
@@ -33,7 +38,16 @@ export default {
 			},
 			visiabled: false,
 			isSaveing: false,
+			defaultPermission: {checked: [], halfChecked: []},
 			permissionData: []
+		}
+	},
+	watch: {
+		defaultPermission: {
+			handler(val){
+				this.form.permissions = val.checked
+			},
+			deep: true
 		}
 	},
 	created(){
@@ -46,9 +60,10 @@ export default {
 		},
 		setData(data){
 			this.form.id = data.id
-			this.form.permissions = data.permissions
+			this.form.permissions = data.permissions.map(item => item.id)
 			this.form.data_range = data.data_range
-			console.log(this.form)
+			this.form.dashboard = data.dashboard
+			this.defaultPermission.checked = this.form.permissions
 		},
 		async getPermission(){
 			let res = await this.$API.auth.menu.list.get({is_tree: 1})
@@ -56,17 +71,18 @@ export default {
 				this.permissionData = res.data
 			}
 		},
-		onSuccess(){
-			console.log(this.form)
-			// if(res.code == 1){
-			// 	this.$emit('success', res)
-			// 	this.visiabled = false
-			// 	this.isSaveing = false
-			// 	this.$message.success("操作成功！")
-			// }else{
-			// 	this.$message.error(res.message)
-			// 	this.isSaveing = false
-			// }
+		async onSuccess(){
+			this.isSaveing = true
+			var res = await this.$API.auth.role.auth.post(this.form);
+			if(res.code == 1){
+				this.$emit('success', res)
+				this.visiabled = false
+				this.isSaveing = false
+				this.$message.success("操作成功！")
+			}else{
+				this.$message.error(res.message)
+				this.isSaveing = false
+			}
 		},
 	}
 }

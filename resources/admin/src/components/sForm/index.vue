@@ -10,7 +10,7 @@
 			<a-textarea v-model:value="form[item.name]" :disabled="item.disabled" allowClear :placeholder="item.placeholder ?? '请输入' + item.label + '...'" :rows="4" />
 		</template>
 		<template v-else-if="['editor'].includes(item.type)">
-			<sent-editor v-model="form[item.name]" :placeholder="item.placeholder ?? '请输入' + item.label + '...'" :toolbar="item.toolbar" :disabled="item.disabled" />
+			<s-editor v-model="form[item.name]" :placeholder="item.placeholder ?? '请输入' + item.label + '...'" :toolbar="item.toolbar" :disabled="item.disabled" />
 		</template>
 		<!-- 密码框 -->
 		<template v-else-if="['password'].includes(item.type)">
@@ -22,14 +22,14 @@
 			<a-select-option :value="option.value" v-for="(option, i) in item.options" :key="i">{{ option.label }}</a-select-option>
 		</a-select>
 		</template>
-		<template v-else-if="['scSelect'].includes(item.type)">
-			<sent-select v-model:value="form[item.name]" :apiObj="item.apiObj" :dic="item.dic" :data="item.data" :params="item.params" :props="item.props" :objValueType="item.objValueType" :disabled="item.disabled" allowClear style="width: 340px;" />
+		<template v-else-if="['sSelect'].includes(item.type)">
+			<s-select v-model:value="form[item.name]" :apiObj="item.apiObj" :dic="item.dic" :data="item.data" :params="item.params" :props="item.props" :objValueType="item.objValueType" :disabled="item.disabled" allowClear style="width: 340px;" :mode="item.multiple ? 'multiple' : ''" />
 		</template>
-		<template v-else-if="['scSelectTree'].includes(item.type)">
-			<sent-select-tree v-model:value="form[item.name]" :apiObj="item.apiObj" :props="item.props" :disabled="item.disabled" allowClear style="width: 340px;" />
+		<template v-else-if="['sSelectTree'].includes(item.type)">
+			<s-select-tree v-model:value="form[item.name]" :apiObj="item.apiObj" :props="item.props" :disabled="item.disabled" allowClear style="width: 340px;" mode="item.multiple ? 'multiple' : ''" />
 		</template>
 		<template v-else-if="['icon'].includes(item.type)">
-			<sent-icon-select v-model:value="form[item.name]"/>
+			<s-icon-select v-model:value="form[item.name]"/>
 		</template>
 		<template v-else-if="['color'].includes(item.type)">
 			<a-input type="color" v-model:value="form[item.name]" :disabled="item.disabled" allowClear :placeholder="item.placeholder ?? '请选择'" style="width: 60px;" />
@@ -68,7 +68,7 @@
 		</template>
 		<!-- 上传文件 -->
 		<template v-else-if="['image', 'images'].includes(item.type)">
-			<sent-upload v-model="form[item.name]" :multiple="['images'].includes(item.type) ? true : false" />
+			<s-upload v-model="form[item.name]" :multiple="['images'].includes(item.type) ? true : false" />
 		</template>
 		<template v-else>
 			<a-alert message="无此组件" type="error" show-icon />
@@ -84,7 +84,7 @@
 </template>
 
 <script>
-import sentEditor from '@/components/sentEditor'
+import sEditor from '@/components/sEditor'
 
 export default {
 	name: 'form-submit',
@@ -144,7 +144,7 @@ export default {
 		}
 	},
 	components: {
-		sentEditor
+		sEditor
 	},
 	watch: {
 		modelValue: {
@@ -170,6 +170,7 @@ export default {
 				}
 				this.loading = false
 			}).catch(error => {
+				console.log(error)
 				this.$message.error('请认真填写信息!')
 				this.loading = false
 			})
