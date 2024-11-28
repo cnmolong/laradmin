@@ -11,14 +11,14 @@ namespace Modules\System\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Controllers\BaseController;
 use App\Traits\AdminController;
-use Modules\System\Services\MenuService;
+use Modules\System\Services\ClientMenuService;
 
 class Menu extends BaseController {
 
 	use AdminController;
 	protected $service = null;
 
-	public function __construct(MenuService $service) {
+	public function __construct(ClientMenuService $service) {
 		$this->service = $service;
 	}
 }

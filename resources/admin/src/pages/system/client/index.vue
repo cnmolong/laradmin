@@ -20,14 +20,16 @@
 	</a-layout-content>
 </a-layout>
 <save ref="saveBox" v-if="dialog.save" @success="upsearch" @closed="dialog.save=false" />
+<menus ref="menuBox" v-if="dialog.menu" @closed="dialog.menu=false" />
 </template>
 
 <script>
 import save from './save.vue'
+import menus from './menu.vue'
 
 export default {
 	name: 'system.client',
-	components: { save },
+	components: { save, menus },
 	data(){
 		return {
 			dialog: {search: false, push: false, save: false},
@@ -86,7 +88,12 @@ export default {
 				this.$refs.saveBox.open('show').setData(item)
 			})
 		},
-		client_menu(item){},
+		client_menu(item){
+			this.dialog.menu = true
+			this.$nextTick(() => {
+				this.$refs.menuBox.open().setData(item)
+			})
+		},
 		async table_delete(item){
 			let res = await this.$API.system.client.delete.post({id: item.id});
 			if(res.code == 1){

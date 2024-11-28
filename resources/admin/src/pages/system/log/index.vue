@@ -1,7 +1,7 @@
 <template>
 <a-layout :style="{height: '100%'}">
 	<a-layout-sider :style="{backgroundColor: '#ffffff', borderRight: '1px solid #efefef', padding: '10px'}">
-		<a-directory-tree ref="menu" :tree-data="dicTypeList" @select="typeClick" :fieldNames="{children:'children', title:'title', key:'id'}" defaultExpandAll v-model:expandedKeys="expandedKeys" v-model:selectedKeys="selectedKeys"></a-directory-tree>
+		<a-directory-tree ref="menu" :tree-data="dicTypeList" @select="typeClick" :fieldNames="{children:'children', title:'title', key:'id'}" :defaultExpandAll="true" v-model:expandedKeys="expandedKeys" v-model:selectedKeys="selectedKeys"></a-directory-tree>
 	</a-layout-sider>
 	<a-layout class="admin-page-main">
 		<a-layout-content>
@@ -24,14 +24,14 @@ export default {
 			menuloading: false,
 			dicTypeList: [
 				{id: 0, title: '系统日志', children: [
-					{id: 1, title: 'GET'},
-					{id: 2, title: 'POST'},
-					{id: 3, title: 'DELETE'},
-					{id: 4, title: 'PUT'},
+					{id: 'GET', title: 'GET'},
+					{id: 'POST', title: 'POST'},
+					{id: 'DELETE', title: 'DELETE'},
+					{id: 'PUT', title: 'PUT'},
 				]}
 			],
-			expandedKeys: [],
-			selectedKeys: [],
+			expandedKeys: [0],
+			selectedKeys: ['GET'],
 			dicTypeId: 0,
 			dicTypeFilterText: ""
 		}
@@ -44,8 +44,8 @@ export default {
 	mounted(){
 	},
 	methods:{
-		typeClick(){
-
+		typeClick(e){
+			this.dicTypeId = e[0]
 		},
 		onContextMenuClick(node, menuKey){
 			switch(menuKey){

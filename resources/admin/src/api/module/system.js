@@ -190,6 +190,36 @@ export default {
 			post: async function(params){
 				return await http.delete(this.url, params);
 			}
+		},
+		menu: {
+			list: {
+				url: `${config.API_URL}system/menu/index`,
+				name: "客户端菜单列表",
+				get: async function(params){
+					return await http.get(this.url, params);
+				}
+			},
+			add: {
+				url: `${config.API_URL}system/menu/add`,
+				name: "客户端菜单添加",
+				post: async function(params){
+					return await http.post(this.url, params);
+				}
+			},
+			edit: {
+				url: `${config.API_URL}system/menu/edit`,
+				name: "客户端菜单编辑",
+				post: async function(params){
+					return await http.post(this.url, params);
+				}
+			},
+			delete: {
+				url: `${config.API_URL}system/menu/delete`,
+				name: "客户端菜单删除",
+				post: async function(params){
+					return await http.post(this.url, params);
+				}
+			}
 		}
 	},
 	log: {

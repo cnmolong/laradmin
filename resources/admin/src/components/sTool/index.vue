@@ -4,9 +4,11 @@
 		<template v-for="(item, index) in searchFields" :key="index">
 			<template v-if="index <= 1">
 				<a-input v-model:value="search[item.key]" :placeholder="'请输入'+item.title" :style="{width: item.width || '200px'}" v-if="item.type == 'string'" allowClear />
-				<a-select v-model:value="search[item.key]" :placeholder="item.title" :style="{width: item.width || '200px'}" v-if="item.type == 'select'" />
-				<s-select v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :params="item.params" :multiple="item.multiple" v-if="item.type == 'sSelect'" />
-				<s-select-tree v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :props="item.props" :multiple="item.multiple" v-if="item.type == 'sSelectTree'" style="width: 240px;" />
+				<a-select v-model:value="search[item.key]" :placeholder="item.title" :style="{width: item.width || '200px'}" v-if="item.type == 'select'" allowClear>
+					<a-select-option v-for="(item, index) in item.options" :key="index" :value="item.value">{{ item.label }}</a-select-option>
+				</a-select>
+				<s-select v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :params="item.params" :multiple="item.multiple" v-if="item.type == 'sSelect'" allowClear />
+				<s-select-tree v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :props="item.props" :multiple="item.multiple" v-if="item.type == 'sSelectTree'" style="width: 240px;" allowClear />
 			</template>
 		</template>
 		<a-button-group>
@@ -27,6 +29,11 @@
 				<a-form-item :label="item.title">
 					<template v-if="item.type == 'string'">
 						<a-input v-model:value="search[item.key]" :placeholder="'请输入'+item.title" :style="{width: item.width || '100%'}" allowClear />
+					</template>
+					<template v-if="item.type == 'select'">
+						<a-select v-model:value="search[item.key]" :placeholder="item.title" :style="{width: item.width || '100%'}" allowClear>
+							<a-select-option v-for="(item, index) in item.options" :key="index" :value="item.value">{{ item.label }}</a-select-option>
+						</a-select>
 					</template>
 				</a-form-item>
 			</template>
