@@ -36,7 +36,7 @@ return new class extends Migration {
 			$table->string('values')->nullable()->comment('配置值');
 			$table->string('type')->comment('配置类型');
 			$table->string('group')->comment('配置分组');
-			$table->text('option')->default('[]')->comment('配置选项');
+			$table->jsonb('option')->nullable()->comment('配置选项');
 			$table->string('remark')->nullable()->comment('配置备注');
 			$table->string('sort')->default(0)->comment('排序');
 			$table->tinyInteger('status')->default(1)->comment('状态');
@@ -127,9 +127,10 @@ return new class extends Migration {
 			$table->string('client_id')->comment('客户端ID');
 			$table->unsignedBigInteger('parent_id')->default(0)->comment('父级id');
 			$table->string('position')->comment('菜单位置');
-			$table->string('name')->comment('菜单名称标识');
+			$table->string('name')->nullable()->comment('菜单名称标识');
 			$table->string('title')->comment('菜单标题');
 			$table->string('url')->comment('菜单链接');
+			$table->string('cover')->nullable()->comment('菜单图片');
 			$table->string('icon')->nullable()->comment('菜单图标');
 			$table->string('sort')->default(0)->comment('排序');
 			$table->tinyInteger('is_show')->default(1)->comment('是否显示 1显示 2不显示');

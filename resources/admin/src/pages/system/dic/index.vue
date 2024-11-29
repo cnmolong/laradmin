@@ -77,7 +77,9 @@ export default {
 		},
 		typeClick(e){
 			this.dicTypeId = e[0]
-			this.$refs.dicList.upsearch()
+			this.$nextTick(() => {
+				this.$refs.dicList.upsearch()
+			})
 		},
 		add(parent_id){
 			this.dialog.group = true

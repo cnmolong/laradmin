@@ -15,6 +15,11 @@ class ClientMenu extends \App\Models\BaseModel {
 	protected $table = 'system_client_menu';
 	protected $with = ['client'];
 
+	protected function casts(): array {
+		return [
+			'status' => 'integer',
+		];
+	}
 	public function client(){
 		return $this->belongsTo(Client::class, 'client_id', 'id');
 	}

@@ -7,6 +7,7 @@ import { permission, rolePermission } from './utils/permission'
 import sTool from '@/components/sTool'
 import sTable from '@/components/sTable'
 import sForm from '@/components/sForm'
+import sKeylist from '@/components/sKeylist'
 import sSelect from '@/components/sSelect'
 import sSelectTree from '@/components/sSelectTree'
 import sIconSelect from '@/components/sIconSelect'
@@ -28,6 +29,7 @@ export default {
 		app.component('s-tool', sTool)
 		app.component('s-table', sTable)
 		app.component('s-form', sForm)
+		app.component('s-keylist', sKeylist)
 		app.component('s-select', sSelect)
 		app.component('s-select-tree', sSelectTree)
 		app.component('s-icon-select', sIconSelect)

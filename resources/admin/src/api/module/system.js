@@ -210,14 +210,14 @@ export default {
 				url: `${config.API_URL}system/menu/edit`,
 				name: "客户端菜单编辑",
 				post: async function(params){
-					return await http.post(this.url, params);
+					return await http.put(this.url, params);
 				}
 			},
 			delete: {
 				url: `${config.API_URL}system/menu/delete`,
 				name: "客户端菜单删除",
 				post: async function(params){
-					return await http.post(this.url, params);
+					return await http.delete(this.url, params);
 				}
 			}
 		}

@@ -22,6 +22,9 @@
 			<a-select-option :value="option.value" v-for="(option, i) in item.options" :key="i">{{ option.label }}</a-select-option>
 		</a-select>
 		</template>
+		<template v-else-if="['keylist'].includes(item.type)">
+			<s-keylist v-model="form[item.name]" :disabled="item.disabled" style="width: 340px;" />
+		</template>
 		<template v-else-if="['sSelect'].includes(item.type)">
 			<s-select v-model:value="form[item.name]" :apiObj="item.apiObj" :dic="item.dic" :data="item.data" :params="item.params" :props="item.props" :objValueType="item.objValueType" :disabled="item.disabled" allowClear style="width: 340px;" :mode="item.multiple ? 'multiple' : ''" />
 		</template>

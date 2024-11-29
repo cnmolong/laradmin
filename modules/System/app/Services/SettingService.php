@@ -75,7 +75,7 @@ class SettingService {
 	public function getFields($request){
 		$map = [];
 
-		if ($request->filled('name')) {
+		if ($request->filled('group_name')) {
 			$map[] = ['group', '=', $request->input('group_name')];
 		}
 

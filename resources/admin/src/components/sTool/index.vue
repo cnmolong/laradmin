@@ -7,7 +7,7 @@
 				<a-select v-model:value="search[item.key]" :placeholder="item.title" :style="{width: item.width || '200px'}" v-if="item.type == 'select'" allowClear>
 					<a-select-option v-for="(item, index) in item.options" :key="index" :value="item.value">{{ item.label }}</a-select-option>
 				</a-select>
-				<s-select v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :params="item.params" :multiple="item.multiple" v-if="item.type == 'sSelect'" allowClear />
+				<s-select v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :dic="item.dic" :params="item.params" :multiple="item.multiple" v-if="item.type == 'sSelect'" allowClear />
 				<s-select-tree v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :props="item.props" :multiple="item.multiple" v-if="item.type == 'sSelectTree'" style="width: 240px;" allowClear />
 			</template>
 		</template>
@@ -34,6 +34,9 @@
 						<a-select v-model:value="search[item.key]" :placeholder="item.title" :style="{width: item.width || '100%'}" allowClear>
 							<a-select-option v-for="(item, index) in item.options" :key="index" :value="item.value">{{ item.label }}</a-select-option>
 						</a-select>
+					</template>
+					<template v-if="item.type == 'sSelect'">
+						<s-select v-model:value="search[item.key]" :placeholder="item.title" :apiObj="item.apiObj" :dic="item.dic" :params="item.params" :multiple="item.multiple" allowClear />
 					</template>
 				</a-form-item>
 			</template>

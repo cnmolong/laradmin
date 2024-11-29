@@ -32,7 +32,7 @@ export default {
 	components: { save, menus },
 	data(){
 		return {
-			dialog: {search: false, push: false, save: false},
+			dialog: {search: false, menu: false, save: false},
 			list: {
 				apiObj: this.$API.system.client.list,
 				column: [
@@ -109,7 +109,7 @@ export default {
 				case 'add':
 					this.dialog.save = true
 					this.$nextTick(() => {
-						this.$refs.saveBox.open('add').setData({})
+						this.$refs.saveBox.open('add').setData()
 					})
 					break;
 				default:

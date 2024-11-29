@@ -19,8 +19,9 @@ export default {
 				{ name: 'name', label: '配置名称', type: 'string' },
 				{ name: 'group', label: '配置分组', type: 'sSelect', dic: 'setting_group' },
 				{ name: 'values', label: '配置值', type: 'string' },
-				{ name: 'type', label: '配置类型', type: 'sSelect', dic: 'model_field_type' },
+				{ name: 'type', label: '配置类型', type: 'sSelect', dic: 'field_type' },
 				{ name: 'remark', label: '配置描述', type: 'textarea' },
+				{ name: 'option', label: '扩展配置', type: 'keylist' },
 				{ name: 'sort', label: '排序', type: 'number' },
 				{ name: 'status', label: '状态', type: 'boolean' }
 			],

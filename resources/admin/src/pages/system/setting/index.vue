@@ -11,6 +11,9 @@
 						<a-form-item :label="item.title" :name="item.name" :rules="item.rules" :style="{marginBottom: '0px'}">
 							<a-input v-if="item.type == 'string'" v-model:value="form[item.name]" :placeholder="'请输入'+item.title" />
 							<s-upload v-if="item.type == 'image'" v-model="form[item.name]" :title="item.title" />
+							<a-radio-group v-if="item.type == 'radio'" v-model:value="form[item.name]" :disabled="item.disabled">
+								<a-radio-button v-for="(option, i) in item.options?.options" :key="i" :value="option.value">{{ option.label }}</a-radio-button>
+							</a-radio-group>
 						</a-form-item>
 					</a-col>
 					<a-col :span="2">

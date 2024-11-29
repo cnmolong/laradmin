@@ -1,5 +1,5 @@
 <template>
-<a-drawer v-model:open="visiabled" :title="title" width="80%">
+<a-drawer v-model:open="visiabled" :title="title" width="80%" @close="$emit('closed')">
 	<a-layout class="admin-page-main">
 		<s-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
 		<a-layout-content class="admin-content">
@@ -19,25 +19,32 @@
 		</a-layout-content>
 	</a-layout>
 </a-drawer>
+<save v-if="dialog.save" ref="saveBox" @success="upsearch" @closed="dialog.save=false" />
 </template>
 
 <script>
+import save from './menuform'
+
 export default {
+	emits: ['success', 'closed'],
+	components: {save},
 	data(){
 		return {
 			title: '菜单',
 			visiabled: false,
+			dialog: {save: false},
 			search: {},
 			searchFields: [
 				{key: 'title', title: '名称', type: 'string', placeholder: '请输入名称'},
 				{key: 'status', title: '状态', type: 'select', placeholder: '请选择状态', options: [
 					{value: 1, label: '启用'},
 					{value: 0, label: '禁用'}
-				]}
+				]},
+				{key: 'position', title: '菜单位置', type: 'sSelect', dic: 'client_menu_position', placeholder: '请输入路由'}
 			],
-			actions: [
-				{key: 'add', icon: 'AIconPlusOutlined', text: '添加'},
-			],
+			actions: {
+				add: {title: '', icon: 'a-icon-plus-outlined', type: 'primary'},
+			},
 			list: {
 				apiObj: this.$API.system.client.menu.list,
 				column: [
@@ -49,9 +56,10 @@ export default {
 					{title: '状态', dataIndex: 'status', width: 100, align: 'center'},
 					{title: '创建时间', dataIndex: 'created_at', width: 160, align: 'center'},
 					{title: '更新时间', dataIndex: 'updated_at', width: 160, align: 'center'},
-					{title: '操作', dataIndex: 'operation', width: 160, align: 'center', fixed: 'right'}
+					{title: '操作', dataIndex: 'operation', width: 90, align: 'center', fixed: 'right'}
 				]
-			}
+			},
+			client: {}
 		}
 	},
 	mounted(){
@@ -62,6 +70,7 @@ export default {
 			return this;
 		},
 		setData(data){
+			this.client = data
 			this.title = data.title+'菜单'
 		},
 		upsearch(){
@@ -72,7 +81,7 @@ export default {
 			this.upsearch();
 		},
 		selectionChange(selection){},
-		edit(row){
+		edit(item){
 			this.dialog.save = true
 			this.$nextTick(() => {
 				this.$refs.saveBox.open('edit').setData(item)
@@ -93,7 +102,7 @@ export default {
 				case 'add':
 					this.dialog.save = true
 					this.$nextTick(() => {
-						this.$refs.saveBox.open('add').setData({})
+						this.$refs.saveBox.open('add').setData({client_id: this.client.id})
 					})
 					break;
 				default:

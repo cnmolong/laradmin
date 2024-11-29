@@ -77,7 +77,7 @@ trait AdminController {
 	 */
 	public function delete(Request $request){
 		try {
-			$this->data['data'] = $this->service->del($request);
+			$this->data['data'] = $this->service->delete($request);
 		} catch (\Throwable $th) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $th->getMessage();
