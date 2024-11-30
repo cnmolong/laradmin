@@ -22,21 +22,6 @@ class Config extends \App\Models\BaseModel {
 		];
 	}
 
-	public function option(): Attribute {
-		return Attribute::make(
-			get: fn (mixed $value, array $data) => $data['option'] ? json_decode($data['option'], true) : [],
-			set: function ($value) {
-				$data = [];
-				$array = explode('\n', $value);
-				foreach ($array as $val) {
-					$val = explode('=', $val);
-					$data[] = ['label' => $val[0], 'value' => $val[1]];
-				}
-				return json_encode($data);
-			},
-		);
-	}
-
 	public function options(): Attribute {
 		return Attribute::make(
 			get: fn (mixed $value, array $data) => [

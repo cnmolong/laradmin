@@ -9,6 +9,7 @@
 namespace Modules\System\Services;
 
 use Modules\System\Models\ClientMenu;
+use App\Support\Tree;
 
 class ClientMenuService {
 
@@ -28,7 +29,13 @@ class ClientMenuService {
 				'data' => $query->offset($request->input('offset', 0))->limit($request->input('limit', 10))->get(),
 			];
 		}else{
-			$data = $query->get();
+			if($request->filled('is_tree') && $request->filled('is_tree') == 1){
+				$query = $query->get()->toArray();
+				$tree = new Tree();
+				$data = $tree->list_to_tree($query, 0, 'id', 'parent_id');
+			}else{
+				$data = $query->get();
+			}
 		}
 		return $data;
 	}

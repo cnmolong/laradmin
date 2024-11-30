@@ -3,7 +3,7 @@
 	<a-layout class="admin-page-main">
 		<s-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
 		<a-layout-content class="admin-content">
-			<s-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange">
+			<s-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange" hidePagination>
 				<template #status="{row}">
 					<a-tag :color="row.status == 1 ? 'green' : 'red'">{{ row.status == 1 ? '启用' : '禁用' }}</a-tag>
 				</template>
@@ -33,7 +33,7 @@ export default {
 			title: '菜单',
 			visiabled: false,
 			dialog: {save: false},
-			search: {},
+			search: {is_tree: true},
 			searchFields: [
 				{key: 'title', title: '名称', type: 'string', placeholder: '请输入名称'},
 				{key: 'status', title: '状态', type: 'select', placeholder: '请选择状态', options: [
