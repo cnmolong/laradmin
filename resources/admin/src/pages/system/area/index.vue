@@ -1,6 +1,6 @@
 <template>
 <a-layout class="admin-page-main">
-	<s-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
+	<s-tool v-model="search" :searchFields="searchFields" :actions="actions" :file="file" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
 	<a-layout-content class="admin-content">
 		<s-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange">
 			<template #status="{row}">
@@ -48,6 +48,15 @@ export default {
 			],
 			actions: {
 				add: {title: '', icon: 'a-icon-plus-outlined', type: 'primary'},
+			},
+			file: {
+				import: {
+					apiObj: this.$API.system.area.import,
+					templateUrl: '/uploads/excel/area.xlsx',
+				},
+				export: {
+					apiObj: this.$API.system.area.export,
+				}
 			},
 			selection: [],
 			search: {},

@@ -161,6 +161,20 @@ export default {
 				return await http.put(this.url, params);
 			}
 		},
+		import: {
+			url: `${config.API_URL}system/area/import`,
+			name: "地区导入",
+			post: async function(params){
+				return await http.post(this.url, params);
+			}
+		},
+		export: {
+			url: `${config.API_URL}system/area/export`,
+			name: "地区导出",
+			post: async function(params){
+				return await http.post(this.url, params);
+			}
+		}
 	},
 	client: {
 		list: {

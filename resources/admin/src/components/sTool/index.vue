@@ -19,6 +19,8 @@
 	<div class="right-panel">
 		<a-button-group>
 			<a-button :type="item.type" @click="actionClick(item, index)" v-for="(item, index) in actions"><template #icon><component :is="item.icon" /></template>{{ item.title }}</a-button>
+			<sFileImport ref="import" v-if="file.import.apiObj" :apiObj="file.import.apiObj" :templateUrl="file.import.templateUrl" :tip="file.import.tip" :maxSize="file.import.maxSize" :formData="file.import.formData" />
+			<sFileExport ref="export" v-if="file.export.apiObj" :apiObj="file.export.apiObj" />
 		</a-button-group>
 	</div>
 </a-layout-header>
@@ -54,6 +56,9 @@
 </template>
 
 <script>
+import sFileImport from '@/components/sFileImport'
+import sFileExport from '@/components/sFileExport'
+
 export default {
 	emits: ['search', 'moreSearch', 'actionClick', 'update:modelValue'],
 	props:{
@@ -68,7 +73,17 @@ export default {
 		actions:{
 			type: Object,
 			default: () => {}
+		},
+		file: {
+			type: Object,
+			default: () => {
+				return {import: {}, export: {}}
+			}
 		}
+	},
+	components:{
+		sFileImport,
+		sFileExport
 	},
 	data(){
 		return {
