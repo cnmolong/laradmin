@@ -24,24 +24,24 @@
 					</template>
 					<!-- input -->
 					<template v-if="item.type=='input' || item.type=='string'" >
-						<el-input v-model="form[item.name]" :placeholder="item.options.placeholder" clearable :maxlength="item.options.maxlength" show-word-limit />
+						<el-input v-model="form[item.name]" :placeholder="item.options.placeholder" clearable :maxlength="item.options.maxlength" show-word-limit :disabled="item.disabled" />
 					</template>
 					<!-- input -->
 					<template v-else-if="item.type=='textarea'" >
-						<el-input type="textarea" v-model="form[item.name]" :placeholder="item.options.placeholder" clearable :maxlength="item.options.maxlength" show-word-limit />
+						<el-input type="textarea" v-model="form[item.name]" :placeholder="item.options.placeholder" clearable :maxlength="item.options.maxlength" show-word-limit :disabled="item.disabled" />
 					</template>
 					<!-- checkbox -->
 					<template v-else-if="item.type=='checkbox'" >
 						<template v-if="item.name" >
-							<el-checkbox v-model="form[item.name][_item.name]" :label="_item.label"  v-for="(_item, _index) in item.options.items" :key="_index"></el-checkbox>
+							<el-checkbox v-model="form[item.name][_item.name]" :label="_item.label"  v-for="(_item, _index) in item.options.items" :key="_index" :disabled="item.disabled"></el-checkbox>
 						</template>
 						<template v-else >
-							<el-checkbox v-model="form[_item.name]" :label="_item.label"  v-for="(_item, _index) in item.options.items" :key="_index"></el-checkbox>
+							<el-checkbox v-model="form[_item.name]" :label="_item.label"  v-for="(_item, _index) in item.options.items" :key="_index" :disabled="item.disabled"></el-checkbox>
 						</template>
 					</template>
 					<!-- checkboxGroup -->
 					<template v-else-if="item.type=='checkboxGroup'" >
-						<el-checkbox-group v-model="form[item.name]">
+						<el-checkbox-group v-model="form[item.name]" :disabled="item.disabled">
 							<el-checkbox v-for="_item in item.options.items" :key="_item.value" :label="_item.value">{{_item.label}}</el-checkbox>
 						</el-checkbox-group>
 					</template>
@@ -53,11 +53,11 @@
 					</template>
 					<!-- switch -->
 					<template v-else-if="item.type=='switch' || item.type=='boolean'" >
-						<el-switch v-model="form[item.name]" :active-value="1" :inactive-value="0" />
+						<el-switch v-model="form[item.name]" :active-value="1" :inactive-value="0" :disabled="item.disabled" />
 					</template>
 					<!-- select -->
 					<template v-else-if="item.type=='select'" >
-						<el-select v-model="form[item.name]" :multiple="item.options.multiple" :placeholder="item.options.placeholder" clearable filterable style="width: 100%;">
+						<el-select v-model="form[item.name]" :multiple="item.options.multiple" :placeholder="item.options.placeholder" clearable filterable style="width: 100%;" :disabled="item.disabled">
 							<el-option v-for="option in item.options.items" :key="option.value" :label="option.label" :value="option.value"></el-option>
 						</el-select>
 					</template>

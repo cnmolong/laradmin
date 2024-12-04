@@ -121,7 +121,7 @@ export default {
 					this.$refs.dic.setCurrentKey(firstNode.id)
 				})
 				this.listApiParams = {
-					code: firstNode.code
+					group_id: firstNode.id
 				}
 				this.$refs.table.reload(this.listApiParams);
 			}

@@ -171,6 +171,66 @@ export default {
 			}
 		}
 	},
+	client: {
+		list: {
+			url: `${config.API_URL}system/client/index`,
+			name: "客户端列表",
+			get: async function(params){
+				return await http.get(this.url, params);
+			}
+		},
+		add: {
+			url: `${config.API_URL}system/client/add`,
+			name: "客户端添加",
+			post: async function(params){
+				return await http.post(this.url, params);
+			}
+		},
+		edit: {
+			url: `${config.API_URL}system/client/edit`,
+			name: "客户端编辑",
+			post: async function(params){
+				return await http.put(this.url, params);
+			}
+		},
+		delete: {
+			url: `${config.API_URL}system/client/delete`,
+			name: "客户端删除",
+			post: async function(params){
+				return await http.delete(this.url, params);
+			}
+		},
+		menu: {
+			list: {
+				url: `${config.API_URL}system/menu/index`,
+				name: "客户端菜单列表",
+				get: async function(params){
+					return await http.get(this.url, params);
+				}
+			},
+			add: {
+				url: `${config.API_URL}system/menu/add`,
+				name: "客户端菜单添加",
+				post: async function(params){
+					return await http.post(this.url, params);
+				}
+			},
+			edit: {
+				url: `${config.API_URL}system/menu/edit`,
+				name: "客户端菜单编辑",
+				post: async function(params){
+					return await http.put(this.url, params);
+				}
+			},
+			delete: {
+				url: `${config.API_URL}system/menu/delete`,
+				name: "客户端菜单删除",
+				post: async function(params){
+					return await http.delete(this.url, params);
+				}
+			}
+		}
+	},
 	log: {
 		list: {
 			url: `${config.API_URL}system/log/index`,
