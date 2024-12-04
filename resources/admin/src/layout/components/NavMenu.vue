@@ -1,37 +1,38 @@
 <template>
 	<div v-if="navMenus.length<=0" style="padding:20px;">
-		<a-alert message="无子集菜单" type="info" />
+		<el-alert title="无子集菜单" center type="info" :closable="false"></el-alert>
 	</div>
 	<template v-for="navMenu in navMenus" v-bind:key="navMenu">
-		<template v-if="!hasChildren(navMenu)">
-			<a-menu-item :key="navMenu.path">
-				<component :is="'a-icon-file-text-outlined'"/>
+		<el-menu-item v-if="!hasChildren(navMenu) && navMenu.component" :index="navMenu.path">
+			<a v-if="navMenu.meta&&navMenu.meta.type=='link'" :href="navMenu.path" target="_blank" @click.stop='()=>{}'></a>
+			<el-icon v-if="navMenu.meta&&navMenu.meta.icon"><component :is="navMenu.meta.icon || 'el-icon-menu'"/></el-icon>
+			<template #title>
 				<span>{{navMenu.meta.title}}</span>
-			</a-menu-item>
-		</template>
-		<template v-else>
-			<a-sub-menu :key="navMenu.path">
-				<template #title>
-					<component :is="'a-icon-file-text-outlined'"/>
-					<span>{{navMenu.meta.title}}</span>
-				</template>
-				<NavMenu :navMenus="navMenu.children"></NavMenu>
-			</a-sub-menu>
-		</template>
+				<span v-if="navMenu.meta.tag" class="menu-tag">{{navMenu.meta.tag}}</span>
+			</template>
+		</el-menu-item>
+		<el-sub-menu v-else-if="hasChildren(navMenu)" :index="navMenu.path">
+			<template #title>
+				<el-icon v-if="navMenu.meta&&navMenu.meta.icon"><component :is="navMenu.meta.icon || 'el-icon-menu'"/></el-icon>
+				<span>{{navMenu.meta.title}}</span>
+				<span v-if="navMenu.meta.tag" class="menu-tag">{{navMenu.meta.tag}}</span>
+			</template>
+			<NavMenu :navMenus="navMenu.children"></NavMenu>
+		</el-sub-menu>
 	</template>
 </template>
 
 <script>
-export default {
-	name: 'NavMenu',
-	props: ['navMenus'],
-	data() {
-		return {}
-	},
-	methods: {
-		hasChildren(item) {
-			return item.children && !item.children.every(item => item.meta.hidden)
+	export default {
+		name: 'NavMenu',
+		props: ['navMenus'],
+		data() {
+			return {}
+		},
+		methods: {
+			hasChildren(item) {
+				return item.children && !item.children.every(item => item.meta.hidden)
+			}
 		}
 	}
-}
 </script>

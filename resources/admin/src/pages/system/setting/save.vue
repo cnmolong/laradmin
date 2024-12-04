@@ -1,72 +1,99 @@
 <template>
-<a-modal v-model:open="visiabled" :title="titleMap[mode]" width="50%" :footer="null">
-	<a-layout-content>
-		<s-form :apiObj="apiObj" v-model="form" :rules="rules" :fields="fields" :disabled="mode == 'show'" @onSuccess="onSuccess"></s-form>
-	</a-layout-content>
-</a-modal>
+<el-dialog title="添加配置" v-model="visible" size="50%" destroy-on-close @closed="$emit('closed')">
+	<el-main>
+		<el-form ref="dialogForm" :model="form" :rules="rules" label-width="100px">
+			<el-form-item label="配置标题" prop="title">
+				<el-input v-model="form.title" placeholder="请输入配置标题" clearable />
+			</el-form-item>
+			<el-form-item label="配置名称" prop="name">
+				<el-input v-model="form.name" placeholder="请输入配置名称" clearable />
+			</el-form-item>
+			<el-form-item label="所属分组" prop="group">
+				<sc-select v-model="form.group" dic="setting_group" placeholder="请选择所属分组" clearable filterable style="width: 70%;" />
+			</el-form-item>
+			<el-form-item label="配置值" prop="values">
+				<el-input v-model="form.values" placeholder="请输入配置值" clearable />
+			</el-form-item>
+			<el-form-item label="配置类型" prop="type">
+				<el-select v-model="form.type" placeholder="请选择配置类型" clearable filterable>
+					<el-option v-for="item in config_type" :key="item.value" :label="item.label" :value="item.value" />
+				</el-select>
+			</el-form-item>
+			<el-form-item label="配置说明" prop="remark">
+				<el-input v-model="form.remark" placeholder="请输入配置说明" clearable />
+			</el-form-item>
+			<el-form-item label="配置排序" prop="sort">
+				<el-input-number v-model="form.sort" controls-position="right" :min="0" />
+			</el-form-item>
+			<el-form-item label="配置状态" prop="status">
+				<el-switch v-model="form.status" :active-value="1" :inactive-value="0" />
+			</el-form-item>
+		</el-form>
+	</el-main>
+	<template #footer>
+		<el-button type="primary" @click="onSubmit" :loading="isSaveing">确人提交</el-button>
+		<el-button @click="visible = false">取消</el-button>
+	</template>
+</el-dialog>
 </template>
 
 <script>
-export default {
-	emits: ['success', 'closed'],
+export default{
 	data(){
 		return {
-			mode: 'add',
-			titleMap: { add: '添加', edit: '编辑', show: '查看' },
-			form: {status: 1},
-			fields: [
-				{ name: 'title', label: '配置标题', type: 'string' },
-				{ name: 'name', label: '配置名称', type: 'string' },
-				{ name: 'group', label: '配置分组', type: 'sSelect', dic: 'setting_group' },
-				{ name: 'values', label: '配置值', type: 'string' },
-				{ name: 'type', label: '配置类型', type: 'sSelect', dic: 'field_type' },
-				{ name: 'remark', label: '配置描述', type: 'textarea' },
-				{ name: 'option', label: '扩展配置', type: 'keylist' },
-				{ name: 'sort', label: '排序', type: 'number' },
-				{ name: 'status', label: '状态', type: 'boolean' }
+			visible: false,
+			isSaveing: false,
+			config_type: [
+				{label: '字符串', value: 'string'},
+				{label: '数字', value: 'number'},
+				{label: '布尔', value: 'boolean'},
+				{label: '数组', value: 'array'},
+				{label: '日期', value: 'date'},
+				{label: '日期时间', value: 'datetime'},
+				{label: '时间', value: 'time'}
 			],
+			config_status: [
+				{label: '启用', value: 1},
+				{label: '禁用', value: 0}
+			],
+			form: {status: 1, sort: 0, remark: '', type: 'string'},
 			rules: {
-				title: [{ required: true, message: '请输入模型标题' }],
-				name: [{ required: true, message: '请输入模型标识' }],
-				group: [{ required: true, message: '请选择字段类型' }],
-				values: [{ required: true, message: '请输入配置值' }],
-				type: [{ required: true, message: '请选择字段类型' }]
-			},
-			apiObj: this.$API.system.setting.add,
-			visiabled: false,
-			isSaveing: false
+				title: [{required: true, message: '请输入配置标题', trigger: 'blur'}],
+				name: [{required: true, message: '请输入配置名称', trigger: 'blur'}],
+				group: [{required: true, message: '请选择所属分组', trigger: 'blur'}],
+				values: [{required: true, message: '请输入配置值', trigger: 'blur'}],
+				type: [{required: true, message: '请选择配置类型', trigger: 'blur'}]
+			}
 		}
 	},
 	mounted(){
 	},
-	methods:{
-		open(mode){
-			this.mode = mode;
-			this.visiabled = true;
-			return this;
+	methods: {
+		//显示
+		open(){
+			this.visible = true;
+			return this
 		},
-		setData(data){
-			if(this.mode == 'edit'){
-				this.apiObj = this.$API.system.setting.edit
-			}else{
-				this.apiObj = this.$API.system.setting.add
-			}
+		async onSubmit(){
+			this.$refs.dialogForm.validate(async (valid) => {
+				if(valid){
+					this.isSaveing = true;
+					let res = await this.$API.system.setting.add.post(this.form)
+					if(res.code == 1){
+						this.$message.success(res.message);
+						this.visible = false;
+						this.$emit('success')
+					}else{
+						this.$message.error(res.message);
+					}
+					this.isSaveing = false;
+				}
+			})
+		},
+		setData(data) {
 			Object.assign(this.form, data)
-		},
-		onSuccess(res){
-			if(res.code == 1){
-				this.$emit('success', res)
-				this.visiabled = false
-				this.isSaveing = false
-				this.$message.success("操作成功！")
-			}else{
-				this.$message.error(res.message)
-				this.isSaveing = false
-			}
-		},
+			this.form.status = data.status || 1
+		}
 	}
 }
 </script>
-
-<style scoped>
-</style>

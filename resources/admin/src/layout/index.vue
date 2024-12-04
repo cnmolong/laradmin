@@ -1,154 +1,228 @@
 <template>
-<a-layout class="admin-layout" id="admin-layout">
-	<template v-if="layout=='default'">
-			<a-layout-sider class="admin-side-split"v-if="!ismobile" width="60px" theme="dark" :style="{overflow:'auto', height:'100vh', textAlign: 'center'}">
-				<div class="logo"><img :src="'/static/images/logo.png'" width="40px" height="40px" /></div>
-				<ul class="admin-mini-menu" :style="{paddingTop: '10px'}">
-					<li v-for="(item, index) in menuList" :key="index" :class="{active: pmenu.path==item.path}" @click="showMenu(item)">
-						<component :is="item.meta.icon || 'a-icon-file-text-outlined'" />
-						<span>{{item.title}}</span>
+	<!-- 通栏布局 -->
+	<template v-if="layout=='header'">
+		<header class="adminui-header">
+			<div class="adminui-header-left">
+				<div class="logo-bar">
+					<img class="logo" :src="'/static/images/logo.png'">
+					<span>{{ $CONFIG.APP_NAME }}</span>
+				</div>
+				<ul v-if="!ismobile" class="nav">
+					<li v-for="item in menu" :key="item" :class="pmenu.path==item.path?'active':''" @click="showMenu(item)">
+						<el-icon><component :is="item.meta.icon || 'el-icon-menu'" /></el-icon>
+						<span>{{ item.meta.title }}</span>
 					</li>
 				</ul>
-			</a-layout-sider>
-			<a-layout-sider v-if="!ismobile && nextMenu.length>0 || !pmenu.component" class="admin-side" theme="light" width="180px" collapsedWidth="60px" v-model:collapsed="menuIsCollapse" :trigger="null" collapsible>
-				<div v-if="!menuIsCollapse" class="admin-side-top"><h2><component :is="pmenu.meta.icon || 'a-icon-file-text-outlined'" /> {{ pmenu.meta.title }}</h2></div>
-				<a-menu class="admin-side-scroll":selectedKeys="selectedKeys" :openKeys="openKeys" :inlineIndent="15" mode="inline" theme="light" @click="menuClick">
-					<NavMenu :navMenus="nextMenu"></NavMenu>
-				</a-menu>
-				<div class="admin-side-bottom" @click="$store.commit('TOGGLE_menuIsCollapse')">
-					<a-icon-menu-unfold-outlined v-if="menuIsCollapse" /><a-icon-menu-fold-outlined v-else />
+			</div>
+			<div class="adminui-header-right">
+				<userbar></userbar>
+			</div>
+		</header>
+		<section class="aminui-wrapper">
+			<div v-if="!ismobile && nextMenu.length>0 || !pmenu.component" :class="menuIsCollapse?'aminui-side isCollapse':'aminui-side'">
+				<div v-if="!menuIsCollapse" class="adminui-side-top">
+					<h2>{{ pmenu.meta.title }}</h2>
 				</div>
-			</a-layout-sider>
-			<a-layout class="admin-main">
-				<a-layout-header :style="{background:'#fff',padding:'0 10px', height: '50px', border: `1px solid #e8e8e8`}">
-					<a-flex gap="middle" align="center" justify="space-between" horizontal>
-						<breadcrumb />
-						<userbar />
-					</a-flex>
-				</a-layout-header>
-				<tags v-if="!ismobile && layoutTags" />
-				<a-layout-content :style="{overflowY: 'auto'}">
+				<div class="adminui-side-scroll">
+					<el-scrollbar>
+						<el-menu :default-active="active" router :collapse="menuIsCollapse" :unique-opened="$CONFIG.MENU_UNIQUE_OPENED">
+							<NavMenu :navMenus="nextMenu"></NavMenu>
+						</el-menu>
+					</el-scrollbar>
+				</div>
+				<div class="adminui-side-bottom" @click="$store.commit('TOGGLE_menuIsCollapse')">
+					<el-icon><el-icon-expand v-if="menuIsCollapse"/><el-icon-fold v-else /></el-icon>
+				</div>
+			</div>
+			<Side-m v-if="ismobile"></Side-m>
+			<div class="aminui-body el-container">
+				<Topbar v-if="!ismobile"></Topbar>
+				<Tags v-if="!ismobile && layoutTags"></Tags>
+				<div class="adminui-main" id="adminui-main">
 					<router-view v-slot="{ Component }">
 						<keep-alive :include="this.$store.state.keepAlive.keepLiveRoute">
 							<component :is="Component" :key="$route.fullPath" v-if="$store.state.keepAlive.routeShow"/>
 						</keep-alive>
 					</router-view>
-				</a-layout-content>
-			</a-layout>
+					<iframe-view></iframe-view>
+				</div>
+			</div>
+		</section>
 	</template>
+
+	<!-- 经典布局 -->
 	<template v-else-if="layout=='menu'">
-		<a-layout-sider v-if="!ismobile && nextMenu.length>0 || !pmenu.component" class="admin-side layout-menu" theme="light" width="200px" collapsedWidth="60px" v-model:collapsed="menuIsCollapse" :trigger="null" collapsible>
-			<div class="logo">
-				<img :src="'/static/images/logo.png'" width="30px" height="30px" />
-				<span v-if="!menuIsCollapse">{{ $CONFIG.APP_NAME }}</span>
-			</div>
-			<a-menu class="admin-side-scroll":selectedKeys="selectedKeys" :openKeys="openKeys" :inlineIndent="15" mode="inline" theme="light" @click="menuClick">
-				<NavMenu :navMenus="menuList"></NavMenu>
-			</a-menu>
-			<div class="admin-side-bottom" @click="$store.commit('TOGGLE_menuIsCollapse')">
-				<a-icon-menu-unfold-outlined v-if="menuIsCollapse" /><a-icon-menu-fold-outlined v-else />
-			</div>
-		</a-layout-sider>
-		<a-layout class="admin-main">
-			<a-layout-header :style="{background:'#fff',padding:'0 10px', height: '50px', border: `1px solid #e8e8e8`}">
-				<a-flex gap="middle" align="center" justify="space-between" horizontal>
-					<breadcrumb />
-					<userbar />
-				</a-flex>
-			</a-layout-header>
-			<tags v-if="!ismobile && layoutTags" />
-			<a-layout-content :style="{overflowY: 'auto'}">
-				<router-view v-slot="{ Component }">
-					<keep-alive :include="this.$store.state.keepAlive.keepLiveRoute">
-						<component :is="Component" :key="$route.fullPath" v-if="$store.state.keepAlive.routeShow"/>
-					</keep-alive>
-				</router-view>
-			</a-layout-content>
-		</a-layout>
-	</template>
-	<template v-else-if="layout=='dock'">
-		<a-layout-header class="admin-dock-header" :style="{background:'#fff',padding:'0 10px', height: '50px', border: `1px solid #e8e8e8`}">
-			<div class="logo">
-				<img :src="'/static/images/logo.png'" width="30px" height="30px" />
-				<span v-if="!menuIsCollapse">{{ $CONFIG.APP_NAME }}</span>
-			</div>
-			<a-menu class="admin-side-scroll":selectedKeys="selectedKeys" :openKeys="[]" mode="horizontal" theme="light" @click="menuClick" :style="{height: '48px', lineHeight: '48px', flex: '1'}">
-				<NavMenu :navMenus="menuList"></NavMenu>
-			</a-menu>
-			<userbar />
-		</a-layout-header>
-		<a-layout>
-			<tags v-if="!ismobile && layoutTags" />
-			<a-layout-content :style="{overflowY: 'auto'}">
-				<router-view v-slot="{ Component }">
-					<keep-alive :include="this.$store.state.keepAlive.keepLiveRoute">
-						<component :is="Component" :key="$route.fullPath" v-if="$store.state.keepAlive.routeShow"/>
-					</keep-alive>
-				</router-view>
-			</a-layout-content>
-		</a-layout>
-	</template>
-	<template v-else-if="layout=='header'">
-		<a-layout-header class="admin-dock-header" :style="{padding:'0 10px', height: '50px', background:'#fff', borderBottom: `1px solid #e8e8e8`}">
-			<div class="logo">
-				<img :src="'/static/images/logo.png'" width="30px" height="30px" />
-				<span v-if="!menuIsCollapse">{{ $CONFIG.APP_NAME }}</span>
-			</div>
-			<ul class="admin-mini-menu">
-				<li v-for="(item, index) in menuList" :key="index" :class="{active: pmenu.path==item.path}" @click="showMenu(item)">
-					<component :is="item.meta.icon || 'a-icon-file-text-outlined'" />
-					<span>{{item.title}}</span>
-				</li>
-			</ul>
-			<userbar />
-		</a-layout-header>
-		<a-layout>
-			<a-layout-sider v-if="!ismobile && nextMenu.length>0 || !pmenu.component" class="admin-side layout-menu" theme="light" width="200px" collapsedWidth="60px" v-model:collapsed="menuIsCollapse" :trigger="null" collapsible>
-				<div v-if="!menuIsCollapse" class="admin-side-top"><h2><component :is="pmenu.meta.icon || 'a-icon-file-text-outlined'" /> {{ pmenu.meta.title }}</h2></div>
-				<a-menu class="admin-side-scroll":selectedKeys="selectedKeys" :openKeys="openKeys" :inlineIndent="15" mode="inline" theme="light" @click="menuClick">
-					<NavMenu :navMenus="nextMenu"></NavMenu>
-				</a-menu>
-				<div class="admin-side-bottom" @click="$store.commit('TOGGLE_menuIsCollapse')">
-					<a-icon-menu-unfold-outlined v-if="menuIsCollapse" /><a-icon-menu-fold-outlined v-else />
+		<header class="adminui-header">
+			<div class="adminui-header-left">
+				<div class="logo-bar">
+					<img class="logo" :src="'/static/images/logo.png'">
+					<span>{{ $CONFIG.APP_NAME }}</span>
 				</div>
-			</a-layout-sider>
-			<a-layout class="admin-main">
-				<tags v-if="!ismobile && layoutTags" />
-				<a-layout-content :style="{overflowY: 'auto'}">
+			</div>
+			<div class="adminui-header-right">
+				<userbar></userbar>
+			</div>
+		</header>
+		<section class="aminui-wrapper">
+			<div v-if="!ismobile" :class="menuIsCollapse?'aminui-side isCollapse':'aminui-side'">
+				<div class="adminui-side-scroll">
+					<el-scrollbar>
+						<el-menu :default-active="active" router :collapse="menuIsCollapse" :unique-opened="$CONFIG.MENU_UNIQUE_OPENED">
+							<NavMenu :navMenus="menu"></NavMenu>
+						</el-menu>
+					</el-scrollbar>
+				</div>
+				<div class="adminui-side-bottom" @click="$store.commit('TOGGLE_menuIsCollapse')">
+					<el-icon><el-icon-expand v-if="menuIsCollapse"/><el-icon-fold v-else /></el-icon>
+				</div>
+			</div>
+			<Side-m v-if="ismobile"></Side-m>
+			<div class="aminui-body el-container">
+				<Topbar v-if="!ismobile"></Topbar>
+				<Tags v-if="!ismobile && layoutTags"></Tags>
+				<div class="adminui-main" id="adminui-main">
 					<router-view v-slot="{ Component }">
 						<keep-alive :include="this.$store.state.keepAlive.keepLiveRoute">
 							<component :is="Component" :key="$route.fullPath" v-if="$store.state.keepAlive.routeShow"/>
 						</keep-alive>
 					</router-view>
-				</a-layout-content>
-			</a-layout>
-		</a-layout>
+					<iframe-view></iframe-view>
+				</div>
+			</div>
+		</section>
 	</template>
-</a-layout>
-<a-float-button-group shape="square" :style="{ right: '5px', bottom: '80px' }">
-	<a-float-button type="primary" @click="$refs.settingBox.open()">
-		<template #icon><a-icon-skin-outlined /></template>
-	</a-float-button>
-</a-float-button-group>
-<setting ref="settingBox"/>
+
+	<!-- 功能坞布局 -->
+	<template v-else-if="layout=='dock'">
+		<header class="adminui-header">
+			<div class="adminui-header-left">
+				<div class="logo-bar">
+					<img class="logo" :src="'/static/images/logo.png'">
+					<span>{{ $CONFIG.APP_NAME }}</span>
+				</div>
+			</div>
+			<div class="adminui-header-right">
+				<div v-if="!ismobile" class="adminui-header-menu">
+					<el-menu mode="horizontal" :default-active="active" router background-color="#fff" text-color="#222b45" active-text-color="var(--el-color-primary)">
+						<NavMenu :navMenus="menu"></NavMenu>
+					</el-menu>
+				</div>
+				<Side-m v-if="ismobile"></Side-m>
+				<userbar></userbar>
+			</div>
+		</header>
+		<section class="aminui-wrapper">
+			<div class="aminui-body el-container">
+				<Tags v-if="!ismobile && layoutTags"></Tags>
+				<div class="adminui-main" id="adminui-main">
+					<router-view v-slot="{ Component }">
+						<keep-alive :include="this.$store.state.keepAlive.keepLiveRoute">
+							<component :is="Component" :key="$route.fullPath" v-if="$store.state.keepAlive.routeShow"/>
+						</keep-alive>
+					</router-view>
+					<iframe-view></iframe-view>
+				</div>
+			</div>
+		</section>
+	</template>
+
+	<!-- 默认布局 -->
+	<template v-else>
+		<section class="aminui-wrapper">
+			<div v-if="!ismobile" class="aminui-side-split">
+				<div class="aminui-side-split-top">
+					<router-link :to="$CONFIG.DASHBOARD_URL">
+						<img class="logo" :title="$CONFIG.APP_NAME" :src="'/static/images/logo-r.png'">
+					</router-link>
+				</div>
+				<div class="adminui-side-split-scroll">
+					<el-scrollbar>
+						<ul>
+							<li v-for="item in menu" :key="item" :class="pmenu.path==item.path?'active':''"
+								@click="showMenu(item)">
+								<el-icon><component :is="item.meta.icon || el-icon-menu" /></el-icon>
+								<p>{{ item.meta.title }}</p>
+							</li>
+						</ul>
+					</el-scrollbar>
+				</div>
+			</div>
+			<div v-if="!ismobile && nextMenu.length>0 || !pmenu.component" :class="menuIsCollapse?'aminui-side isCollapse':'aminui-side'">
+				<div v-if="!menuIsCollapse" class="adminui-side-top">
+					<h2>{{ pmenu.meta.title }}</h2>
+				</div>
+				<div class="adminui-side-scroll">
+					<el-scrollbar>
+						<el-menu :default-active="active" router :collapse="menuIsCollapse" :unique-opened="$CONFIG.MENU_UNIQUE_OPENED">
+							<NavMenu :navMenus="nextMenu"></NavMenu>
+						</el-menu>
+					</el-scrollbar>
+				</div>
+				<div class="adminui-side-bottom" @click="$store.commit('TOGGLE_menuIsCollapse')">
+					<el-icon><el-icon-expand v-if="menuIsCollapse"/><el-icon-fold v-else /></el-icon>
+				</div>
+			</div>
+			<Side-m v-if="ismobile"></Side-m>
+			<div class="aminui-body el-container">
+				<Topbar>
+					<userbar></userbar>
+				</Topbar>
+				<Tags v-if="!ismobile && layoutTags"></Tags>
+				<div class="adminui-main" id="adminui-main">
+					<router-view v-slot="{ Component }">
+						<keep-alive :include="this.$store.state.keepAlive.keepLiveRoute">
+							<component :is="Component" :key="$route.fullPath" v-if="$store.state.keepAlive.routeShow"/>
+						</keep-alive>
+					</router-view>
+					<iframe-view></iframe-view>
+				</div>
+			</div>
+		</section>
+	</template>
+
+	<div class="main-maximize-exit" @click="exitMaximize"><el-icon><el-icon-close /></el-icon></div>
+
+	<div class="layout-setting" @click="openSetting"><el-icon><el-icon-brush-filled /></el-icon></div>
+	<div class="layout-setting layout-feedback" @click="openFeedback" v-auth="'feedback'"><el-icon><el-icon-chat-dot-square /></el-icon></div>
+
+	<feedback ref="feedbackBox" v-if="feedbackDialog"></feedback>
+
+	<el-drawer title="布局配置" v-model="settingDialog" :size="400" append-to-body destroy-on-close>
+		<setting></setting>
+	</el-drawer>
 </template>
 
 <script>
-import breadcrumb from './components/breadcrumb'
-import userbar from './components/userbar'
-import NavMenu from './components/NavMenu'
-import tags from './components/tags'
-import setting from './components/setting'
+import SideM from './components/sideM.vue';
+import Topbar from './components/topbar.vue';
+import Tags from './components/tags.vue';
+import NavMenu from './components/NavMenu.vue';
+import userbar from './components/userbar.vue';
+import setting from './components/setting.vue';
+import feedback from './components/feedback.vue';
+import iframeView from './components/iframeView.vue';
+import tool from '@/utils/tool'
 
 export default {
-	components: { breadcrumb, userbar, NavMenu, tags, setting },
-	data(){
+	name: 'index',
+	components: {
+		SideM,
+		Topbar,
+		Tags,
+		NavMenu,
+		userbar,
+		setting,
+		feedback,
+		iframeView
+	},
+	data() {
 		return {
-			pmenu: {},
-			menuList: [],
+			settingDialog: false,
+			feedbackDialog: false,
+			menu: [],
 			nextMenu: [],
-			selectedKeys: [],
-			openKeys: []
+			pmenu: {},
+			active: ''
 		}
 	},
 	computed:{
@@ -165,11 +239,11 @@ export default {
 			return this.$store.state.global.menuIsCollapse
 		}
 	},
-	created(){
+	created() {
 		this.onLayoutResize();
 		window.addEventListener('resize', this.onLayoutResize);
 		var menu = this.$router.sc_getMenu();
-		this.menuList = this.filterUrl(menu);
+		this.menu = this.filterUrl(menu);
 		this.showThis()
 		this.setCache()
 	},
@@ -182,20 +256,33 @@ export default {
 				document.body.setAttribute('data-layout', val)
 			},
 			immediate: true,
+		},
+		"$store.state.global.menu"(){
+			var menu = this.$router.sc_getMenu();
+			this.menu = this.filterUrl(menu);
+			this.showThis()
 		}
 	},
-	methods:{
+	methods: {
+		openSetting(){
+			this.settingDialog = true;
+		},
+		openFeedback(){
+			this.feedbackDialog = true
+			this.$nextTick(() => {
+				this.$refs.feedbackBox.open();
+			})
+		},
 		onLayoutResize(){
 			this.$store.commit("SET_ismobile", document.body.clientWidth < 992)
 		},
 		//路由监听高亮
 		showThis(){
-			this.openKeys = []
-			this.selectedKeys = []
+			this.active = ''
 			this.pmenu = this.getParentMenu(this.$route.meta.parent_id)
 			this.nextMenu = this.filterUrl(this.pmenu.children)
 			this.$nextTick(()=>{
-				this.selectedKeys.push(this.$route.meta.path || this.$route.fullPath)
+				this.active = this.$route.meta.active || this.$route.fullPath
 			})
 		},
 		//点击显示
@@ -206,16 +293,12 @@ export default {
 				this.$router.push({path: route.path})
 			}
 		},
-		menuClick(e){
-			this.$router.push({path: e.key});
-		},
 		getParentMenu(pid){
 			var menu = this.$TOOL.tree_to_list(this.$router.sc_getMenu())
 			var pmenu = {}
 			menu.map(item=>{
 				if(item.id == pid){
 					this.active = item.path
-					this.openKeys.push(item.path)
 					if(item.parent_id == 0){
 						pmenu = item
 					}else{
@@ -253,35 +336,35 @@ export default {
 		//设置缓存
 		async setCache(){
 			// 配置数据缓存
-			if(!this.$TOOL.data.get('cache_config')){
+			if(!tool.data.get('cache_config')){
 				let config = await this.$API.system.setting.list.get()
 				if(config.code == 1){
-					this.$TOOL.data.set('cache_config', config.data)
+					tool.data.set('cache_config', config.data)
 				}
 			}
 			//字典数据缓存
 			let res = await this.$API.system.dictionary.alldic.get();
 			if(res.code == 1){
 				for(let key in res.data){
-					this.$TOOL.data.set('cache_' + key, res.data[key])
+					tool.data.set('cache_' + key, res.data[key])
 				}
 			}
-			if(!this.$TOOL.data.get('cache_department')){
+			if(!tool.data.get('cache_department')){
 				let department = await this.$API.auth.department.list.get({is_tree: 1})
 				if(department.code == 1){
-					this.$TOOL.data.set('cache_department', department.data)
+					tool.data.set('cache_department', department.data)
 				}
 			}
-			// if(!this.$TOOL.data.get('cache_area')){
+			// if(!tool.data.get('cache_area')){
 			// 	let district = await this.$API.system.area.list.get({is_tree: 1})
 			// 	if(district.code == 1){
-			// 		this.$TOOL.data.set('cache_area', district.data)
+			// 		tool.data.set('cache_area', district.data)
 			// 	}
 			// }
 		}
 	}
 }
 </script>
-
-<style scoped>
+<style>
+.layout-feedback{bottom: 160px;}
 </style>

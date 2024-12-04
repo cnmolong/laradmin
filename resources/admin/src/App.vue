@@ -1,44 +1,58 @@
 <template>
-<a-config-provider :locale="locale" :theme="theme" :componentSize="componentSize" :getPopupContainer="getPopupContainer">
-	<router-view />
-</a-config-provider>
+<el-config-provider :locale="locale" :size="config.size" :zIndex="config.zIndex" :button="config.button">
+	<router-view></router-view>
+</el-config-provider>
 </template>
 
 <script>
-import dayjs from 'dayjs';
-import 'dayjs/locale/zh-cn';
-dayjs.locale('zh-cn');
+import colorTool from '@/utils/color'
 
-export default{
-	data(){
+export default {
+	name: 'App',
+	data() {
 		return {
-			theme: {
-				token: {
-					// borderRadius: 5,
-					// paddingLG: 10,
-					// padding: 10,
-					// paddingSM: 6,
-					// paddingXS: 5,
-				},
-				components: {
+			config: {
+				size: "small",
+				zIndex: 2000,
+				button: {
+					autoInsertSpace: false
 				}
-			},
-			componentSize: 'middle'
+			}
 		}
 	},
 	computed: {
 		locale(){
-			return this.$i18n.messages[this.$i18n.locale].a
+			return this.$i18n.messages[this.$i18n.locale].el
 		},
 	},
-	mounted(){
-	},
-	methods: {
-		getPopupContainer(el, dialogContext) {
-			if (dialogContext) {
-				return dialogContext.getDialogWrap();
-			} else {
-				return document.body;
+	created() {
+		//设置主题颜色
+		const app_color = this.$CONFIG.COLOR || this.$TOOL.data.get('APP_COLOR')
+		if(app_color){
+			document.documentElement.style.setProperty('--el-color-primary', app_color);
+			for (let i = 1; i <= 9; i++) {
+				document.documentElement.style.setProperty(`--el-color-primary-light-${i}`, colorTool.lighten(app_color,i/10));
+			}
+			for (let i = 1; i <= 9; i++) {
+				document.documentElement.style.setProperty(`--el-color-primary-dark-${i}`, colorTool.darken(app_color,i/10));
+			}
+		}
+		const debounce = (fn, delay) => {
+			let timer = null;
+			return function () {
+				let context = this;
+				let args = arguments;
+				clearTimeout(timer);
+				timer = setTimeout(function () {
+					fn.apply(context, args);
+				}, delay);
+			}
+		}
+		const _ResizeObserver = window.ResizeObserver;
+		window.ResizeObserver = class ResizeObserver extends _ResizeObserver{
+			constructor(callback) {
+				callback = debounce(callback, 16);
+				super(callback);
 			}
 		}
 	}
@@ -46,5 +60,5 @@ export default{
 </script>
 
 <style lang="scss">
-@use "@/assets/style/global.scss";
+@import '@/assets/style/style.scss';
 </style>

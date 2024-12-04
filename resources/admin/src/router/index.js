@@ -1,9 +1,10 @@
 import {createRouter, createWebHashHistory} from 'vue-router';
-import { notification } from 'ant-design-vue';
+import { ElNotification } from 'element-plus';
 import config from "@/config"
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import tool from '@/utils/tool'
+import store from '@/store'
 import systemRouter from './systemRouter'
 import userRoutes from '@/config/route'
 import {beforeEach, afterEach} from './scrollBehavior'
@@ -101,7 +102,7 @@ router.afterEach((to, from) => {
 
 router.onError((error) => {
 	NProgress.done();
-	notification.error({
+	ElNotification.error({
 		title: '路由错误',
 		message: error.message
 	});

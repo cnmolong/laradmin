@@ -4,20 +4,41 @@ import tool from './utils/tool'
 import http from "./utils/request"
 import { permission, rolePermission } from './utils/permission'
 
-import sTool from '@/components/sTool'
-import sTable from '@/components/sTable'
-import sForm from '@/components/sForm'
-import sKeylist from '@/components/sKeylist'
-import sSelect from '@/components/sSelect'
-import sSelectTree from '@/components/sSelectTree'
-import sIconSelect from '@/components/sIconSelect'
-import sUpload from '@/components/sUpload'
+import scTable from './components/scTable'
+import scTableColumn from './components/scTable/column.js'
+import scFilterBar from './components/scFilterBar'
+import scUpload from './components/scUpload'
+import scUploadMultiple from './components/scUpload/multiple'
+import scUploadFile from './components/scUpload/file'
+import scFormTable from './components/scFormTable'
+import scTableSelect from './components/scTableSelect'
+import scPageHeader from './components/scPageHeader'
+import scSelect from './components/scSelect'
+import scSelectRemote from './components/scSelectRemote'
+import scSelectTree from './components/scSelectTree'
+import scDialog from './components/scDialog'
+import scForm from './components/scForm'
+import scTitle from './components/scTitle'
+import scWaterMark from './components/scWaterMark'
+import scQrCode from './components/scQrCode'
+import scFileImport from '@/components/scFileImport'
+import scFileExport from '@/components/scFileExport'
 
-import * as AIcons from '@ant-design/icons-vue';
+import scStatusIndicator from './components/scMini/scStatusIndicator'
+import scTrend from './components/scMini/scTrend'
+import scUserSelect from './components/scUserSelect'
 
+import auth from './directives/auth'
+import role from './directives/role'
+import time from './directives/time'
+import copy from './directives/copy'
+import errorHandler from './utils/errorHandler'
+
+import * as elIcons from '@element-plus/icons-vue'
+import * as scIcons from './assets/icons'
 
 export default {
-	install(app){
+	install(app) {
 		//挂载全局对象
 		app.config.globalProperties.$CONFIG = config;
 		app.config.globalProperties.$TOOL = tool;
@@ -26,17 +47,49 @@ export default {
 		app.config.globalProperties.$AUTH = permission;
 		app.config.globalProperties.$ROLE = rolePermission;
 
-		app.component('s-tool', sTool)
-		app.component('s-table', sTable)
-		app.component('s-form', sForm)
-		app.component('s-keylist', sKeylist)
-		app.component('s-select', sSelect)
-		app.component('s-select-tree', sSelectTree)
-		app.component('s-icon-select', sIconSelect)
-		app.component('s-upload', sUpload)
+		//注册全局组件
+		app.component('scTable', scTable);
+		app.component('scTableColumn', scTableColumn);
+		app.component('scFilterBar', scFilterBar);
+		app.component('scUpload', scUpload);
+		app.component('scUploadMultiple', scUploadMultiple);
+		app.component('scUploadFile', scUploadFile);
+		app.component('scFormTable', scFormTable);
+		app.component('scTableSelect', scTableSelect);
+		app.component('scPageHeader', scPageHeader);
+		app.component('scSelect', scSelect);
+		app.component('scSelectRemote', scSelectRemote);
+		app.component('scSelectTree', scSelectTree);
+		app.component('scDialog', scDialog);
+		app.component('scForm', scForm);
+		app.component('scTitle', scTitle);
+		app.component('scWaterMark', scWaterMark);
+		app.component('scQrCode', scQrCode);
+		app.component('scStatusIndicator', scStatusIndicator);
+		app.component('scTrend', scTrend);
+		app.component('scUserSelect', scUserSelect);
+		app.component('scFileImport', scFileImport);
+		app.component('scFileExport', scFileExport)
 
-		for(let icon in AIcons){
-			app.component(`AIcon${icon}`,AIcons[icon])
+		//注册全局指令
+		app.directive('auth', auth)
+		app.directive('role', role)
+		app.directive('time', time)
+		app.directive('copy', copy)
+
+		//统一注册el-icon图标
+		for(let icon in elIcons){
+			app.component(`ElIcon${icon}`, elIcons[icon])
 		}
+		//统一注册sc-icon图标
+		for(let icon in scIcons){
+			app.component(`ScIcon${icon}`, scIcons[icon])
+		}
+
+		//关闭async-validator全局控制台警告
+		window.ASYNC_VALIDATOR_NO_WARNING = 1
+
+		//全局代码错误捕捉
+		app.config.errorHandler = errorHandler
 	}
 }

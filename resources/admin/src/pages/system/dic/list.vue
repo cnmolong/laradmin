@@ -1,124 +1,109 @@
 <template>
-<a-layout class="admin-page-main">
-	<s-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
-	<a-layout-content class="admin-content">
-		<s-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange">
-			<template #status="{row}">
-				<a-tag :color="row.status == 1 ? 'green' : 'red'">{{ row.status == 1 ? '启用' : '禁用' }}</a-tag>
-			</template>
-			<template #operation="{row}">
-				<a-space>
-					<a-typography-link  @click="edit(row)">编辑</a-typography-link>
-					<a-popconfirm title="您确定要删除？" @confirm="table_delete(row)">
-						<a-typography-link type="danger">删除</a-typography-link>
-					</a-popconfirm>
-				</a-space>
-			</template>
-		</s-table>
-	</a-layout-content>
-</a-layout>
-<save ref="saveBox" v-if="dialog.save" @success="upsearch" @closed="dialog.save=false" />
+<el-dialog :title="titleMap[mode]" v-model="visible" :width="400" destroy-on-close @closed="$emit('closed')">
+	<el-form :model="form" :rules="rules" ref="dialogForm" label-width="100px" label-position="left">
+		<el-form-item label="所属字典" prop="group_id">
+			<el-cascader v-model="form.group_id" :options="dic" :props="dicProps" :show-all-levels="false" clearable></el-cascader>
+		</el-form-item>
+		<el-form-item label="项名称" prop="title">
+			<el-input v-model="form.title" clearable></el-input>
+		</el-form-item>
+		<el-form-item label="键值" prop="values">
+			<el-input v-model="form.values" clearable></el-input>
+		</el-form-item>
+		<el-form-item label="排序" prop="sort">
+			<el-input v-model="form.sort" clearable></el-input>
+		</el-form-item>
+		<el-form-item label="是否有效" prop="status">
+			<el-switch v-model="form.status" :active-value="'1'" :inactive-value="'0'"></el-switch>
+		</el-form-item>
+	</el-form>
+	<template #footer>
+		<el-button @click="visible=false" >取 消</el-button>
+		<el-button type="primary" :loading="isSaveing" @click="submit()">保 存</el-button>
+	</template>
+</el-dialog>
 </template>
 
 <script>
-import save from './save.vue'
-
 export default {
-	name: 'cms.dictionary',
-	components: { save },
-	props: {
-		group_id: {type: Number, default: 0}
-	},
-	data(){
+	emits: ['success', 'closed'],
+	data() {
 		return {
-			dialog: {search: false, push: false, save: false},
-			list: {
-				apiObj: this.$API.system.dictionary.list,
-				column: [
-					{dataIndex: 'id', title: 'ID', width: 80},
-					{dataIndex: 'title', title: '名称'},
-					{dataIndex: 'values', title: '值', width: 180},
-					{dataIndex: 'created_at', title: '添加时间', width: 160},
-					{dataIndex: 'updated_at', title: '更新时间', width: 160},
-					{dataIndex: 'operation', title: '操作', width: 90, fixed: 'right'}
-				],
+			mode: "add",
+			titleMap: {
+				add: '新增项',
+				edit: '编辑项'
 			},
-			searchFields: [
-				{title: '标题', key: 'title', type: 'string'},
-			],
-			actions: {
-				add: {title: '', icon: 'a-icon-plus-outlined', type: 'primary'},
+			visible: false,
+			isSaveing: false,
+			form: {id: "", group_id: "", title: "", values: "", sort: 0, status: "1"},
+			rules: {
+				group_id: [{required: true, message: '请选择所属字典'}],
+				title: [{required: true, message: '请输入项名称'}],
+				values: [{required: true, message: '请输入键值'}]
 			},
-			selection: [],
-			search: {},
+			dic: [],
+			dicProps: {
+				value: "id",
+				label: "title",
+				emitPath: false,
+				checkStrictly: true
+			}
 		}
 	},
-	watch: {
-		group_id: {
-			handler(val){
-				this.search.group_id = val
-			},
-			immediate: true
+	mounted() {
+		if(this.params){
+			this.form.dic = this.params.code
 		}
+		this.getDic()
 	},
-	mounted(){
-	},
-	methods:{
-		upsearch(){
-			this.$refs.table.reload(this.search);
+	methods: {
+		//显示
+		open(mode='add'){
+			this.mode = mode;
+			this.visible = true;
+			return this;
 		},
-		moreUpsearch(search){
-			this.search = search;
-			this.upsearch();
+		//获取字典列表
+		async getDic(){
+			var res = await this.$API.system.dictionary.category.get({is_tree: 1});
+			this.dic = res.data;
 		},
-		moreSearch(){
-			this.dialog.search = true
-			this.$nextTick(() => {
-				this.$refs.searchBox.open().setData(this.search)
+		//表单提交方法
+		submit(){
+			this.$refs.dialogForm.validate(async (valid) => {
+				if (valid) {
+					this.isSaveing = true;
+					var res;
+					if(this.mode == 'add'){
+						res = await this.$API.system.dictionary.add.post(this.form);
+					}else{
+						res = await this.$API.system.dictionary.edit.post(this.form);
+					}
+					this.isSaveing = false;
+					if(res.code == 1){
+						this.$emit('success', this.form, this.mode)
+						this.visible = false;
+						this.$message.success("操作成功")
+					}else{
+						this.$alert(res.message, "提示", {type: 'error'})
+					}
+				}
 			})
 		},
-		//表格选择后回调事件
-		selectionChange(selection){
-			this.selection = selection;
-			console.log(selection)
-		},
-		edit(item){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveBox.open('edit').setData(item)
-			})
-		},
-		table_show(item){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveBox.open('show').setData(item)
-			})
-		},
-		async table_delete(item){
-			let res = await this.$API.system.dictionary.delete.post({id: item.id});
-			if(res.code == 1){
-				//这里选择刷新整个表格 OR 插入/编辑现有表格数据
-				this.upsearch()
-				this.$message.success("删除成功")
-			}else{
-				this.$message.error(res.message)
-			}
-		},
-		actionClick(item, type){
-			switch(type){
-				case 'add':
-					this.dialog.save = true
-					this.$nextTick(() => {
-						this.$refs.saveBox.open('add').setData({group_id: this.group_id})
-					})
-					break;
-				default:
-					break;
-			}
+		//表单注入数据
+		setData(data){
+			this.form.id = data.id
+			this.form.title = data.title
+			this.form.values = data.values
+			this.form.sort = data.sort || 0
+			this.form.status = data.status+"" || "1"
+			this.form.group_id = parseInt(data.group_id)
+			return this;
 		}
 	}
 }
 </script>
 
-<style scoped>
+<style>
 </style>

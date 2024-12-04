@@ -9,6 +9,7 @@ export default {
 			return await http.post(this.url, data, config);
 		}
 	},
+	ckeditor: `${config.API_URL}system/file/ckeditor`,
 	file: {
 		menu: {
 			url: `${config.API_URL}file/menu`,

@@ -1,37 +1,43 @@
 <template>
-<a-layout :style="{height: '100%'}">
-	<a-layout-sider :style="{backgroundColor: '#ffffff', borderRight: '1px solid #efefef'}">
-		<a-layout-header :style="{backgroundColor: '#ffffff', borderBottom: '1px solid #efefef', padding: '0 10px', height: '50px', lineHeight: 'normal', display: 'flex', alignItems: 'center'}">
-			<a-input placeholder="关键字进行过滤" v-model:value="menuFilterText"/>
-			<a-button type="primary" @click="add()" style="margin-left: 10px;"><AIconPlusOutlined /></a-button>
-		</a-layout-header>
-		<a-layout-content :style="{padding: '10px'}">
-			<a-tree ref="menu" :tree-data="menuList" @select="menuClick" :fieldNames="{children:'children', title:'title', key:'id'}" :blockNode="true">
-				<template #title="node">
-					<a-dropdown :trigger="['contextmenu']">
-						<span><component :is="node.icon ? node.icon : 'a-icon-file-outlined'" /> {{ node.title }}</span>
-						<template #overlay>
-							<a-menu @click="({ key: menuKey }) => onContextMenuClick(node, menuKey)">
-								<a-menu-item key="add">添加子菜单</a-menu-item>
-								<a-menu-item key="delete">删除菜单</a-menu-item>
-							</a-menu>
-						</template>
-					</a-dropdown>
-				</template>
-			</a-tree>
-		</a-layout-content>
-	</a-layout-sider>
-	<a-layout class="admin-page-main">
-		<a-layout-content>
+<el-container>
+	<el-aside width="300px" v-loading="menuloading">
+		<el-container>
+			<el-header>
+				<el-input placeholder="输入关键字进行过滤" v-model="menuFilterText" clearable></el-input>
+			</el-header>
+			<el-main class="nopadding">
+				<el-tree ref="menu" class="menu" node-key="id" :data="menuList" :props="menuProps" draggable highlight-current :expand-on-click-node="false" check-strictly show-checkbox :filter-node-method="menuFilterNode" @node-click="menuClick" @node-drop="nodeDrop">
+
+					<template #default="{node, data}">
+						<span class="custom-tree-node el-tree-node__label">
+							<span class="label">
+								{{ node.label }}
+							</span>
+							<span class="do">
+								<el-icon @click.stop="add(node, data)"><el-icon-plus /></el-icon>
+							</span>
+						</span>
+					</template>
+
+				</el-tree>
+			</el-main>
+			<el-footer style="height:51px;">
+				<el-button type="primary" size="small" icon="el-icon-plus" @click="add()"></el-button>
+				<el-button type="danger" size="small" plain icon="el-icon-delete" @click="delMenu"></el-button>
+			</el-footer>
+		</el-container>
+	</el-aside>
+	<el-container>
+		<el-main class="nopadding" style="padding:20px;" ref="main">
 			<save ref="save" :menu="menuList"></save>
-		</a-layout-content>
-	</a-layout>
-</a-layout>
+		</el-main>
+	</el-container>
+</el-container>
 </template>
 
 <script>
+let newMenuIndex = 1;
 import save from './save'
-import { Modal } from 'ant-design-vue';
 
 export default {
 	name: "auth.permission",
@@ -69,10 +75,10 @@ export default {
 			}
 		},
 		//树点击
-		menuClick(key, e){
-			let data = e.node
-			var pid = data.parent_id ? 0 : data.parent_id;
+		menuClick(data, node){
+			var pid = node.level==1?undefined:node.parent.data.id;
 			this.$refs.save.setData(data, pid)
+			this.$refs.main.$el.scrollTop = 0
 		},
 		//树过滤
 		menuFilterNode(value, data){
@@ -91,14 +97,14 @@ export default {
 			}
 		},
 		//增加
-		async add(node){
-			node = node || {name: 'new', path: '/new'}
+		async add(node, data){
+			var newMenuName = "新菜单" + newMenuIndex++;
 			var newMenuData = {
-				parent_id: node ? node.id : 0,
-				name: node.name+'.new',
-				path: node.path+"/new",
+				parent_id: data ? data.id : 0,
+				name: newMenuName,
+				path: "",
 				component: "",
-				title: "新菜单",
+				title: newMenuName,
 				type: "menu",
 				sort: 0
 			}
@@ -107,39 +113,45 @@ export default {
 			this.menuloading = false
 			newMenuData.id = res.data.id
 
-			this.getMenu()
-			this.$refs.save.setData(newMenuData)
+			this.$refs.menu.append(newMenuData, node)
+			this.$refs.menu.setCurrentKey(newMenuData.id)
+			var pid = node ? node.data.id : ""
+			this.$refs.save.setData(newMenuData, pid)
 		},
 		//删除菜单
-		async delMenu(node){
-			var item = node.id
-			Modal.confirm({
-				title: '删除菜单',
-				content: '删除菜单后，将无法恢复，请谨慎操作！',
-				okText: '删除',
-				cancelText: '取消',
-				onOk: async () => {
-					this.menuloading = true
-					var res = await this.$API.auth.menu.delete.post({id: item})
-					this.menuloading = false
+		async delMenu(){
+			var CheckedNodes = this.$refs.menu.getCheckedNodes()
+			if(CheckedNodes.length == 0){
+				this.$message.warning("请选择需要删除的项")
+				return false;
+			}
 
-					if(res.code == 1){
-						this.getMenu()
+			var confirm = await this.$confirm('确认删除已选择的菜单吗？','提示', {
+				type: 'warning',
+				confirmButtonText: '删除',
+				confirmButtonClass: 'el-button--danger'
+			}).catch(() => {})
+			if(confirm != 'confirm'){
+				return false
+			}
+
+			this.menuloading = true
+			var reqData = {
+				ids: CheckedNodes.map(item => item.id)
+			}
+			var res = await this.$API.auth.menu.delete.post(reqData)
+			this.menuloading = false
+
+			if(res.code == 1){
+				CheckedNodes.forEach(item => {
+					var node = this.$refs.menu.getNode(item)
+					if(node.isCurrent){
 						this.$refs.save.setData({})
-					}else{
-						this.$message.warning(res.message)
 					}
-				}
-			})
-		},
-		onContextMenuClick(node, menuKey){
-			switch(menuKey){
-				case 'add':
-					this.add(node)
-					break;
-				case 'delete':
-					this.delMenu(node)
-					break;
+					this.$refs.menu.remove(item)
+				})
+			}else{
+				this.$message.warning(res.msg)
 			}
 		}
 	}
@@ -147,4 +159,12 @@ export default {
 </script>
 
 <style scoped>
+.custom-tree-node {display: flex;flex: 1;align-items: center;justify-content: space-between;font-size: 14px;padding-right: 24px;height:100%;}
+.custom-tree-node .label {display: flex;align-items: center;;height: 100%;}
+.custom-tree-node .label .el-tag {margin-left: 5px;}
+.custom-tree-node .do {display: none;}
+.custom-tree-node .do i {margin-left:5px;color: #999;}
+.custom-tree-node .do i:hover {color: #333;}
+
+.custom-tree-node:hover .do {display: inline-block;}
 </style>

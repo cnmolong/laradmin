@@ -1,59 +1,72 @@
 <template>
-<a-layout :style="{height: 'calc(100vh - 85px)'}">
-	<a-layout-sider :trigger="null" :style="{height: 'calc(100vh - 85px)', backgroundColor: '#ffffff'}">
-		<div class="user-info-top">
-			<a-avatar :size="70" :src="user.avatar">{{ user.username }}</a-avatar>
-			<h2>{{ user.nickname || user.username }}</h2>
-			<p><a-tag effect="dark" round size="large" v-for="item in user.roles" :key="item.id">{{ item.title }}</a-tag></p>
-		</div>
-		<a-menu v-model:selectedKeys="page">
-			<a-menu-item-group v-for="(item, index) in menu" :key="index">
-				<template #title>{{item.groupName}}</template>
-				<a-menu-item :key="item.component" v-for="(item, index) in item.list" @click="openPage(item)">
-					<template #icon><component :is="item.icon" /></template>
-					{{ item.title }}
-				</a-menu-item>
-			</a-menu-item-group>
-		</a-menu>
-	</a-layout-sider>
-	<a-layout-content :style="{padding: '10px', overflowY: 'auto'}">
-		<component :is="page[0]" :icon="currentComponent.icon" :title="currentComponent.title" />
-	</a-layout-content>
-</a-layout>
+<el-container class="page-user">
+	<el-aside style="width: 240px;">
+		<el-container>
+			<el-header style="height: auto;display: block;">
+				<div class="user-info-top">
+					<el-avatar :size="70" :src="user.avatar">{{ user.username }}</el-avatar>
+					<h2>{{ user.nickname || user.username }}</h2>
+					<p><el-tag effect="dark" round size="large" v-for="item in user.roles" :key="item.id">{{ item.title }}</el-tag></p>
+				</div>
+			</el-header>
+			<el-main class="nopadding">
+				<el-menu class="menu" :default-active="page">
+					<el-menu-item-group v-for="group in menu" :key="group.groupName" :title="group.groupName">
+						<el-menu-item v-for="item in group.list" :key="item.component" :index="item.component" @click="openPage">
+							<el-icon v-if="item.icon"><component :is="item.icon"/></el-icon>
+							<template #title>
+								<span>{{item.title}}</span>
+							</template>
+						</el-menu-item>
+					</el-menu-item-group>
+				</el-menu>
+			</el-main>
+		</el-container>
+	</el-aside>
+	<el-main>
+		<template #default>
+			<component :is="page"/>
+		</template>
+		<template #fallback>
+			<el-skeleton :rows="3" />
+		</template>
+	</el-main>
+</el-container>
 </template>
 
 <script>
-import { defineAsyncComponent } from 'vue';
+import { defineAsyncComponent } from 'vue'
 
 export default {
 	name: 'ucenter',
 	components: {
-		account: defineAsyncComponent(() => import('./user/account.vue')),
-		setting: defineAsyncComponent(() => import('./user/setting.vue')),
-		password: defineAsyncComponent(() => import('./user/password.vue')),
-		logs: defineAsyncComponent(() => import('./user/logs.vue'))
-		// pushSettings: defineAsyncComponent(() => import('./user/pushSettings.vue')),
-		// upToEnterprise: defineAsyncComponent(() => import('./user/upToEnterprise.vue'))
+		account: defineAsyncComponent(() => import('./user/account')),
+		seting: defineAsyncComponent(() => import('./user/seting')),
+		pushSettings: defineAsyncComponent(() => import('./user/pushSettings')),
+		password: defineAsyncComponent(() => import('./user/password')),
+		space: defineAsyncComponent(() => import('./user/space')),
+		logs: defineAsyncComponent(() => import('./user/logs')),
+		upToEnterprise: defineAsyncComponent(() => import('./user/upToEnterprise'))
 	},
-	data(){
+	data() {
 		return {
 			menu: [
 				{
 					groupName: "基本设置",
 					list: [
 						{
-							icon: "a-icon-idcard-outlined",
+							icon: "el-icon-postcard",
 							title: "账号信息",
 							component: "account"
 						},
 						{
-							icon: "a-icon-setting-outlined",
+							icon: "el-icon-operation",
 							title: "个人设置",
-							component: "setting"
+							component: "seting"
 						},
 						{
-							icon: "a-icon-lock-outlined",
-							title: "修改密码",
+							icon: "el-icon-lock",
+							title: "密码",
 							component: "password"
 						},
 						// {
@@ -72,7 +85,7 @@ export default {
 						// 	component: "space"
 						// },
 						{
-							icon: "a-icon-ie-outlined",
+							icon: "el-icon-clock",
 							title: "操作日志",
 							component: "logs"
 						}
@@ -93,14 +106,27 @@ export default {
 				nickname: "Sakuya",
 				roles: {}
 			},
-			page: ["account"],
-			currentComponent: {icon: "a-icon-idcard-outlined", title: "账号信息", component: "account"}
+			page: "account"
 		}
+	},
+	//路由跳转进来 判断from是否有特殊标识做特殊处理
+	beforeRouteEnter (to, from, next){
+		next((vm)=>{
+			if(from.is){
+				//删除特殊标识，防止标签刷新重复执行
+				delete from.is
+				//执行特殊方法
+				vm.$alert('路由跳转过来后含有特殊标识，做特殊处理', '提示', {
+					type: 'success',
+					center: true
+				}).then(() => {}).catch(() => {})
+			}
+		})
 	},
 	mounted(){
 		this.getUserInfo();
 	},
-	methods:{
+	methods: {
 		async getUserInfo(){
 			let res = await this.$API.auth.user.get();
 			if(res.code == 1){
@@ -109,19 +135,8 @@ export default {
 			}
 		},
 		openPage(item){
-			this.page = [item.component]
-			this.currentComponent = item
+			this.page = item.index
 		}
 	}
 }
 </script>
-
-<style scoped>
-.user-info-top {text-align: center; margin-top: 20px; border-bottom: 1px solid #e4e7ed;}
-.user-info-top h2 {font-size: 18px;margin-top: 5px;}
-.user-info-top p {margin: 8px 0 10px 0;}
-.ant-menu {background: none;}
-.ant-menu .el-menu-item {font-size: 12px;--el-menu-item-height:50px;}
-.ant-menu .ant-menu-item-group {border-top: 1px solid #e4e7ed;}
-.ant-menu .ant-menu-item-group:first-child {border: 0;}
-</style>

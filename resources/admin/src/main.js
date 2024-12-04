@@ -1,19 +1,20 @@
 import { createApp } from 'vue'
-import Antd from 'ant-design-vue';
-import 'ant-design-vue/dist/reset.css';
+import ElementPlus from 'element-plus'
+import 'element-plus/dist/index.css'
+import 'element-plus/theme-chalk/display.css'
 import sent from './sent'
 import i18n from './locales'
 import router from './router'
 import store from './store'
 import App from './App.vue'
 
-const app = createApp(App)
+const app = createApp(App);
 
-app.use(i18n)
-app.use(store)
-app.use(router)
-app.use(Antd)
-app.use(sent)
+app.use(i18n);
+app.use(store);
+app.use(router);
+app.use(ElementPlus);
+app.use(sent);
 
-
-app.mount('#app')
+//挂载app
+app.mount('#app');

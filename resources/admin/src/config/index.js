@@ -12,7 +12,7 @@ const DEFAULT_CONFIG = {
 	CORE_VER: "1.6.6",
 
 	//接口地址
-	API_URL: 'http://127.0.0.1:8000/admin/',
+	API_URL: 'http://api.phpec.cn/admin/',
 
 	//请求超时
 	TIMEOUT: 50000,

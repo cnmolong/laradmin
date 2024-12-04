@@ -2,7 +2,6 @@ import { defineConfig } from 'vite'
 import path from 'path'
 import vue from '@vitejs/plugin-vue'
 
-// https://vitejs.dev/config/
 export default defineConfig({
 	base:'./',
 	plugins: [vue()],
@@ -48,20 +47,11 @@ export default defineConfig({
 					}
 			],
 		},
-		preprocessorOptions: {
-			less: {
-				modifyVars: {},
-				javascriptEnabled: true
-			},
-			scss: {
-				api: "modern-compiler"
-			}
-		}
 	},
 	build: {
 		emptyOutDir: true,
 		outDir: 'dist',
-		assetsDir: './static',
+		assetsDir: './static/admin',
 		minify: 'terser',
 		terserOptions: {
 			compress: {

@@ -1,65 +1,107 @@
 <template>
-<a-layout :style="{height: '100%'}">
-	<a-layout-sider :style="{backgroundColor: '#ffffff', borderRight: '1px solid #efefef', padding: '10px'}">
-		<a-directory-tree ref="menu" :tree-data="dicTypeList" @select="typeClick" :fieldNames="{children:'children', title:'title', key:'id'}" :defaultExpandAll="true" v-model:expandedKeys="expandedKeys" v-model:selectedKeys="selectedKeys"></a-directory-tree>
-	</a-layout-sider>
-	<a-layout class="admin-page-main">
-		<a-layout-content>
-			<list :category_id="dicTypeId" />
-		</a-layout-content>
-	</a-layout>
-</a-layout>
+<el-container>
+	<el-aside width="220px">
+		<el-tree ref="category" class="menu" node-key="label" :data="category" :default-expanded-keys="['系统日志']" current-node-key="系统日志" :highlight-current="true" :expand-on-click-node="false" @node-click="groupClick">
+		</el-tree>
+	</el-aside>
+	<el-container>
+		<el-main class="nopadding">
+			<el-container>
+				<el-header>
+					<div class="left-panel">
+						<el-date-picker v-model="date" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期"></el-date-picker>
+					</div>
+					<div class="right-panel">
+
+					</div>
+				</el-header>
+				<el-main class="nopadding">
+					<scTable ref="table" :apiObj="apiObj" stripe highlightCurrentRow @row-click="rowClick">
+						<el-table-column label="级别" prop="code" width="60">
+							<template #default="scope">
+								<el-icon v-if="scope.row.code=='500'" style="color: #F56C6C;"><el-icon-circle-close-filled /></el-icon>
+								<el-icon v-if="scope.row.code!='200' && scope.row.code!='500'" style="color: #E6A23C;"><el-icon-warning-filled /></el-icon>
+								<el-icon v-if="scope.row.code=='200'" style="color: #409EFF;"><el-icon-info-filled /></el-icon>
+							</template>
+						</el-table-column>
+						<el-table-column label="ID" prop="id" width="100"></el-table-column>
+						<el-table-column label="日志名" prop="title" width="150"></el-table-column>
+						<el-table-column label="请求接口" prop="url" width="220"></el-table-column>
+						<el-table-column label="请求方法" prop="method" width="150"></el-table-column>
+						<el-table-column label="用户" prop="nickname" width="150">
+							<template #default="scope">
+								{{ scope.row.user?.nickname }}
+							</template>
+						</el-table-column>
+						<el-table-column label="客户端IP" prop="client_ip" width="220"></el-table-column>
+						<el-table-column label="日志时间" prop="created_at" width="170"></el-table-column>
+					</scTable>
+				</el-main>
+			</el-container>
+		</el-main>
+	</el-container>
+</el-container>
+
+<el-drawer v-model="infoDrawer" title="日志详情" :size="600" destroy-on-close>
+	<info ref="info"></info>
+</el-drawer>
 </template>
 
 <script>
-import list from './list'
+import info from './info'
 
 export default {
-	name: "system.dic",
+	name: 'system.log',
 	components: {
-		list
+		info
 	},
-	data(){
+	data() {
 		return {
-			menuloading: false,
-			dicTypeList: [
-				{id: 0, title: '系统日志', children: [
-					{id: 'GET', title: 'GET'},
-					{id: 'POST', title: 'POST'},
-					{id: 'DELETE', title: 'DELETE'},
-					{id: 'PUT', title: 'PUT'},
-				]}
+			infoDrawer: false,
+			category: [
+				{
+					label: '系统日志',
+					children: [
+						{label: 'GET', name: 'get'},
+						{label: 'POST', name: 'post'},
+						{label: 'DELETE', name: 'delete'},
+						{label: 'PUT', name: 'put'}
+					]
+				}
+				// ,{
+				// 	label: '应用日志',
+				// 	children: [
+				// 		{label: 'selfHelp'},
+				// 		{label: 'WechatApp'}
+				// 	]
+				// }
 			],
-			expandedKeys: [0],
-			selectedKeys: ['GET'],
-			dicTypeId: 0,
-			dicTypeFilterText: ""
-		}
-	},
-	watch: {
-		dicTypeFilterText(val){
-			this.$refs.menu.filter(val);
-		}
-	},
-	mounted(){
-	},
-	methods:{
-		typeClick(e){
-			this.dicTypeId = e[0]
-		},
-		onContextMenuClick(node, menuKey){
-			switch(menuKey){
-				case 'add':
-					this.add(node)
-					break;
-				case 'delete':
-					this.delMenu(node)
-					break;
+			date: [],
+			apiObj: this.$API.system.log.list,
+			search: {
+				keyword: ""
 			}
+		}
+	},
+	methods: {
+		upsearch(){
+
+		},
+		rowClick(row){
+			this.infoDrawer = true
+			this.$nextTick(() => {
+				this.$refs.info.setData(row)
+			})
+		},
+		groupClick(data){
+			var params = {
+				method: data.name || 0
+			}
+			this.$refs.table.reload(params)
 		}
 	}
 }
 </script>
 
-<style scoped>
+<style>
 </style>

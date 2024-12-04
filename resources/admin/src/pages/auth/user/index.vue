@@ -1,126 +1,179 @@
 <template>
-<a-layout :style="{height: '100%'}">
-	<a-layout-sider :style="{backgroundColor: '#ffffff', borderRight: '1px solid #efefef'}">
-		<a-layout-header :style="{backgroundColor: '#ffffff', borderBottom: '1px solid #efefef', padding: '0 10px', height: '50px', lineHeight: 'normal', display: 'flex', alignItems: 'center'}">
-			<a-input placeholder="输入关键字进行过滤" v-model:value="groupFilterText"/>
-		</a-layout-header>
-		<a-layout-content :style="{padding: '10px'}">
-			<a-tree ref="group" :tree-data="group" @select="groupClick" :fieldNames="{children:'children', title:'title', key:'id'}" :show-line="true"></a-tree>
-		</a-layout-content>
-	</a-layout-sider>
-	<a-layout class="admin-page-main">
-		<s-tool v-model="search" :searchFields="searchFields" :actions="actions" @search="upsearch" @moreSearch="moreUpsearch" @actionClick="actionClick" />
-		<a-layout-content class="admin-content">
-			<s-table ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" @selectionChange="selectionChange">
-				<template #department="{ row }">
-					{{ row.department?.title }}
-				</template>
-				<template #role="{ row }">
-					<a-tag v-for="item in row.roles" :key="item.id">{{item.title}}</a-tag>
-				</template>
-				<template #status="{ row }">
-					<a-tag color="green" v-if="row.status == 1">正常</a-tag>
-					<a-tag color="red" v-else>禁用</a-tag>
-				</template>
-				<template #operation="{ row }">
-					<a-space>
-						<a-typography-link  @click="actionClick(row, 'edit')">编辑</a-typography-link>
-						<a-popconfirm title="您确定要删除？" @confirm="table_delete(row)">
-							<a-typography-link type="danger">删除</a-typography-link>
-						</a-popconfirm>
-					</a-space>
-				</template>
-			</s-table>
-		</a-layout-content>
-	</a-layout>
-	<save v-if="dialog.save" ref="saveBox" @success="upsearch" @closed="dialog.save = false" />
-</a-layout>
+<el-container>
+	<el-aside width="200px" v-loading="showGrouploading">
+		<el-container>
+			<el-header>
+				<el-input placeholder="输入关键字进行过滤" v-model="groupFilterText" clearable></el-input>
+			</el-header>
+			<el-main class="nopadding">
+				<el-tree ref="group" class="menu" node-key="id" :data="group" :props="{label: 'title'}" :current-node-key="''" :highlight-current="true" :expand-on-click-node="false" :filter-node-method="groupFilterNode" @node-click="groupClick"></el-tree>
+			</el-main>
+		</el-container>
+	</el-aside>
+	<el-container>
+			<el-header>
+				<div class="left-panel">
+					<el-button type="primary" icon="el-icon-plus" @click="add"></el-button>
+					<el-button type="danger" plain icon="el-icon-delete" :disabled="selection.length==0" @click="batch_del"></el-button>
+					<el-button type="primary" plain :disabled="selection.length!=1" @click="roleSet">分配角色</el-button>
+					<el-button type="primary" plain @click="insertData" v-if="false">数据导入</el-button>
+				</div>
+				<div class="right-panel">
+					<div class="right-panel-search">
+						<el-input v-model="search.name" placeholder="登录账号 / 姓名" clearable></el-input>
+						<el-button type="primary" icon="el-icon-search" @click="upsearch"></el-button>
+					</div>
+				</div>
+			</el-header>
+			<el-main class="nopadding">
+				<scTable ref="table" :apiObj="apiObj" @selection-change="selectionChange" stripe remoteSort remoteFilter>
+					<el-table-column type="selection" width="50"></el-table-column>
+					<el-table-column label="头像" width="80" column-key="avatar" :filters="[{text: '已上传', value: '1'}, {text: '未上传', value: '0'}]">
+						<template #default="scope">
+							<el-avatar :src="scope.row.avatar" shape="square" size="small"></el-avatar>
+						</template>
+					</el-table-column>
+					<el-table-column label="UID" prop="uid" width="150" sortable='custom'></el-table-column>
+					<el-table-column label="登录账号" prop="username" width="150" sortable='custom' column-key="username" :filters="[{text: '系统账号', value: '1'}, {text: '普通账号', value: '0'}]"></el-table-column>
+					<el-table-column label="姓名" prop="nickname" width="150" sortable='custom'></el-table-column>
+					<el-table-column label="所属角色" prop="roleName" width="200">
+						<template #default="scope">
+							<el-tag v-for="item in scope.row?.roles" :key="item.id">{{item.title}}</el-tag>
+						</template>
+					</el-table-column>
+					<el-table-column label="所属部门" prop="department_name" width="200">
+						<template #default="scope">
+							{{scope.row.department?.title}}
+						</template>
+					</el-table-column>
+					<el-table-column label="加入时间" prop="created_at" width="150" sortable='custom'></el-table-column>
+					<el-table-column label="操作" fixed="right" align="right" width="180">
+						<template #default="scope">
+							<el-button-group>
+								<el-button type="success" size="small" @click="table_show(scope.row, scope.$index)">查看</el-button>
+								<el-button type="primary" size="small" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
+								<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
+									<template #reference>
+										<el-button type="danger" size="small">删除</el-button>
+									</template>
+								</el-popconfirm>
+							</el-button-group>
+						</template>
+					</el-table-column>
+				</scTable>
+			</el-main>
+	</el-container>
+</el-container>
+
+<save-dialog v-if="dialog.save" ref="saveDialog" @success="handleSuccess" @closed="dialog.save=false"></save-dialog>
+<role-dialog v-if="dialog.role" ref="roleDialog" @success="handleSuccess" @closed="dialog.role=false"></role-dialog>
+
 </template>
 
 <script>
-import save from './save'
+import saveDialog from './save'
+import roleDialog from './role'
 
 export default {
 	name: 'auth.user',
-	components: { save },
-	data(){
+	components: {
+		saveDialog,
+		roleDialog
+	},
+	data() {
 		return {
-			dialog: { save: false, search: false },
-			list: {
-				apiObj: this.$API.auth.users.list,
-				column: [
-					{dataIndex: 'uid', title: 'UID', width: 80},
-					{dataIndex: 'username', title: '账户名', width: 100},
-					{dataIndex: 'email', title: '邮箱', width: 160},
-					{dataIndex: 'mobile', title: '手机号', width: 120},
-					{dataIndex: 'role', title: '角色', width: 160},
-					{dataIndex: 'department', title: '部门', width: 160},
-					{dataIndex: 'status', title: '状态', width: 80},
-					{dataIndex: 'created_at', title: '创建时间', width: 160},
-					{dataIndex: 'updated_at', title: '更新时间', width: 160},
-					{dataIndex: 'operation', title: '操作', width: 100, fixed: 'right'}
-				]
+			dialog: {
+				save: false
 			},
-			searchFields: [
-				{title: '用户名', key: 'username', type: 'string'},
-				{title: '邮箱', key: 'email', type: 'string'},
-				{title: '手机号', key: 'mobile', type: 'string'},
-			],
-			actions: {
-				add: {title: '', icon: 'a-icon-plus-outlined', type: 'primary'},
-			},
-			search: {},
+			showGrouploading: false,
+			groupFilterText: '',
 			group: [],
-			groupFilterText: ''
+			apiObj: this.$API.auth.users.list,
+			selection: [],
+			search: {
+				name: null
+			}
 		}
 	},
-	watch:{
-		groupFilterText(val){
+	watch: {
+		groupFilterText(val) {
 			this.$refs.group.filter(val);
 		}
 	},
-	mounted(){
+	mounted() {
 		this.getGroup()
 	},
-	methods:{
-		upsearch(){
-			this.$refs.table.reload(this.search);
+	methods: {
+		//添加
+		add(){
+			this.dialog.save = true
+			this.$nextTick(() => {
+				this.$refs.saveDialog.open()
+			})
 		},
-		moreUpsearch(search){
-			this.search = search;
-			this.upsearch();
-		},		//表格选择后回调事件
-		selectionChange(selection){
-			this.selection = selection;
-			console.log(selection)
+		//编辑
+		table_edit(row){
+			this.dialog.save = true
+			this.$nextTick(() => {
+				this.$refs.saveDialog.open('edit').setData(row)
+			})
 		},
-		actionClick(item, type){
-			switch(type){
-				case 'add':
-					this.dialog.save = true
-					this.$nextTick(() => {
-						this.$refs.saveBox.open('add').setData({})
-					})
-					break;
-				case 'edit':
-					this.dialog.save = true
-					this.$nextTick(() => {
-						this.$refs.saveBox.open('edit').setData(item)
-					})
-					break;
-				default:
-					break;
-			}
+		//查看
+		table_show(row){
+			this.dialog.save = true
+			this.$nextTick(() => {
+				this.$refs.saveDialog.open('show').setData(row)
+			})
 		},
-		async table_delete(item){
-			let res = await this.$API.auth.users.delete.post({id: item.uid});
+		//删除
+		async table_del(row, index){
+			var reqData = {id: row.uid}
+			var res = await this.$API.auth.users.delete.post(reqData);
 			if(res.code == 1){
-				//这里选择刷新整个表格 OR 插入/编辑现有表格数据
-				this.upsearch()
+				this.$refs.table.refresh()
 				this.$message.success("删除成功")
 			}else{
 				this.$message.error(res.message)
 			}
+		},
+		//批量删除
+		async batch_del(){
+			this.$confirm(`确定删除选中的 ${this.selection.length} 项吗？`, '提示', {
+				type: 'warning'
+			}).then(async () => {
+				var ids = this.selection.map(item => item.uid)
+				var reqData = {ids: ids}
+				var res = await this.$API.auth.users.delete.post(reqData);
+				if(res.code == 1){
+					this.$refs.table.refresh()
+					this.$message.success("删除成功")
+				}else{
+					this.$message.error(res.message)
+				}
+			}).catch(() => {
+
+			})
+		},
+		//权限设置
+		roleSet(){
+			if(this.selection.length != 1){
+				this.$message.error("请选择一条数据")
+				return false;
+			}
+			this.dialog.role = true
+			this.$nextTick(() => {
+				this.$refs.roleDialog.open().setData(this.selection[0])
+			})
+		},
+		insertData(){
+			this.dialog.insert = true
+			this.$nextTick(() => {
+				this.$refs.insertDialog.open()
+			})
+		},
+		//表格选择后回调事件
+		selectionChange(selection){
+			this.selection = selection;
 		},
 		//加载树数据
 		async getGroup(){
@@ -138,17 +191,22 @@ export default {
 		},
 		//树点击事件
 		groupClick(data){
-			var params = {}
-			if (data[0]){
-				params = {
-					department_id: data[0]
-				}
+			var params = {
+				department_id: data.id
 			}
 			this.$refs.table.reload(params)
 		},
+		//搜索
+		upsearch(){
+			this.$refs.table.upData(this.search)
+		},
+		//本地更新数据
+		handleSuccess(){
+			this.$refs.table.refresh()
+		}
 	}
 }
 </script>
 
-<style scoped>
+<style>
 </style>
