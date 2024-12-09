@@ -38,9 +38,9 @@ class Index extends BaseController {
 	 */
 	public function info(Request $request){
 		$this->data['data'] = [
-			['label' => '系统名称', 'values' => 'SentCMS'],
-			['label' => '后端框架', 'values' => 'PHP8 + Laravel 11.*'],
-			['label' => '前端框架', 'values' => 'VITE + VUE3 + Ant-Design-Vue'],
+			['label' => '系统名称', 'values' => 'LarAdmin'],
+			['label' => '后端框架', 'values' => 'PHP8 + Laravel ' . \Illuminate\Foundation\Application::VERSION],
+			['label' => '前端框架', 'values' => 'VITE + VUE3 + Element Plus'],
 			['label' => '系统后台UI', 'values' => 'SentUI 1.0.0'],
 			['label' => 'Development', 'values' => 'molong']
 		];

@@ -18,6 +18,7 @@ class ClientMenu extends \App\Models\BaseModel {
 	protected function casts(): array {
 		return [
 			'status' => 'integer',
+			'sort' => 'integer',
 		];
 	}
 	public function client(){

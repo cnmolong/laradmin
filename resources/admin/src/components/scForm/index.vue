@@ -24,11 +24,11 @@
 					</template>
 					<!-- input -->
 					<template v-if="item.type=='input' || item.type=='string'" >
-						<el-input v-model="form[item.name]" :placeholder="item.options.placeholder" clearable :maxlength="item.options.maxlength" show-word-limit :disabled="item.disabled" />
+						<el-input v-model="form[item.name]" :placeholder="item.options?.placeholder" clearable :maxlength="item.options?.maxlength" show-word-limit :disabled="item.disabled" />
 					</template>
 					<!-- input -->
 					<template v-else-if="item.type=='textarea'" >
-						<el-input type="textarea" v-model="form[item.name]" :placeholder="item.options.placeholder" clearable :maxlength="item.options.maxlength" show-word-limit :disabled="item.disabled" />
+						<el-input type="textarea" v-model="form[item.name]" :placeholder="item.options?.placeholder" clearable :maxlength="item.options.maxlength" show-word-limit :disabled="item.disabled" />
 					</template>
 					<!-- checkbox -->
 					<template v-else-if="item.type=='checkbox'" >
@@ -57,9 +57,15 @@
 					</template>
 					<!-- select -->
 					<template v-else-if="item.type=='select'" >
-						<el-select v-model="form[item.name]" :multiple="item.options.multiple" :placeholder="item.options.placeholder" clearable filterable style="width: 100%;" :disabled="item.disabled">
+						<el-select v-model="form[item.name]" :multiple="item.options.multiple" :placeholder="item.options?.placeholder" clearable filterable style="width: 100%;" :disabled="item.disabled">
 							<el-option v-for="option in item.options.items" :key="option.value" :label="option.label" :value="option.value"></el-option>
 						</el-select>
+					</template>
+					<template v-else-if="item.type=='scSelect'" >
+						<sc-select v-model="form[item.name]" :dic="item.options?.dic" :apiObj="item.options?.apiObj" :props="item.options?.props" style="min-width: 240px;" />
+					</template>
+					<template v-else-if="item.type=='scSelectTree'" >
+						<sc-select-tree v-model="form[item.name]" :dic="item.options?.dic" :apiObj="item.options?.apiObj" :props="item.options?.props" style="min-width: 240px;" />
 					</template>
 					<!-- cascader -->
 					<template v-else-if="item.type=='cascader'" >
@@ -67,11 +73,11 @@
 					</template>
 					<!-- date -->
 					<template v-else-if="item.type=='date'" >
-						<el-date-picker v-model="form[item.name]" :type="item.options.type" :shortcuts="item.options.shortcuts" :default-time="item.options.defaultTime" :value-format="item.options.valueFormat" :placeholder="item.options.placeholder || '请选择'"></el-date-picker>
+						<el-date-picker v-model="form[item.name]" :type="item.options.type" :shortcuts="item.options.shortcuts" :default-time="item.options.defaultTime" :value-format="item.options.valueFormat" :placeholder="item.options?.placeholder || '请选择'"></el-date-picker>
 					</template>
 					<!-- number -->
 					<template v-else-if="item.type=='number'" >
-						<el-input-number v-model="form[item.name]" controls-position="right" :placeholder="item.options.placeholder" />
+						<el-input-number v-model="form[item.name]" controls-position="right" :placeholder="item.options?.placeholder" />
 					</template>
 					<!-- radio -->
 					<template v-else-if="item.type=='radio'" >
@@ -130,6 +136,7 @@ export default {
 		modelValue: { type: Object, default: () => {} },
 		config: { type: Object, default: () => {} },
 		loading: { type: Boolean, default: false },
+		apiObj: { type: Object, default: () => {} },
 	},
 	components: {
 		tableselectRender,
@@ -264,7 +271,21 @@ export default {
 		},
 		//提交
 		submit(){
-			this.$emit("submit", this.form)
+			if(!this.apiObj){
+				this.$emit("submit", this.form)
+			}else{
+				this.$refs.form.validate().then(async () => {
+					let res = await this.apiObj.post(this.form)
+					if(res.code == 1){
+						this.$emit('update:modelValue', this.form)
+						this.$emit('onSuccess', res)
+					}else{
+						this.$message.error(res.message)
+					}
+				}).catch(error => {
+					this.$message.error('请认真填写信息!')
+				})
+			}
 		}
 	}
 }
