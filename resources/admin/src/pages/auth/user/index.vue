@@ -16,7 +16,6 @@
 					<el-button type="primary" icon="el-icon-plus" @click="add"></el-button>
 					<el-button type="danger" plain icon="el-icon-delete" :disabled="selection.length==0" @click="batch_del"></el-button>
 					<el-button type="primary" plain :disabled="selection.length!=1" @click="roleSet">分配角色</el-button>
-					<el-button type="primary" plain @click="insertData" v-if="false">数据导入</el-button>
 				</div>
 				<div class="right-panel">
 					<div class="right-panel-search">
@@ -26,40 +25,34 @@
 				</div>
 			</el-header>
 			<el-main class="nopadding">
-				<scTable ref="table" :apiObj="apiObj" @selection-change="selectionChange" stripe remoteSort remoteFilter>
+				<scTable ref="table" :apiObj="list.apiObj" :column="list.column" @selection-change="selectionChange" stripe remoteSort remoteFilter>
 					<el-table-column type="selection" width="50"></el-table-column>
-					<el-table-column label="头像" width="80" column-key="avatar" :filters="[{text: '已上传', value: '1'}, {text: '未上传', value: '0'}]">
-						<template #default="scope">
-							<el-avatar :src="scope.row.avatar" shape="square" size="small"></el-avatar>
-						</template>
-					</el-table-column>
-					<el-table-column label="UID" prop="uid" width="150" sortable='custom'></el-table-column>
-					<el-table-column label="登录账号" prop="username" width="150" sortable='custom' column-key="username" :filters="[{text: '系统账号', value: '1'}, {text: '普通账号', value: '0'}]"></el-table-column>
-					<el-table-column label="姓名" prop="nickname" width="150" sortable='custom'></el-table-column>
-					<el-table-column label="所属角色" prop="roleName" width="200">
-						<template #default="scope">
-							<el-tag v-for="item in scope.row?.roles" :key="item.id">{{item.title}}</el-tag>
-						</template>
-					</el-table-column>
-					<el-table-column label="所属部门" prop="department_name" width="200">
-						<template #default="scope">
-							{{scope.row.department?.title}}
-						</template>
-					</el-table-column>
-					<el-table-column label="加入时间" prop="created_at" width="150" sortable='custom'></el-table-column>
-					<el-table-column label="操作" fixed="right" align="right" width="180">
-						<template #default="scope">
-							<el-button-group>
-								<el-button type="success" size="small" @click="table_show(scope.row, scope.$index)">查看</el-button>
-								<el-button type="primary" size="small" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
-								<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
-									<template #reference>
-										<el-button type="danger" size="small">删除</el-button>
-									</template>
-								</el-popconfirm>
-							</el-button-group>
-						</template>
-					</el-table-column>
+					<template #username="scope">
+						<div style="display: flex; flex-direction: row; align-items: center; gap: 8px;">
+							<el-avatar :src="scope.row.avatar" shape="square" size="100"></el-avatar>
+							<div style="display: flex; flex-direction: column;">
+								<span>{{ scope.row.username }}</span>
+								<span>{{ scope.row.nickname }}</span>
+							</div>
+						</div>
+					</template>
+					<template #roleName="scope">
+						<el-tag v-for="item in scope.row?.roles" :key="item.id">{{item.title}}</el-tag>
+					</template>
+					<template #department_name="scope">
+						{{scope.row.department?.title}}
+					</template>
+					<template #operation="scope">
+						<el-button-group>
+							<el-button type="success" size="small" @click="table_show(scope.row, scope.$index)">查看</el-button>
+							<el-button type="primary" size="small" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
+							<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
+								<template #reference>
+									<el-button type="danger" size="small">删除</el-button>
+								</template>
+							</el-popconfirm>
+						</el-button-group>
+					</template>
 				</scTable>
 			</el-main>
 	</el-container>
@@ -88,7 +81,20 @@ export default {
 			showGrouploading: false,
 			groupFilterText: '',
 			group: [],
-			apiObj: this.$API.auth.users.list,
+			list: {
+				apiObj: this.$API.auth.users.list,
+				column: [
+					{prop: 'uid', label: 'UID', width: '80'},
+					{prop: 'username', label: '登录账号', width: '220'},
+					{prop: 'mobile', label: '手机号码', width: '120'},
+					{prop: 'email', label: '邮箱', width: '160'},
+					{prop: 'department_name', label: '所属部门', width: '120'},
+					{prop: 'roleName', label: '所属角色', width:'120'},
+					{prop: 'created_at', label: '加入时间', width:'180'},
+					{prop: 'last_login_at', label: '上次登录时间', width:'180'},
+					{prop: 'operation', label: '操作', width:'160', fixed: 'right'}
+				]
+			},
 			selection: [],
 			search: {
 				name: null
