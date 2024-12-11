@@ -15,16 +15,17 @@
 					</div>
 					<div class="taskMain">
 						<div class="title">
-							<h2>{{ task.taskName }}</h2>
-							<p><span v-time.tip="task.createDate"></span> 创建</p>
+							<h2>{{ task.title }}</h2>
+							<p><span v-time.tip="task.created_at"></span> 创建</p>
 						</div>
 						<div class="bottom">
 							<div class="state">
 								<el-tag type="info" v-if="task.state=='0'">执行中</el-tag>
-								<el-tag v-if="task.state=='1'">完成</el-tag>
+								<el-tag v-if="task.status=='1'">完成</el-tag>
 							</div>
-							<div class="handler">
-								<el-button v-if="task.state=='1'" type="primary" circle icon="el-icon-download" @click="download(task)"></el-button>
+							<div class="handler" v-if="task.status=='1'">
+								<el-button type="primary" circle icon="el-icon-download" @click="download(task)"></el-button>
+								<el-button type="danger" circle icon="el-icon-delete" @click="task_delete(task)"></el-button>
 							</div>
 						</div>
 					</div>
@@ -51,9 +52,11 @@
 		methods: {
 			async getData(){
 				this.loading = true
-				// var res = await this.$API.system.tasks.list.get()
-				// this.tasks = res.data
-				this.loading = false
+				var res = await this.$API.system.tasks.list.get()
+				if(res.code == 1){
+					this.tasks = res.data
+					this.loading = false
+				}
 			},
 			refresh(){
 				this.getData()
@@ -62,22 +65,33 @@
 				let a = document.createElement("a")
 				a.style = "display: none"
 				a.target = "_blank"
-				a.href = row.result
+				a.href = row.url
 				document.body.appendChild(a)
 				a.click()
 				document.body.removeChild(a)
+			},
+			task_delete(row){
+				this.$confirm(`确定删除任务 ${row.title} 吗？`, '提示', {
+					type: 'warning'
+				}).then(async () => {
+					var res = await this.$API.system.tasks.delete.post({id: row.id})
+					if(res.code == 1){
+						this.getData()
+						this.$message.success("删除成功")
+					}
+				})
 			}
 		}
 	}
 </script>
 
 <style scoped>
-	.user-bar-tasks-item {margin-bottom: 10px;}
-	.user-bar-tasks-item:hover {border-color: var(--el-color-primary);}
-	.user-bar-tasks-item-body {display: flex;}
-	.user-bar-tasks-item-body .taskIcon {width: 45px;height: 45px;background: var(--el-color-primary-light-9);margin-right: 20px;display: flex;justify-content:center;align-items: center;color: var(--el-color-primary);border-radius:20px;}
-	.user-bar-tasks-item-body .taskMain {flex: 1;}
-	.user-bar-tasks-item-body .title h2 {font-size: 15px;}
-	.user-bar-tasks-item-body .title p {font-size: 12px;color: #999;margin-top: 5px;}
-	.user-bar-tasks-item-body .bottom {display: flex;justify-content: space-between;align-items: center;padding-top: 20px;}
+.user-bar-tasks-item {margin-bottom: 10px;}
+.user-bar-tasks-item:hover {border-color: var(--el-color-primary);}
+.user-bar-tasks-item-body {display: flex;}
+.user-bar-tasks-item-body .taskIcon {width: 45px;height: 45px;background: var(--el-color-primary-light-9);margin-right: 20px;display: flex;justify-content:center;align-items: center;color: var(--el-color-primary);border-radius:20px;}
+.user-bar-tasks-item-body .taskMain {flex: 1;}
+.user-bar-tasks-item-body .title h2 {font-size: 15px;}
+.user-bar-tasks-item-body .title p {font-size: 12px;color: #999;margin-top: 5px;}
+.user-bar-tasks-item-body .bottom {display: flex;justify-content: space-between;align-items: center;padding-top: 20px;}
 </style>

@@ -93,6 +93,44 @@ return new class extends Migration {
 			$table->collation = 'utf8mb4_unicode_ci';
 			$table->comment('系统城市数据表');
 		});
+
+		Schema::create('system_messages', function (Blueprint $table) {
+			$table->id()->uniqid()->comment('主键id');
+			$table->unsignedBigInteger('send_uid')->comment('发送人uid');
+			$table->string('receive_uid')->comment('接受人uid');
+			$table->string('receive_group')->nullable()->comment('接受组');
+			$table->string('type')->default(1)->comment('消息类型 1系统消息 2用户消息');
+			$table->string('title')->comment('消息标题');
+			$table->text('content')->comment('消息内容');
+			$table->text('params')->nullable()->comment('消息参数');
+			$table->string('url')->nullable()->comment('消息链接');
+			$table->string('status')->default(1)->comment('状态 1未读 2已读');
+			$table->timestamp('created_at')->nullable()->comment('创建时间');
+			$table->timestamp('updated_at')->nullable()->comment('更新时间');
+			$table->timestamp('read_at')->nullable()->comment('已读时间');
+			$table->timestamp('deleted_at')->nullable()->comment('删除时间');
+
+			$table->engine = 'InnoDB';
+			$table->charset = 'utf8mb4';
+			$table->collation = 'utf8mb4_unicode_ci';
+			$table->comment('系统消息表');
+		});
+
+		Schema::create('system_tasks', function (Blueprint $table) {
+			$table->id()->uniqid()->comment('主键id');
+			$table->unsignedBigInteger('user_id')->default(0)->comment('用户id');
+			$table->string('title')->comment('任务名称');
+			$table->string('file')->comment('文件路径');
+			$table->string('type')->default('export')->comment('任务类型 import export');
+			$table->string('status')->default(1)->comment('状态 1正常 2禁用');
+			$table->timestamp('created_at')->nullable()->comment('创建时间');
+			$table->timestamp('updated_at')->nullable()->comment('更新时间');
+
+			$table->engine = 'InnoDB';
+			$table->charset = 'utf8mb4';
+			$table->collation = 'utf8mb4_unicode_ci';
+			$table->comment('系统excel任务表');
+		});
 		Schema::create('system_crontabs', function (Blueprint $table) {
 			$table->id()->uniqid()->comment('主键id');
 			$table->string('title')->comment('定时任务标题');
@@ -156,8 +194,10 @@ return new class extends Migration {
 		Schema::dropIfExists('system_dicts');
 		Schema::dropIfExists('system_dict_groups');
 		Schema::dropIfExists('system_areas');
+		Schema::dropIfExists('system_messages');
+		Schema::dropIfExists('system_tasks');
+		Schema::dropIfExists('system_crontabs');
 		Schema::dropIfExists('system_client');
 		Schema::dropIfExists('system_client_menu');
-		Schema::dropIfExists('system_crontabs');
     }
 };

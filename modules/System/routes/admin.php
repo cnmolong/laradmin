@@ -61,4 +61,11 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 		Route::put('/edit', 'edit')->name('edit');
 		Route::delete('/delete', 'delete')->name('delete');
 	});
+
+	Route::controller(Modules\System\Controllers\Admin\Tasks::class)->prefix('tasks')->name('tasks.')->group(function () {
+		Route::get('/index', 'index')->name('index');
+		Route::post('/add', 'add')->name('add');
+		Route::put('/edit', 'edit')->name('edit');
+		Route::delete('/delete', 'delete')->name('delete');
+	});
 });

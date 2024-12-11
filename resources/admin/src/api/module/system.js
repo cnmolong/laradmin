@@ -247,6 +247,22 @@ export default {
 			}
 		}
 	},
+	tasks: {
+		list: {
+			url: `${config.API_URL}system/tasks/index`,
+			name: "任务列表",
+			get: async function(params){
+				return await http.get(this.url, params);
+			}
+		},
+		delete: {
+			url: `${config.API_URL}system/tasks/delete`,
+			name: "任务删除",
+			post: async function(params){
+				return await http.delete(this.url, params);
+			}
+		},
+	},
 	crontab: {
 		list: {
 			url: `${config.API_URL}system/crontab/index`,
