@@ -17,6 +17,9 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 	});
 	Route::controller(Modules\System\Controllers\Admin\File::class)->prefix('file')->name('file.')->group(function () {
 		Route::post('/upload', 'upload')->name('upload');
+		Route::get('/menu', 'menu')->name('menu');
+		Route::get('/list', 'lists')->name('list');
+		Route::post('/delete', 'delete')->name('delete');
 	});
 	Route::controller(Modules\System\Controllers\Admin\Log::class)->prefix('log')->name('log.')->group(function () {
 		Route::get('/index', 'index')->name('index');
@@ -63,6 +66,13 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 	});
 
 	Route::controller(Modules\System\Controllers\Admin\Tasks::class)->prefix('tasks')->name('tasks.')->group(function () {
+		Route::get('/index', 'index')->name('index');
+		Route::post('/add', 'add')->name('add');
+		Route::put('/edit', 'edit')->name('edit');
+		Route::delete('/delete', 'delete')->name('delete');
+	});
+
+	Route::controller(Modules\System\Controllers\Admin\Crontab::class)->prefix('crontab')->name('crontab.')->group(function () {
 		Route::get('/index', 'index')->name('index');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');

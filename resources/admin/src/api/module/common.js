@@ -12,14 +12,14 @@ export default {
 	ckeditor: `${config.API_URL}system/file/ckeditor`,
 	file: {
 		menu: {
-			url: `${config.API_URL}file/menu`,
+			url: `${config.API_URL}system/file/menu`,
 			name: "获取文件分类",
 			get: async function(){
 				return await http.get(this.url);
 			}
 		},
 		list: {
-			url: `${config.API_URL}file/list`,
+			url: `${config.API_URL}system/file/list`,
 			name: "获取文件列表",
 			get: async function(params){
 				return await http.get(this.url, params);

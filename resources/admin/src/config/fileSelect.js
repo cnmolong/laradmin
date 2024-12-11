@@ -18,7 +18,7 @@ export default {
 	},
 	listParseData: function (res) {
 		return {
-			rows: res.data.rows,
+			rows: res.data.data,
 			total: res.data.total,
 			msg: res.message,
 			code: res.code
@@ -32,7 +32,7 @@ export default {
 	},
 	menuProps: {
 		key: 'id',
-		label: 'label',
+		label: 'title',
 		children: 'children'
 	},
 	fileProps: {

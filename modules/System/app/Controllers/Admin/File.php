@@ -9,6 +9,7 @@
 namespace Modules\System\Controllers\Admin;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use App\Http\Controllers\BaseController;
 
 class File extends BaseController {
@@ -41,6 +42,63 @@ class File extends BaseController {
 			$this->data['code'] = 0;
 			$this->data['message'] = $th->getMessage();
 		}
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 文件列表
+	 *
+	 * @param Request $request
+	 * @return void
+	 */
+	public function lists(Request $request){
+		$path = $request->input('groupId', 'images');
+
+		$files = Storage::disk('public')->allFiles($path);
+
+		$data = [];
+		foreach ($files as $key => $value) {
+			$data[] = [
+				'path' => $value,
+				'url' => $request->schemeAndHttpHost() . '/storage/' . $value,
+				'name'=> explode('/', $value)[2],
+			];
+		}
+		$this->data['data'] = ['data' => $data];
+		return response()->json($this->data);
+	}
+
+
+	/**
+	 * @title 列表菜单
+	 *
+	 * @return void
+	 */
+	public function menu(Request $request){
+		$file = [
+			['id'=> 'images','title'=>'图片', 'children' => []],
+			['id'=> 'files','title'=>'文件', 'children' => []],
+			['id'=> 'videos','title'=>'视频', 'children' => []],
+			['id'=> 'audios','title'=>'音频', 'children' => []],
+		];
+
+		foreach ($file as $key => $value) {
+			$paths = Storage::disk('public')->allDirectories($value['id']);
+			foreach ($paths as $key => $value) {
+				$file[$key]['children'][] = ['id'=> $value, 'title'=>explode('/', $value)[1]];
+			}
+		}
+
+		$this->data['data'] = $file;
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 删除文件
+	 *
+	 * @return void
+	 */
+	public function delete(Request $request){
 		return response()->json($this->data);
 	}
 
