@@ -17,18 +17,9 @@ class BaseController {
 	protected $data = ['code' => 1, 'message' => 'success', 'data' => []];
 
 	public function __construct(Request $request){
-		$offset = ($request->input('page', 1) - 1) * $request->input('limit', 30);
-		$request->mergeIfMissing(['offset' => $offset]);
-	}
-
-	public function test(){
-		try {
-			$res = Process::run('php artisan config')->throw();
-		} catch (\Throwable $th) {
-			dd($th->getMessage());
+		if ($request->filled('page')) {
+			$offset = ($request->input('page', 1) - 1) * $request->input('limit', 30);
+			$request->mergeIfMissing(['offset' => $offset]);
 		}
-
-		dd($res->output());
-		return $res->output();
 	}
 }

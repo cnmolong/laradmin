@@ -39,9 +39,6 @@ class LogService {
 		if ($request->filled('user_id')) {
 			$map[] = ['user_id', '=', $request->input('user_id')];
 		}
-		if ($request->filled('data')) {
-			$map[] = ['data', 'like', '%' . $request->input('data') . '%'];
-		}
 		if ($request->filled('remark')) {
 			$map[] = ['remark', 'like', '%' . $request->input('remark') . '%'];
 		}
@@ -55,6 +52,9 @@ class LogService {
 
 		$query = Log::with(['user:nickname,username,uid'])->where($map)->orderBy('id', 'desc');
 
+		if ($request->filled('date')) {
+			$query->whereBetween('created_at', $request->input('date'));
+		}
 		$data = [
 			'total' => $query->count(),
 			'page' => $request->input('page', 1),

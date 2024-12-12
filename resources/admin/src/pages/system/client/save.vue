@@ -1,7 +1,7 @@
 <template>
 <el-dialog :title="titleMap[mode]" v-model="visible" size="50%" destroy-on-close @closed="$emit('closed')">
 	<el-main>
-		<scForm v-model="form" :config="config"></scForm>
+		<scForm v-model="form" :config="config" :apiObj="apiObj" @onSuccess="onSuccess"></scForm>
 	</el-main>
 </el-dialog>
 </template>
@@ -49,18 +49,16 @@ export default {
 			}
 			this.isSaveing = false
 			this.config.formItems.map(item => {
-				this.form[item.name] = data[item.name]
+				this.form[item.name] = data[item.name] ? data[item.name] : ''
 			})
 		},
 		onSuccess(res){
 			if(res.code == 1){
 				this.$emit('success', res)
-				this.visiabled = false
-				this.isSaveing = false
+				this.visible = false
 				this.$message.success("操作成功！")
 			}else{
 				this.$message.error(res.message)
-				this.isSaveing = false
 			}
 		},
 	}

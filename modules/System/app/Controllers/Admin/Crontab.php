@@ -11,14 +11,14 @@ namespace Modules\System\Controllers\Admin;
 use Illuminate\Http\Request;
 use App\Http\Controllers\BaseController;
 use App\Traits\AdminController;
-use Modules\System\Services\ClientService;
+use Modules\System\Services\CrontabService;
 
 class Crontab extends BaseController {
 
 	use AdminController;
 	protected $service = null;
 
-	public function __construct(ClientService $service) {
+	public function __construct(CrontabService $service) {
 		$this->service = $service;
 	}
 }
