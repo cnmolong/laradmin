@@ -89,7 +89,7 @@ export default {
 		add(){
 			this.dialog.save = true
 			this.$nextTick(() => {
-				this.$refs.saveBox.open('add').setData()
+				this.$refs.saveBox.open('add').setData({})
 			})
 		},
 		edit(item){
