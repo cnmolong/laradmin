@@ -16,7 +16,7 @@
 			<el-table-column type="selection" width="50" />
 			<el-table-column label="操作" fixed="right" width="80">
 				<template #default="scope">
-					<el-button type="primary" size="small" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
+					<el-button type="primary" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
 				</template>
 			</el-table-column>
 		</scTable>

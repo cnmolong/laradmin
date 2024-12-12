@@ -45,7 +45,7 @@
 					</template>
 					<el-form label-width="80px" label-position="left">
 						<el-form-item label="表格尺寸">
-							<el-radio-group v-model="config.size" size="small" @change="configSizeChange">
+							<el-radio-group v-model="config.size" @change="configSizeChange">
 								<el-radio-button value="large">大</el-radio-button>
 								<el-radio-button value="default">正常</el-radio-button>
 								<el-radio-button value="small">小</el-radio-button>

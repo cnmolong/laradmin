@@ -22,13 +22,13 @@
 			<el-table-column label="操作" fixed="right" align="right" width="220">
 				<template #default="scope">
 					<el-button-group>
-						<el-button type="success" size="small" @click="table_show(scope.row, scope.$index)">查看</el-button>
+						<el-button type="success" @click="table_show(scope.row, scope.$index)">查看</el-button>
 						<el-divider direction="vertical"></el-divider>
-						<el-button type="primary" size="small" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
+						<el-button type="primary" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
 						<el-divider direction="vertical"></el-divider>
 						<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
 							<template #reference>
-								<el-button type="danger" size="small">删除</el-button>
+								<el-button type="danger">删除</el-button>
 							</template>
 						</el-popconfirm>
 					</el-button-group>

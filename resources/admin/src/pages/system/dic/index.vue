@@ -20,7 +20,7 @@
 				</el-tree>
 			</el-main>
 			<el-footer style="height:51px;">
-				<el-button type="primary" size="small" icon="el-icon-plus" style="width: 100%;" @click="addDic">字典分类</el-button>
+				<el-button type="primary" icon="el-icon-plus" style="width: 100%;" @click="addDic">字典分类</el-button>
 			</el-footer>
 		</el-container>
 	</el-aside>
@@ -51,10 +51,10 @@
 				<el-table-column label="操作" fixed="right" align="right" width="140">
 					<template #default="scope">
 						<el-button-group>
-							<el-button type="primary" size="small" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
+							<el-button type="primary" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
 							<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
 								<template #reference>
-									<el-button type="danger" size="small">删除</el-button>
+									<el-button type="danger">删除</el-button>
 								</template>
 							</el-popconfirm>
 						</el-button-group>

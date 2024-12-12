@@ -11,7 +11,7 @@
 		</el-table-column>
 	    <el-table-column prop="hide" label="显示" width="60">
 			<template #default="scope">
-				<el-switch v-model="scope.row.hide" size="small" :active-value="false" :inactive-value="true"/>
+				<el-switch v-model="scope.row.hide" :active-value="false" :inactive-value="true"/>
 			</template>
 		</el-table-column>
 	  </el-table>

@@ -16,12 +16,12 @@
 			<el-table-column type="selection" />
 			<template #operation="scope">
 				<el-button-group>
-					<el-button type="primary" size="small" @click="edit(scope.row, scope.$index)">编辑</el-button>
-					<el-button type="primary" size="small" @click="table_show(scope.row, scope.$index)">查看</el-button>
-					<el-button type="primary" size="small" @click="client_menu(scope.row, scope.$index)">菜单</el-button>
+					<el-button type="primary" @click="edit(scope.row, scope.$index)">编辑</el-button>
+					<el-button type="primary" @click="table_show(scope.row, scope.$index)">查看</el-button>
+					<el-button type="primary" @click="client_menu(scope.row, scope.$index)">菜单</el-button>
 					<el-popconfirm title="确定删除吗？" @confirm="table_delete(scope.row, scope.$index)">
 						<template #reference>
-							<el-button type="danger" size="small">删除</el-button>
+							<el-button type="danger">删除</el-button>
 						</template>
 					</el-popconfirm>
 				</el-button-group>

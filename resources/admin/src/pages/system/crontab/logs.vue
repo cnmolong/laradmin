@@ -11,14 +11,14 @@
 <el-drawer title="计划任务日志" v-model="Visible" :size="780" direction="rtl" destroy-on-close>
 	<el-container>
 		<el-main  style="padding:0 20px;">
-			<scTable ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" stripe size="small">
+			<scTable ref="table" :apiObj="list.apiObj" :column="list.column" :params="search" stripe>
 				<el-table-column type="selection" width="50"></el-table-column>
 				<template #return_code="scope">
 					<span v-if="scope.row.return_code==0" style="color: #67C23A;"><el-icon><el-icon-success-filled /></el-icon></span>
 					<span v-else style="color: #F56C6C;"><el-icon><el-icon-circle-close-filled /></el-icon></span>
-				</template>	
+				</template>
 				<template #logs="scope">
-					<el-button size="small" @click="show(scope.row)" type="text">日志</el-button>
+					<el-button @click="show(scope.row)" type="text">日志</el-button>
 				</template>
 				<template #create_time="scope">
 					<div v-time="scope.row.create_time"></div>

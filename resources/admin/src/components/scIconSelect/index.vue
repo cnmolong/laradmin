@@ -16,13 +16,13 @@
 			<div class="sc-icon-select__dialog" style="margin: -20px 0 -10px 0;">
 				<el-form :rules="{}">
 					<el-form-item prop="searchText">
-						<el-input class="sc-icon-select__search-input" prefix-icon="el-icon-search" v-model="searchText" placeholder="搜索" size="large" clearable/>
+						<el-input class="sc-icon-select__search-input" prefix-icon="el-icon-search" v-model="searchText" placeholder="搜索" clearable/>
 					</el-form-item>
 				</el-form>
 				<el-tabs>
 					<el-tab-pane  v-for="item in data" :key="item.name" lazy>
 						<template #label>
-							{{item.name}} <el-tag size="small" type="info">{{item.icons.length}}</el-tag>
+							{{item.name}} <el-tag type="info">{{item.icons.length}}</el-tag>
 						</template>
 						<div class="sc-icon-select__list">
 							<el-scrollbar>

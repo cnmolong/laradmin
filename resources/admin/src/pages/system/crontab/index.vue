@@ -20,8 +20,8 @@
 				</ul>
 				<div class="bottom">
 					<div class="state">
-						<el-tag v-if="item.status=='1'" size="small">准备就绪</el-tag>
-						<el-tag v-if="item.status=='-1'" size="small" type="info">停用</el-tag>
+						<el-tag v-if="item.status=='1'">准备就绪</el-tag>
+						<el-tag v-if="item.status=='-1'" type="info">停用</el-tag>
 					</div>
 					<div class="handler">
 						<el-popconfirm title="确定立即执行吗？" @confirm="run(item)">

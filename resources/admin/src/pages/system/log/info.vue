@@ -1,7 +1,7 @@
 <template>
 
 	<el-main style="padding:0 20px;">
-		<el-descriptions :column="1" border size="small">
+		<el-descriptions :column="1" border>
 			<el-descriptions-item label="操作人">{{data.user?.nickname}}</el-descriptions-item>
 			<el-descriptions-item label="客户端IP">{{data.client_ip}}</el-descriptions-item>
 			<el-descriptions-item label="请求接口">{{data.url}}</el-descriptions-item>

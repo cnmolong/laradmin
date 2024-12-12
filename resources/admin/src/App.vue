@@ -12,7 +12,7 @@ export default {
 	data() {
 		return {
 			config: {
-				size: "default",
+				size: "small",
 				zIndex: 2000,
 				button: {
 					autoInsertSpace: false

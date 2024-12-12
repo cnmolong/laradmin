@@ -1,6 +1,6 @@
 <template>
 	<div class="sc-search">
-		<el-input ref="input" v-model="input" placeholder="搜索" size="large" clearable prefix-icon="el-icon-search" :trigger-on-focus="false" @input="inputChange"/>
+		<el-input ref="input" v-model="input" placeholder="搜索" clearable prefix-icon="el-icon-search" :trigger-on-focus="false" @input="inputChange"/>
 		<div class="sc-search-history" v-if="history.length>0">
 			<el-tag closable effect="dark" type="info" v-for="(item, index) in history" :key="item" @click="historyClick(item)" @close="historyClose(index)">{{item}}</el-tag>
 		</div>

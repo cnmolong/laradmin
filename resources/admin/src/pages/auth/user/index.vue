@@ -29,7 +29,7 @@
 					<el-table-column type="selection" width="50"></el-table-column>
 					<template #username="scope">
 						<div style="display: flex; flex-direction: row; align-items: center; gap: 8px;">
-							<el-avatar :src="scope.row.avatar" shape="square" size="100"></el-avatar>
+							<el-avatar :src="scope.row.avatar" shape="square" :size="50"></el-avatar>
 							<div style="display: flex; flex-direction: column;">
 								<span>{{ scope.row.username }}</span>
 								<span>{{ scope.row.nickname }}</span>
@@ -44,11 +44,11 @@
 					</template>
 					<template #operation="scope">
 						<el-button-group>
-							<el-button type="success" size="small" @click="table_show(scope.row, scope.$index)">查看</el-button>
-							<el-button type="primary" size="small" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
+							<el-button type="success" @click="table_show(scope.row, scope.$index)">查看</el-button>
+							<el-button type="primary" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
 							<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
 								<template #reference>
-									<el-button type="danger" size="small">删除</el-button>
+									<el-button type="danger">删除</el-button>
 								</template>
 							</el-popconfirm>
 						</el-button-group>
