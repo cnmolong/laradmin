@@ -102,6 +102,7 @@ class DictService {
 			$dict->values = $dict->id;
 			$dict->save();
 		}
+		$this->setDictCache(true);
 		return $dict;
 	}
 
@@ -136,6 +137,7 @@ class DictService {
 		}
 
 		$dict->save();
+		$this->setDictCache(true);
 		return $dict;
 	}
 
@@ -153,6 +155,7 @@ class DictService {
 		}
 
 		$dict->delete();
+		$this->setDictCache(true);
 		return $dict;
 	}
 
@@ -172,6 +175,7 @@ class DictService {
 		$data['status'] = 1;
 		$group = DictGroup::create($data);
 
+		$this->setDictCache(true);
 		return $group;
 	}
 
@@ -205,6 +209,7 @@ class DictService {
 		}
 
 		$dict->save();
+		$this->setDictCache(true);
 		return $dict;
 	}
 
@@ -222,6 +227,7 @@ class DictService {
 		}
 
 		$dict->delete();
+		$this->setDictCache(true);
 		return $dict;
 	}
 
@@ -237,5 +243,12 @@ class DictService {
 			$data[$value['group_name']][] = $value;
 		}
 		return $data;
+	}
+
+	public function setDictCache($refresh = false){
+		if (!cache('dict') || $refresh){
+			$data = $this->getDictionaryAll();
+			cache('dict', $data);
+		}
 	}
 }

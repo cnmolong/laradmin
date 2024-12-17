@@ -14,6 +14,9 @@ Route::get('/', function (Request $request) {
 	if (isset($config['site_close']) && $config['site_close'] == 1){
 		return view('close');
 	}
+	if (isset($config['default_site']) && $config['default_site'] && Route::has($config['default_site'])){
+		return redirect()->route($config['default_site'], $request->all());
+	}
 	if (Route::has('home')){
 		return redirect()->route('home', $request->all());
 	}else{

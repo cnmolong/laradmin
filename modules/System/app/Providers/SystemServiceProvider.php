@@ -22,6 +22,9 @@ class SystemServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'database/migrations'));
+
+		\Modules\System\Services\SettingService::setConfigCache();
+		\Modules\System\Services\DictService::setDictCache();
     }
 
     /**

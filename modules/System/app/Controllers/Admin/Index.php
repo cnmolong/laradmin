@@ -22,7 +22,7 @@ class Index extends BaseController {
 		$system_info_mysql = \Illuminate\Support\Facades\DB::select("select version() as v;");
 
 		$this->data['data'] = [
-			['label' => '系统核心版本', 'values' => env('version', '0.0.1')],
+			['label' => '系统核心版本', 'values' => env('VERSION', '0.0.1')],
 			['label' => '服务器操作系统', 'values' => PHP_OS],
 			['label' => '运行环境', 'values' => $_SERVER['SERVER_SOFTWARE']],
 			['label' => 'MYSQL版本', 'values' => $system_info_mysql[0]->v],

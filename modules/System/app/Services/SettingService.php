@@ -21,6 +21,10 @@ class SettingService {
 	public function getDataList(){
 		$map = [];
 
+		if ($request->filled('group_name')) {
+			$map[] = ['group', '=', $request->input('group_name')];
+		}
+
 		$data = Config::where($map)->orderBy('sort', 'asc')->pluck('values', 'name');
 		return $data;
 	}
@@ -35,6 +39,7 @@ class SettingService {
 		$data = $request->all();
 		$config = Config::create($data);
 
+		$this->setConfigCache(true);
 		return $config;
 	}
 
@@ -51,6 +56,7 @@ class SettingService {
 		}
 		$config->save();
 
+		$this->setConfigCache(true);
 		return $config;
 	}
 
@@ -61,6 +67,7 @@ class SettingService {
 			Config::where('name', $key)->update(['values' => $value]);
 		}
 
+		$this->setConfigCache(true);
 		return true;
 	}
 
@@ -69,6 +76,7 @@ class SettingService {
 		$config = Config::find($data['id']);
 		$config->delete();
 
+		$this->setConfigCache(true);
 		return $config;
 	}
 
@@ -81,5 +89,12 @@ class SettingService {
 
 		$config = Config::where($map)->orderBy('sort', 'asc')->get()->append(['options', 'label']);
 		return $config;
+	}
+
+	public static function setConfigCache($refresh = false){
+		if (!cache('config') || $refresh){
+			$config = Config::orderBy('sort', 'asc')->pluck('values', 'name');
+			cache('config', $config);
+		}
 	}
 }
