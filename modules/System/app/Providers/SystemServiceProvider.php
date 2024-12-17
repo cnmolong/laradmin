@@ -4,8 +4,6 @@ namespace Modules\System\Providers;
 
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\ServiceProvider;
-use Modules\System\Services\SettingService;
-use Modules\System\Services\DictService;
 
 class SystemServiceProvider extends ServiceProvider
 {
@@ -24,9 +22,6 @@ class SystemServiceProvider extends ServiceProvider
         $this->registerConfig();
         $this->registerViews();
         $this->loadMigrationsFrom(module_path($this->moduleName, 'database/migrations'));
-
-		(new SettingService)->setConfigCache();
-		(new DictService)->setDictCache();
     }
 
     /**
