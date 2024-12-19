@@ -54,13 +54,13 @@ class File extends BaseController {
 	public function lists(Request $request){
 		$path = $request->input('groupId', 'images');
 
-		$files = Storage::disk('public')->allFiles($path);
+		$files = Storage::allFiles($path);
 
 		$data = [];
 		foreach ($files as $key => $value) {
 			$data[] = [
 				'path' => $value,
-				'url' => $request->schemeAndHttpHost() . '/storage/' . $value,
+				'url' => Storage::disk()->url($path),
 				'name'=> explode('/', $value)[2],
 			];
 		}
@@ -83,7 +83,7 @@ class File extends BaseController {
 		];
 
 		foreach ($file as $key => $value) {
-			$paths = Storage::disk('public')->allDirectories($value['id']);
+			$paths = Storage::disk()->allDirectories($value['id']);
 			foreach ($paths as $key => $value) {
 				$file[$key]['children'][] = ['id'=> $value, 'title'=>explode('/', $value)[1]];
 			}
@@ -115,11 +115,12 @@ class File extends BaseController {
 			$ext = $file->extension();
 			$name = $file->hashName();
 
-			$path = $file->store('avatar/'.date('Ymd'), 'public');
+			$path = $file->store('avatar/'.date('Ymd'));
 
 			$data = [
 				'path' => $path,
-				'url' => $request->schemeAndHttpHost() . '/storage/' . $path,
+				'url' => Storage::disk()->url($path),
+				'src' => Storage::disk()->url($path),
 				'name'=> $name,
 				'size'=> $file->getSize(),
 				'ext' => $ext,
@@ -137,11 +138,12 @@ class File extends BaseController {
 			$ext = $file->extension();
 			$name = $file->hashName();
 
-			$path = $file->store('images/'.date('Ymd'), 'public');
+			$path = $file->store('images/'.date('Ymd'));
 
 			$data = [
 				'path' => $path,
-				'url' => $request->schemeAndHttpHost() . '/storage/' . $path,
+				'url' => Storage::disk()->url($path),
+				'src' => Storage::disk()->url($path),
 				'name'=> $name,
 				'size'=> $file->getSize(),
 				'ext' => $ext,
@@ -159,11 +161,12 @@ class File extends BaseController {
 			$ext = $file->extension();
 			$name = $file->hashName();
 
-			$path = $file->store('files/'.date('Ymd'), 'public');
+			$path = $file->store('files/'.date('Ymd'));
 
 			$data = [
 				'path' => $path,
-				'url' => $request->schemeAndHttpHost() . '/storage/' . $path,
+				'url' => Storage::disk()->url($path),
+				'src' => Storage::disk()->url($path),
 				'name'=> $name,
 				'size'=> $file->getSize(),
 				'ext' => $ext,
