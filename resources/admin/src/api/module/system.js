@@ -245,6 +245,13 @@ export default {
 			get: async function(params){
 				return await http.get(this.url, params);
 			}
+		},
+		delete: {
+			url: `${config.API_URL}system/log/delete`,
+			name: "日志删除",
+			post: async function(params){
+				return await http.delete(this.url, params);
+			}
 		}
 	},
 	tasks: {
