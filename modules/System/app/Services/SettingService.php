@@ -18,7 +18,7 @@ class SettingService {
 	 * @param [type] $request
 	 * @return void
 	 */
-	public function getDataList(){
+	public function getDataList($request){
 		$map = [];
 
 		if ($request->filled('group_name')) {
