@@ -12,7 +12,7 @@
 						<el-date-picker v-model="date" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" />
 					</div>
 					<div class="right-panel">
-
+						<el-button type="danger" @click="batch_delete">删除</el-button>
 					</div>
 				</el-header>
 				<el-main class="nopadding">
@@ -91,7 +91,8 @@ export default {
 	},
 	methods: {
 		upsearch(){
-
+			this.search.date = val
+			this.$refs.table.reload(this.search)
 		},
 		rowClick(row){
 			this.infoDrawer = true
@@ -100,14 +101,22 @@ export default {
 			})
 		},
 		groupClick(data){
-			var params = {
-				method: data.name || 0
+			this.search.method = data.name || 0
+			this.$refs.table.reload(this.search)
+		},
+		async batch_delete(){
+			if(!this.date.length){
+				this.$message.error("请选择日期")
+				return
 			}
-			this.$refs.table.reload(params)
+			var res = await this.$API.system.log.delete.post({date: this.date})
+			if(res.code == 1){
+				this.$message.success("删除成功")
+				this.upsearch()
+			}else{
+				this.$message.error(res.message)
+			}
 		}
 	}
 }
 </script>
-
-<style>
-</style>

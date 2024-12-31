@@ -100,15 +100,14 @@ class LogService {
 		if($request->filled('ids')){
 			$map[] = ['id', 'IN', $request->input('ids')];
 		}
+
+		$query = Log::where($map);
+
 		if($request->filled('date')){
-			$map[] = ['created_at', 'between', $request->input('date')];
+			$query->whereBetween('created_at', $request->input('date'));
 		}
 
-		if(empty($map)){
-			throw new Exception("非法操作！", 1);
-		}
-
-		Log::where($map)->delete();
+		$query->delete();
 		return true;
 	}
 }
