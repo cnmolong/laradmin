@@ -97,7 +97,7 @@ export default {
 			this.$refs.table.reload(this.search)
 		},
 		async batch_delete(){
-			if(!this.date.length){
+			if(!this.search.date.length){
 				this.$message.error("请选择日期")
 				return
 			}
