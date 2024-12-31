@@ -9,7 +9,7 @@
 			<el-container>
 				<el-header>
 					<div class="left-panel">
-						<el-date-picker v-model="date" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" />
+						<el-date-picker v-model="search.date" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" @change="upsearch" />
 					</div>
 					<div class="right-panel">
 						<el-button type="danger" @click="batch_delete">删除</el-button>
@@ -76,22 +76,14 @@ export default {
 				// 	]
 				// }
 			],
-			date: [],
 			apiObj: this.$API.system.log.list,
 			search: {
 				keyword: ""
 			}
 		}
 	},
-	watch: {
-		date(val){
-			this.search.date = val
-			this.$refs.table.reload(this.search)
-		}
-	},
 	methods: {
 		upsearch(){
-			this.search.date = val
 			this.$refs.table.reload(this.search)
 		},
 		rowClick(row){
@@ -109,7 +101,7 @@ export default {
 				this.$message.error("请选择日期")
 				return
 			}
-			var res = await this.$API.system.log.delete.post({date: this.date})
+			var res = await this.$API.system.log.delete.post(this.search)
 			if(res.code == 1){
 				this.$message.success("删除成功")
 				this.upsearch()
