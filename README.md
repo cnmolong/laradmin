@@ -1,6 +1,12 @@
 ### SentOS管理系统
 SentOS管理系统是一个基于Laravel + Vue 开发的后台管理系统，主要功能包括：用户管理、角色管理、菜单管理、部门管理、日志管理、字典管理、参数管理、定时任务、在线文档、图片上传、富文本编辑器
 
+### 演示地址
+http://www.sentcms.com
+账号：admin
+密码：admin888
+（请勿修改密码，数据定期清理）
+
 ### 运行环境
 
 1. PHP >= 7.2.0
@@ -13,7 +19,7 @@ SentOS管理系统是一个基于Laravel + Vue 开发的后台管理系统，主
 
 ### 服务器端安装
 1. 运行composer install
-2. 运行php artisan key:generate
+2. 运行composer install-project
 3. 运行php artisan migrate
 4. 运行php artisan module:seed
 5. 运行php artisan serve
@@ -24,6 +30,15 @@ SentOS管理系统是一个基于Laravel + Vue 开发的后台管理系统，主
 2. yarn install
 3. yarn run serve
 4. 访问http://localhost:8080
+
+### 线上部署
+1. 运行composer install
+2. 运行composer install-project
+3. 运行php artisan migrate
+4. 运行php artisan module:seed
+5. 运行cd resources/admin && yarn install && yarn run build
+6. 访问http://域名/admin
+
 
 ### 功能
 - [x] 用户管理 后台用户管理
