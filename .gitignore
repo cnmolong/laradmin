@@ -3,6 +3,9 @@
 /public/build
 /public/hot
 /public/storage
+/public/static
+/public/assets
+/public/*.js
 /public/.user.ini
 /storage/*.key
 /vendor

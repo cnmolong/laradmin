@@ -55,7 +55,8 @@
 		"install-project": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php artisan key:generate --ansi",
-			"@php artisan jwt:secret --ansi"
+			"@php artisan jwt:secret --ansi",
+			"@php artisan storage:link --ansi"
 		]
     },
     "extra": {
