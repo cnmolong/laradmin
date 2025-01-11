@@ -17,7 +17,11 @@ class EventServiceProvider extends ServiceProvider
      *
      * @var array<string, array<int, string>>
      */
-    protected $listen = [];
+    protected $listen = [
+		'Illuminate\Auth\Events\Login' => [
+			'Modules\Auth\Listeners\AdminLogin',
+		],
+	];
 
     /**
      * Indicates if events should be discovered.
