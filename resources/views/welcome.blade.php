@@ -22,6 +22,7 @@ html, body {background-color: #fff; color: #636b6f; font-family: 'Raleway', sans
 </style>
 </head>
 <body>
+<div id="app">
 	<div class="top">
 	</div>
 	<div class="flex-center position-ref full-height">
@@ -36,5 +37,6 @@ html, body {background-color: #fff; color: #636b6f; font-family: 'Raleway', sans
 			</div>
 		</div>
 	</div>
+</div>
 </body>
 </html>

@@ -198,7 +198,7 @@ class SystemSeeder extends Seeder
 				['title' => '字典管理', 'name' => 'system.dic', 'path' => '/system/dic', 'component' => 'system/dic', 'type' => 'menu'],
 				['title' => '客户端管理', 'name' => 'system.client', 'path' => '/system/client', 'component' => 'system/client', 'type' => 'menu'],
 				['title' => '系统日志', 'name' => 'system.log', 'path' => '/system/log', 'component' => 'system/log', 'type' => 'menu'],
-				['title' => '定时任务', 'name' => 'system.cronttab', 'path' => '/system/cronttab', 'component' => 'system/cronttab', 'type' => 'menu'],
+				['title' => '定时任务', 'name' => 'system.crontab', 'path' => '/system/crontab', 'component' => 'system/crontab', 'type' => 'menu'],
 			]]
 		];
 		app(MenuService::class)->importMenu($permissions, 0);

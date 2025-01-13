@@ -25,3 +25,5 @@ yarn-error.log
 /.vscode
 composer.lock
 bootstrap/cache/*
+package-lock.json
+yarn.lock
