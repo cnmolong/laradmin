@@ -289,14 +289,14 @@ export default {
 			url: `${config.API_URL}system/crontab/edit`,
 			name: "定时任务编辑",
 			post: async function(params){
-				return await http.post(this.url, params);
+				return await http.put(this.url, params);
 			}
 		},
 		delete: {
 			url: `${config.API_URL}system/crontab/delete`,
 			name: "定时任务删除",
 			post: async function(params){
-				return await http.post(this.url, params);
+				return await http.delete(this.url, params);
 			}
 		},
 		log: {
@@ -310,7 +310,7 @@ export default {
 			url: `${config.API_URL}system/crontab/reload`,
 			name: "定时任务重载",
 			post: async function(params){
-				return await http.post(this.url, params);
+				return await http.put(this.url, params);
 			}
 		}
 	},

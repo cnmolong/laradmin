@@ -76,6 +76,7 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 		Route::get('/index', 'index')->name('index');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
+		Route::put('/reload', 'reload')->name('reload');
 		Route::delete('/delete', 'delete')->name('delete');
 	});
 });

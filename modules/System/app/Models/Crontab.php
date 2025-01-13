@@ -15,4 +15,10 @@ class Crontab extends \App\Models\BaseModel {
 	protected $table = 'system_crontabs';
 	protected $fillable = [];
 	protected $hidden = ['deleted_at'];
+
+	protected function casts(): array {
+		return [
+			'status' => 'integer',
+		];
+	}
 }

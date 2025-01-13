@@ -11,22 +11,22 @@
 					</li>
 					<li>
 						<h4>执行类</h4>
-						<p>{{item.target}}</p>
+						<p>{{item.command}}</p>
 					</li>
 					<li>
 						<h4>定时规则</h4>
-						<p>{{item.rule}}</p>
+						<p>{{item.expression}}</p>
 					</li>
 				</ul>
 				<div class="bottom">
 					<div class="state">
-						<el-tag v-if="item.status=='1'">准备就绪</el-tag>
-						<el-tag v-if="item.status=='-1'" type="info">停用</el-tag>
+						<el-tag v-if="item.status==1">运行中</el-tag>
+						<el-tag v-if="item.status==0" type="info">停用</el-tag>
 					</div>
 					<div class="handler">
-						<el-popconfirm title="确定立即执行吗？" @confirm="run(item)">
+						<el-popconfirm :title="item.status==1 ? '确定立即关闭吗？' : '确定立即执行吗？'" @confirm="run(item)">
 							<template #reference>
-								<el-button type="primary" icon="el-icon-caret-right" circle></el-button>
+								<el-button type="primary" :icon="item.status==1 ? 'el-icon-switch-button' : 'el-icon-caret-right'" circle></el-button>
 							</template>
 						</el-popconfirm>
 						<el-dropdown trigger="click">
@@ -77,7 +77,7 @@ export default {
 				save: false,
 				logs: false
 			},
-			crontabType: {1: '执行thinkphp命令', 2: '执行类class', 3: '执行地址', 4: '执行shell'},
+			crontabType: {1: '执行命令', 2: '执行类class', 3: '执行地址', 4: '执行shell'},
 			list: []
 		}
 	},
@@ -125,9 +125,10 @@ export default {
 			})
 		},
 		async run(task){
-			let res = await this.$API.system.crontab.reload.post({id: task.id})
+			let res = await this.$API.system.crontab.reload.post({id: task.id, status: task.status == 1 ? 0 : 1})
 			if(res.code===1){
 				this.$message.success('已成功执行计划任务')
+				this.getCrontabList()
 			}
 		},
 		//本地更新数据

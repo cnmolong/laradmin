@@ -21,4 +21,14 @@ class Crontab extends BaseController {
 	public function __construct(CrontabService $service) {
 		$this->service = $service;
 	}
+
+	public function reload(Request $request){
+		try {
+			$this->data['data'] = $this->service->reload($request);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+		return $this->data;
+	}
 }
