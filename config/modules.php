@@ -25,7 +25,7 @@ return [
     */
     'stubs' => [
         'enabled' => false,
-        'path' => base_path('stubs/modules'),
+        'path' => base_path('storage/stubs'),
         'files' => [
             'routes/web' => 'routes/web.php',
             'routes/api' => 'routes/api.php',
