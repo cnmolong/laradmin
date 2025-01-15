@@ -1,0 +1,32 @@
+<?php
+// +----------------------------------------------------------------------
+// | SentCMS [ WE CAN DO IT JUST THINK IT ]
+// +----------------------------------------------------------------------
+// | Copyright (c) 2024 http://www.tensent.cn All rights reserved.
+// +----------------------------------------------------------------------
+// | Author: molong <molong@tensent.cn> <http://www.tensent.cn>
+// +----------------------------------------------------------------------
+namespace App\Trait;
+
+use Illuminate\Support\Facades\Schema;
+
+trait ModelTrait {
+
+	/**
+	 * 过滤移除非当前表的字段参数
+	 *
+	 * @param  array  $params
+	 *
+	 * @return array
+	 */
+	public function setFilterFields(array $params) : array {
+		$fields = Schema::getColumnListing($this->getTable());
+		foreach ($params as $key => $param) {
+			if ( !in_array($key, $fields) ) unset($params[$key]);
+		}
+		// 同时过滤时间戳字段【时间戳只允许自动更改，不允许手动设置】
+		if ( $this->timestamps === true && isset($params[self::CREATED_AT]) ) unset($params[self::CREATED_AT]);
+		if ( $this->timestamps === true && isset($params[self::UPDATED_AT]) ) unset($params[self::UPDATED_AT]);
+		return $params;
+	}
+}
