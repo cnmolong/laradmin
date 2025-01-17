@@ -13,15 +13,15 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Hash;
+use App\Traits\ModelTrait;
 
 class Admin extends Authenticatable implements JWTSubject {
-	use Notifiable;
+	use Notifiable, ModelTrait;
 
 	protected $table = 'auth_admins';
 	protected $primaryKey = 'uid';
     protected $fillable = ['username', 'nickname', 'email', 'mobile', 'password', 'department_id', 'status', 'last_login_at', 'last_login_ip'];
     protected $hidden = ['password', 'deleted_at'];
-    protected $dateFormat = 'Y-m-d H:i:s';
 	protected $with = ['department', 'roles'];
 
 	// Rest omitted for brevity
@@ -42,14 +42,6 @@ class Admin extends Authenticatable implements JWTSubject {
 	 */
 	public function getJWTCustomClaims() {
 		return [];
-	}
-
-	protected function casts(): array {
-		return [
-			'created_at' => 'datetime:Y-m-d H:i:s',
-			'updated_at' => 'datetime:Y-m-d H:i:s',
-			'deleted_at' => 'datetime:Y-m-d H:i:s',
-		];
 	}
 
 	public function password() : Attribute {
