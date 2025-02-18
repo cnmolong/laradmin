@@ -7,5 +7,5 @@ const APP_CONFIG = {
 	APP_NAME: "后台管理系统",
 
 	//接口地址，如遇跨域需使用nginx代理
-	API_URL: "https://zl.jxszkj.com.cn/admin/"
+	API_URL: "http://www.sentcms.com/admin/"
 }
