@@ -1,10 +1,10 @@
 <?php
 
-namespace Modules\System\Database\Seeders;
+namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Modules\System\Models\Area;
+use App\Models\System\Area;
 
 class CitySeeder extends Seeder{
     /**
