@@ -10,6 +10,10 @@ class DatabaseSeeder extends Seeder {
      * Seed the application's database.
      */
     public function run(): void {
-		// $this->call([]);
+        $this->call([
+			AdminSeeder::class,
+			SystemSeeder::class,
+			CitySeeder::class
+		]);
     }
 }

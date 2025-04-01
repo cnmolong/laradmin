@@ -70,11 +70,11 @@ return [
     'providers' => [
 		'admins' => [
             'driver' => 'eloquent',
-            'model' => Modules\Auth\Models\Admin::class,
+            'model' => App\Models\Auth\Admin::class,
         ],
 		'members' => [
             'driver' => 'eloquent',
-            'model' => Modules\Member\Models\Member::class,
+            'model' => App\Member\Models\Member::class,
         ],
     ],
 

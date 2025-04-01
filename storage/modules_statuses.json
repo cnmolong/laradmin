@@ -1,4 +1,4 @@
 {
-    "Auth": true,
-    "System": true
+    "Auth": false,
+    "System": false
 }

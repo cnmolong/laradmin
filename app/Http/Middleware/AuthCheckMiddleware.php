@@ -11,7 +11,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Modules\System\Services\LogService;
+use App\Services\System\LogService;
 use Illuminate\Support\Facades\Log;
 
 class AuthCheckMiddleware {
