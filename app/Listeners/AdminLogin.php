@@ -6,10 +6,10 @@
 // +----------------------------------------------------------------------
 // | Author: molong <molong@tensent.cn> <http://www.tensent.cn>
 // +----------------------------------------------------------------------
-namespace Modules\Auth\Listeners;
+namespace App\Listeners;
 
 use Illuminate\Auth\Events\Login;
-use Modules\Auth\Models\Admin;
+use App\Models\Auth\Admin;
 
 class AdminLogin {
 

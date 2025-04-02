@@ -31,4 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
 			// }
 			return $request->expectsJson();
 		});
-    })->create();
+    })
+	->withEvents(discover: [
+		__DIR__ . '/../app/Listeners'
+	])
+	->create();

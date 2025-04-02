@@ -11,7 +11,7 @@ class CitySeeder extends Seeder{
      * Run the database seeds.
      */
     public function run(): void {
-		$area = json_decode(file_get_contents(module_path('System', 'database/seeders/area.json')), true);
+		$area = json_decode(file_get_contents(database_path('seeders/area.json')), true);
 		$data = [];
 		foreach ($area as $value) {
 			$value['created_at'] = date('Y-m-d H:i:s');

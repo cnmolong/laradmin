@@ -10,6 +10,7 @@ namespace App\Models\System;
 
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Support\Facades\Storage;
+use App\Models\Auth\Admin;
 
 class Tasks extends \App\Models\BaseModel {
 
@@ -25,6 +26,6 @@ class Tasks extends \App\Models\BaseModel {
 	}
 
 	public function user() {
-		return $this->belongsTo('Modules\Auth\Models\Admin', 'user_id', 'uid');
+		return $this->belongsTo(Admin::class, 'user_id', 'uid');
 	}
 }

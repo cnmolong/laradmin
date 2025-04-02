@@ -8,6 +8,8 @@
 // +----------------------------------------------------------------------
 namespace App\Models\System;
 
+use App\Models\Auth\Admin;
+
 class Log extends \App\Models\BaseModel {
 
 	protected $table = 'system_logs';
@@ -15,6 +17,6 @@ class Log extends \App\Models\BaseModel {
 	protected $hidden = ['deleted_at'];
 
 	public function user() {
-		return $this->belongsTo('Modules\Auth\Models\Admin', 'user_id', 'uid');
+		return $this->belongsTo(Admin::class, 'user_id', 'uid');
 	}
 }
