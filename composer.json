@@ -8,6 +8,7 @@
         "php": "^8.2",
         "alphasnow/aliyun-oss-laravel": "^4.9",
         "dcat/easy-excel": "^1.1",
+        "kitloong/laravel-migrations-generator": "^7.1",
         "laravel/framework": "^11.0",
         "nwidart/laravel-modules": "^11.0",
         "tymon/jwt-auth": "^2.1",
