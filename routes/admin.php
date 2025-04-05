@@ -102,7 +102,12 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 		Route::put('/edit', 'edit')->name('edit');
 		Route::delete('/delete', 'delete')->name('delete');
 	});
-
+	Route::controller(App\Http\Controllers\Admin\System\Modules::class)->prefix('modules')->name('modules.')->group(function () {
+		Route::get('/index', 'index')->name('index');
+		Route::post('/add', 'add')->name('add');
+		Route::put('/edit', 'edit')->name('edit');
+		Route::delete('/delete', 'delete')->name('delete');
+	});
 	Route::controller(App\Http\Controllers\Admin\System\Tasks::class)->prefix('tasks')->name('tasks.')->group(function () {
 		Route::get('/index', 'index')->name('index');
 		Route::post('/add', 'add')->name('add');

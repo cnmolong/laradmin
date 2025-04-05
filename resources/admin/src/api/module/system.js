@@ -314,6 +314,22 @@ export default {
 			}
 		}
 	},
+	modules:{
+		list: {
+			url: `${config.API_URL}system/modules/index`,
+			name: "模块列表",
+			get: async function(params){
+				return await http.get(this.url, params);
+			}
+		},
+		delete: {
+			url: `${config.API_URL}system/modules/delete`,
+			name: "模块删除",
+			post: async function(params){
+				return await http.delete(this.url, params);
+			}
+		}
+	},
 	sms: {
 		count: {
 			url: `${config.API_URL}system/sms/count`,

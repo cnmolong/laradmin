@@ -263,7 +263,11 @@ return [
             'cache-key' => 'activator.installed',
             'cache-lifetime' => 604800,
         ],
+		'database' => [
+			'class' => \App\Services\System\ModulesService::class,
+			'model' => \App\Models\System\Modules::class
+		]
     ],
 
-    'activator' => 'file',
+    'activator' => 'database',
 ];
