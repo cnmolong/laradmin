@@ -10,6 +10,7 @@ namespace App\Services\System;
 
 use Nwidart\Modules\Contracts\ActivatorInterface;
 use Nwidart\Modules\Module;
+use Nwidart\Modules\Facades\Module as ModuleFacade;
 use Illuminate\Container\Container;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Artisan;
@@ -72,7 +73,9 @@ class ModulesService implements ActivatorInterface {
      * Sets a module status by its name
      */
     public function setActiveByName(string $name, bool $active): void {
-        $this->modelClass::upsert(['name' => $name, 'status' => $active], ['name'], ['status']);
+		$module = ModuleFacade::getModulePath($name);
+		$json = $this->readJson($module . 'module.json');
+        $this->modelClass::upsert(['name' => $name, 'status' => $active, 'title' => $json['alias']], ['name'], ['status', 'title']);
     }
 
     /**
@@ -114,10 +117,31 @@ class ModulesService implements ActivatorInterface {
 		return $data;
 	}
 
-	public function deleteModules($request){
+	public function update($request){
 		if($request->filled('name')){
 			$name = $request->input('name');
-			Artisan::call('module:delete cms');
+			$module = ModuleFacade::getModulePath($name);
+			$json = $this->readJson($module . 'module.json');
+
+			$module = Modules::where('name', $name)->first();
+
+			$module->title = $json['alias'];
+
+			$module->save();
+			return $module;
 		}
 	}
+
+	/**
+     * Reads the json file that contains the activation statuses.
+     *
+     * @throws FileNotFoundException
+     */
+    private function readJson($file): array {
+        if (! $this->files->exists($file)) {
+            return [];
+        }
+
+        return $this->files->json($file);
+    }
 }

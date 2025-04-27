@@ -2,7 +2,6 @@
 <el-container>
 	<el-header>
 		<div class="left-panel">
-			<el-button type="primary" icon="el-icon-plus" @click="add"></el-button>
 		</div>
 		<div class="right-panel">
 			<div class="right-panel-search">
@@ -18,15 +17,7 @@
 				<el-tag :type="scope.row.status == 1 ? 'success' : 'error'">{{ scope.row.status == 1 ? '启用' : '禁用' }}</el-tag>
 			</template>
 			<template #operation="scope">
-				<el-button-group>
-					<el-button type="primary" @click="edit(scope.row, scope.$index)">编辑</el-button>
-					<el-button type="primary" @click="table_show(scope.row, scope.$index)">查看</el-button>
-					<el-popconfirm title="确定删除吗？" @confirm="table_delete(scope.row, scope.$index)">
-						<template #reference>
-							<el-button type="danger">删除</el-button>
-						</template>
-					</el-popconfirm>
-				</el-button-group>
+				<el-button type="primary" @click="update(scope.row, scope.$index)">更新</el-button>
 			</template>
 		</scTable>
 	</el-main>
@@ -49,7 +40,7 @@ export default {
 					{prop: 'status', label: '状态', width: 260},
 					{prop: 'created_at', label: '添加时间', width: 160},
 					{prop: 'updated_at', label: '更新时间', width: 160},
-					{prop: 'operation', label: '操作', width: 220, fixed: 'right'}
+					{prop: 'operation', label: '操作', width: 80, fixed: 'right'}
 				],
 			},
 			searchFields: [
@@ -107,12 +98,12 @@ export default {
 				this.$refs.menuBox.open().setData(item)
 			})
 		},
-		async table_delete(item){
-			let res = await this.$API.system.modules.delete.post({name: item.name});
+		async update(item){
+			let res = await this.$API.system.modules.update.post({name: item.name});
 			if(res.code == 1){
 				//这里选择刷新整个表格 OR 插入/编辑现有表格数据
 				this.upsearch()
-				this.$message.success("删除成功")
+				this.$message.success("更新成功")
 			}else{
 				this.$message.error(res.message)
 			}

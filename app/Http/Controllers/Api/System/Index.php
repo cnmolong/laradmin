@@ -6,7 +6,7 @@
 // +----------------------------------------------------------------------
 // | Author: molong <molong@tensent.cn> <http://www.tensent.cn>
 // +----------------------------------------------------------------------
-namespace App\Controllers\Api\System;
+namespace App\Http\Controllers\Api\System;
 
 use Illuminate\Http\Request;
 use App\Http\Controllers\BaseController;

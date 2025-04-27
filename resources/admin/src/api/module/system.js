@@ -322,11 +322,11 @@ export default {
 				return await http.get(this.url, params);
 			}
 		},
-		delete: {
-			url: `${config.API_URL}system/modules/delete`,
-			name: "模块删除",
+		update: {
+			url: `${config.API_URL}system/modules/update`,
+			name: "更新模块",
 			post: async function(params){
-				return await http.delete(this.url, params);
+				return await http.post(this.url, params);
 			}
 		}
 	},

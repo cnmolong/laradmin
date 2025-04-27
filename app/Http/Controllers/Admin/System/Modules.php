@@ -22,9 +22,9 @@ class Modules extends BaseController {
 		$this->service = $service;
 	}
 
-	public function delete(Request $request){
+	public function update(Request $request){
 		try {
-			$this->data['data'] = $this->service->deleteModules($request);
+			$this->data['data'] = $this->service->update($request);
 		} catch (\Throwable $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();

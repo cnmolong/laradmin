@@ -27,3 +27,4 @@ composer.lock
 bootstrap/cache/*
 package-lock.json
 yarn.lock
+/resources/antdvadmin
