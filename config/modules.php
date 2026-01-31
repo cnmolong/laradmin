@@ -262,12 +262,8 @@ return [
             'statuses-file' => base_path('storage/modules_statuses.json'),
             'cache-key' => 'activator.installed',
             'cache-lifetime' => 604800,
-        ],
-		'database' => [
-			'class' => \App\Services\System\ModulesService::class,
-			'model' => \App\Models\System\Modules::class
-		]
+        ]
     ],
 
-    'activator' => 'database',
+    'activator' => 'file',
 ];
