@@ -21,7 +21,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware) {
 		$middleware->alias([
-			'auth.check' => AuthCheckMiddleware::class
+			'auth.check' => AuthCheckMiddleware::class,
+			'api.rate.limiter' => App\Http\Middleware\ApiRateLimiter::class
 		]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

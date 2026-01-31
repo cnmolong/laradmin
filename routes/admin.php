@@ -9,8 +9,8 @@
 use Illuminate\Support\Facades\Route;
 
 // 权限路由
-Route::post('/auth/login', [App\Http\Controllers\Admin\Auth\Index::class, 'login'])->name('auth.login');
-Route::name('auth.')->prefix('auth')->middleware(['auth.check:admin'])->group(function () {
+Route::post('/auth/login', [App\Http\Controllers\Admin\Auth\Index::class, 'login'])->name('auth.login')->middleware(['api.rate.limiter:5,15']);
+Route::name('auth.')->prefix('auth')->middleware(['auth.check:admin', 'api.rate.limiter'])->group(function () {
 	Route::get('/user', [App\Http\Controllers\Admin\Auth\Index::class, 'user'])->name('user');
 	Route::post('/logout', [App\Http\Controllers\Admin\Auth\Index::class, 'logout'])->name('logout');
 	Route::post('/refresh', [App\Http\Controllers\Admin\Auth\Index::class, 'refresh'])->name('refresh');
@@ -57,14 +57,14 @@ Route::name('auth.')->prefix('auth')->middleware(['auth.check:admin'])->group(fu
 
 
 // 系统路由配置
-Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->group(function () {
+Route::name('system.')->prefix('system')->middleware(['auth.check:admin', 'api.rate.limiter'])->group(function () {
 	Route::controller(App\Http\Controllers\Admin\System\Index::class)->prefix('index')->name('index.')->group(function () {
 		Route::get('/version', 'version')->name('version');
 		Route::get('/info', 'info')->name('info');
 		Route::post('/clearcache', 'clearcache')->name('clearcache');
 	});
 	Route::controller(App\Http\Controllers\Admin\System\File::class)->prefix('file')->name('file.')->group(function () {
-		Route::post('/upload', 'upload')->name('upload');
+		Route::post('/upload', 'upload')->name('upload')->middleware(['api.rate.limiter:10,60']);
 		Route::get('/menu', 'menu')->name('menu');
 		Route::get('/list', 'lists')->name('list');
 		Route::post('/delete', 'delete')->name('delete');

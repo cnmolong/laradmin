@@ -8,7 +8,7 @@
 // +----------------------------------------------------------------------
 use Illuminate\Support\Facades\Route;
 
-Route::name('system.')->prefix('system')->middleware(['auth.check:api'])->group(function () {
+Route::name('system.')->prefix('system')->middleware(['auth.check:api', 'api.rate.limiter'])->group(function () {
 	Route::controller(Modules\System\Controllers\Api\Area::class)->prefix('area')->name('area.')->group(function () {
 		Route::get('/', 'index')->name('lists');
 	});
