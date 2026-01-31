@@ -1,98 +1,132 @@
 <template>
-	<el-card shadow="hover" header="实时收入" v-loading="loading">
-		<scEcharts ref="c1" height="300px" :option="option"></scEcharts>
-	</el-card>
+	<a-card :bordered="true" title="实时收入">
+		<a-spin :spinning="loading">
+			<div ref="chartRef" style="width: 100%; height: 300px;"></div>
+		</a-spin>
+	</a-card>
 </template>
 
-<script>
-	import scEcharts from '@/components/scEcharts';
+<script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
+import * as echarts from 'echarts'
 
-	export default {
-		title: "实时收入",
-		icon: "el-icon-data-line",
-		description: "Echarts组件演示",
-		components: {
-			scEcharts
-		},
-		data() {
-			return {
-				loading: true,
-				option: {}
-			}
-		},
-		created() {
-			var _this = this;
-			setTimeout(function() {
-				_this.loading = false
-			}, 500);
+// 定义组件名称
+defineOptions({
+	name: 'EchartsWidget',
+})
 
-			var option = {
-				tooltip: {
-					trigger: 'axis'
-				},
-				xAxis: {
-					boundaryGap: false,
-					type: 'category',
-					data: (function (){
-						var now = new Date();
-						var res = [];
-						var len = 30;
-						while (len--) {
-							res.unshift(now.toLocaleTimeString().replace(/^\D*/,''));
-							now = new Date(now - 2000);
-						}
-						return res;
-					})()
-				},
-				yAxis: [{
-					type: 'value',
-					name: '价格',
-					"splitLine": {
-						"show": false
-					}
-				}],
-				series: [
-					{
-						name: '收入',
-						type: 'line',
-						symbol: 'none',
-						lineStyle: {
-							width: 1,
-							color: '#409EFF'
-						},
-						areaStyle: {
-							opacity: 0.1,
-							color: '#79bbff'
-						},
-						data: (function (){
-							var res = [];
-							var len = 30;
-							while (len--) {
-								res.push(Math.round(Math.random() * 0));
-							}
-							return res;
-						})()
-					},
-				],
-			};
-			this.option = option;
+const chartRef = ref(null)
+const loading = ref(true)
+let chart = null
+let timer = null
 
-		},
-		mounted(){
-			 var _this = this;
-			setInterval(function (){
-				var o = _this.option;
+// 初始化图表
+const initChart = () => {
+	if (!chartRef.value) return
 
-				o.series[0].data.shift()
-				o.series[0].data.push(Math.round(Math.random() * 100));
+	chart = echarts.init(chartRef.value)
 
-				o.xAxis.data.shift();
-				o.xAxis.data.push((new Date()).toLocaleTimeString().replace(/^\D*/, ''));
+	// 生成初始数据
+	const now = new Date()
+	const xData = []
+	const yData = []
 
-
-				//_this.$refs.c1.myChart.setOption(o)
-			},2100)
-
-		},
+	for (let i = 29; i >= 0; i--) {
+		const time = new Date(now.getTime() - i * 2000)
+		xData.unshift(time.toLocaleTimeString().replace(/^\D*/, ''))
+		yData.push(Math.round(Math.random() * 0))
 	}
+
+	const option = {
+		tooltip: {
+			trigger: 'axis',
+		},
+		xAxis: {
+			boundaryGap: false,
+			type: 'category',
+			data: xData,
+		},
+		yAxis: [
+			{
+				type: 'value',
+				name: '价格',
+				splitLine: {
+					show: false,
+				},
+			},
+		],
+		series: [
+			{
+				name: '收入',
+				type: 'line',
+				symbol: 'none',
+				lineStyle: {
+					width: 1,
+					color: '#409EFF',
+				},
+				areaStyle: {
+					opacity: 0.1,
+					color: '#79bbff',
+				},
+				data: yData,
+			},
+		],
+	}
+
+	chart.setOption(option)
+
+	// 模拟实时更新
+	timer = setInterval(() => {
+		const newTime = new Date().toLocaleTimeString().replace(/^\D*/, '')
+		const newValue = Math.round(Math.random() * 100)
+
+		xData.shift()
+		xData.push(newTime)
+
+		yData.shift()
+		yData.push(newValue)
+
+		chart.setOption({
+			xAxis: {
+				data: xData,
+			},
+			series: [
+				{
+					data: yData,
+				},
+			],
+		})
+	}, 2100)
+}
+
+onMounted(() => {
+	// 模拟加载延迟
+	setTimeout(() => {
+		loading.value = false
+		initChart()
+	}, 500)
+
+	// 监听窗口大小变化
+	window.addEventListener('resize', handleResize)
+})
+
+const handleResize = () => {
+	if (chart) {
+		chart.resize()
+	}
+}
+
+onUnmounted(() => {
+	if (timer) {
+		clearInterval(timer)
+	}
+	if (chart) {
+		chart.dispose()
+	}
+	window.removeEventListener('resize', handleResize)
+})
 </script>
+
+<style scoped lang="scss">
+// 样式根据需要添加
+</style>

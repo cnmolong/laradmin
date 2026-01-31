@@ -12,17 +12,42 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\BaseController;
 use App\Services\Auth\UsersService;
 
-class Users extends BaseController {
-
-
+/**
+ * 用户管理控制器
+ */
+class Users extends BaseController
+{
 	/**
 	 * @title 用户列表
 	 *
+	 * @param Request $request
+	 * @param UsersService $service
 	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function index(Request $request, UsersService $service){
+	public function index(Request $request, UsersService $service)
+	{
 		try {
 			$this->data['data'] = $service->getDataList($request);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 用户详情
+	 *
+	 * @param Request $request
+	 * @param UsersService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function detail(Request $request, UsersService $service)
+	{
+		try {
+			$id = $request->input('id');
+			$this->data['data'] = $service->getUserById($id);
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -36,11 +61,13 @@ class Users extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param UsersService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function add(Request $request, UsersService $service){
+	public function add(Request $request, UsersService $service)
+	{
 		try {
 			$this->data['data'] = $service->create($request);
+			$this->data['message'] = '创建成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -54,11 +81,13 @@ class Users extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param UsersService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function edit(Request $request, UsersService $service){
+	public function edit(Request $request, UsersService $service)
+	{
 		try {
 			$this->data['data'] = $service->update($request);
+			$this->data['message'] = '更新成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -72,11 +101,35 @@ class Users extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param UsersService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function delete(Request $request, UsersService $service){
+	public function delete(Request $request, UsersService $service)
+	{
 		try {
 			$this->data['data'] = $service->delete($request);
+			$this->data['message'] = '删除成功';
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 批量删除用户
+	 *
+	 * @param Request $request
+	 * @param UsersService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function batchDelete(Request $request, UsersService $service)
+	{
+		try {
+			$ids = $request->input('ids', []);
+			$count = $service->batchDeleteUsers($ids);
+			$this->data['data'] = ['count' => $count];
+			$this->data['message'] = "删除成功，共删除{$count}条";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -90,11 +143,13 @@ class Users extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param UsersService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function passwd(Request $request, UsersService $service){
+	public function passwd(Request $request, UsersService $service)
+	{
 		try {
 			$this->data['data'] = $service->upPassword($request);
+			$this->data['message'] = '密码修改成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -108,11 +163,36 @@ class Users extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param UsersService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function uprole(Request $request, UsersService $service){
+	public function uprole(Request $request, UsersService $service)
+	{
 		try {
 			$this->data['data'] = $service->uprole($request);
+			$this->data['message'] = '角色分配成功';
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 批量更新用户状态
+	 *
+	 * @param Request $request
+	 * @param UsersService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function batchUpdateStatus(Request $request, UsersService $service)
+	{
+		try {
+			$ids = $request->input('ids', []);
+			$status = $request->input('status', 1);
+			$count = $service->batchUpdateStatus($ids, $status);
+			$this->data['data'] = ['count' => $count];
+			$this->data['message'] = "更新成功，共更新{$count}条";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();

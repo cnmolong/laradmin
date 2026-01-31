@@ -1,156 +1,194 @@
 <template>
-	<el-dialog :title="titleMap[mode]" v-model="visible" :width="500" destroy-on-close :close-on-click-modal="false" @closed="$emit('closed')">
-		<el-form :model="form" :rules="rules" :disabled="mode=='show'" ref="dialogForm" label-width="100px" label-position="left">
-			<el-form-item label="头像" prop="avatar">
+	<a-modal :title="titleMap[mode]" :open="visible" :width="500" :destroy-on-close="true" :mask-closable="false"
+		:footer="null" @cancel="handleCancel">
+		<a-form :model="form" :rules="rules" :disabled="mode === 'show'" ref="dialogForm" :label-col="{ span: 5 }"
+			:wrapper-col="{ span: 18 }">
+			<a-form-item label="头像" name="avatar">
 				<sc-upload v-model="form.avatar" :cropper="true" :aspectRatio="1" title="上传头像"></sc-upload>
-			</el-form-item>
-			<el-form-item label="登录账号" prop="username">
-				<el-input v-model="form.username" placeholder="用于登录系统" clearable></el-input>
-			</el-form-item>
-			<el-form-item label="姓名" prop="nickname">
-				<el-input v-model="form.nickname" placeholder="请输入完整的真实姓名" clearable></el-input>
-			</el-form-item>
-			<template v-if="mode=='add'">
-				<el-form-item label="登录密码" prop="password">
-					<el-input type="password" v-model="form.password" clearable show-password></el-input>
-				</el-form-item>
-				<el-form-item label="确认密码" prop="password2">
-					<el-input type="password" v-model="form.password2" clearable show-password></el-input>
-				</el-form-item>
+			</a-form-item>
+			<a-form-item label="登录账号" name="username">
+				<a-input v-model:value="form.username" placeholder="用于登录系统" allow-clear />
+			</a-form-item>
+			<a-form-item label="姓名" name="nickname">
+				<a-input v-model:value="form.nickname" placeholder="请输入完整的真实姓名" allow-clear />
+			</a-form-item>
+			<template v-if="mode === 'add'">
+				<a-form-item label="登录密码" name="password">
+					<a-input-password v-model:value="form.password" allow-clear />
+				</a-form-item>
+				<a-form-item label="确认密码" name="password2">
+					<a-input-password v-model:value="form.password2" allow-clear />
+				</a-form-item>
 			</template>
-			<el-form-item label="所属部门" prop="group">
-				<el-tree-select v-model="form.department_id" :data="department" :props="departmentProps" placeholder="请选择部门"  />
-			</el-form-item>
-			<el-form-item label="所属角色" prop="roles">
-				<el-tree-select v-model="form.roles" :data="groups" :props="groupsProps" multiple placeholder="请选择角色"  />
-			</el-form-item>
-		</el-form>
+			<a-form-item label="所属部门" name="department_id">
+				<a-tree-select v-model:value="form.department_id" :tree-data="department"
+					:field-names="departmentFieldNames" :tree-default-expand-all="false" show-icon placeholder="请选择部门" allow-clear
+					tree-node-filter-prop="title" />
+			</a-form-item>
+			<a-form-item label="所属角色" name="roles">
+				<a-tree-select v-model:value="form.roles" :tree-data="groups" :field-names="groupsFieldNames"
+					:tree-default-expand-all="false" :tree-checkable="true" placeholder="请选择角色" allow-clear
+					tree-node-filter-prop="title" multiple />
+			</a-form-item>
+		</a-form>
 		<template #footer>
-			<el-button @click="visible=false" >取 消</el-button>
-			<el-button v-if="mode!='show'" type="primary" :loading="isSaveing" @click="submit()">保 存</el-button>
+			<a-button @click="handleCancel">取 消</a-button>
+			<a-button v-if="mode !== 'show'" type="primary" :loading="isSaveing" @click="submit">保 存</a-button>
 		</template>
-	</el-dialog>
+	</a-modal>
 </template>
 
-<script>
-	export default {
-		emits: ['success', 'closed'],
-		data() {
-			return {
-				mode: "add",
-				titleMap: {
-					add: '新增用户',
-					edit: '编辑用户',
-					show: '查看'
-				},
-				visible: false,
-				isSaveing: false,
-				//表单数据
-				form: { username: "", avatar: "", department_id: 0, roles: []},
-				//验证规则
-				rules: {
-					// avatar:[
-					// 	{required: true, message: '请上传头像'}
-					// ],
-					username: [{required: true, message: '请输入登录账号'}],
-					nickname: [{required: true, message: '请输入真实姓名'}],
-					password: [
-						{required: true, message: '请输入登录密码'},
-						{validator: (rule, value, callback) => {
-							if (this.form.password2 !== '') {
-								this.$refs.dialogForm.validateField('password2');
-							}
-							callback();
-						}}
-					],
-					password2: [
-						{required: true, message: '请再次输入密码'},
-						{validator: (rule, value, callback) => {
-							if (value !== this.form.password) {
-								callback(new Error('两次输入密码不一致!'));
-							}else{
-								callback();
-							}
-						}}
-					]
-				},
-				//所需数据选项
-				department: [],
-				departmentProps: {
-					value: "id",
-					label: "title",
-					multiple: false,
-					checkStrictly: true
-				},
-				groups: [],
-				groupsProps: {
-					value: "id",
-					label: "title",
-					multiple: false,
-					checkStrictly: true
+<script setup>
+import { ref, reactive } from 'vue'
+import { message } from 'ant-design-vue'
+import scUpload from '@/components/scUpload/index.vue'
+import authApi from '@/api/auth'
+
+const emit = defineEmits(['success', 'closed'])
+
+const mode = ref('add')
+const titleMap = {
+	add: '新增用户',
+	edit: '编辑用户',
+	show: '查看'
+}
+const visible = ref(false)
+const isSaveing = ref(false)
+
+// 表单数据
+const form = reactive({
+	username: '',
+	avatar: '',
+	department_id: 0,
+	roles: []
+})
+
+// 表单引用
+const dialogForm = ref()
+
+// 验证规则
+const rules = {
+	username: [{ required: true, message: '请输入登录账号', trigger: 'blur' }],
+	nickname: [{ required: true, message: '请输入真实姓名', trigger: 'blur' }],
+	password: [
+		{ required: true, message: '请输入登录密码', trigger: 'blur' },
+		{
+			validator: (rule, value) => {
+				if (form.password2 !== '') {
+					dialogForm.value?.validateFields('password2')
 				}
-			}
-		},
-		mounted() {
-			this.getGroup()
-			this.getDepartment()
-		},
-		methods: {
-			//显示
-			open(mode='add'){
-				this.mode = mode;
-				this.visible = true;
-				return this
+				return Promise.resolve()
 			},
-			//加载树数据
-			async getGroup(){
-				var res = await this.$API.auth.role.list.get({is_tree: 1});
-				this.groups = res.data;
-			},
-			async getDepartment(){
-				var res = await this.$API.auth.department.list.get({is_tree: 1});
-				this.department = res.data;
-			},
-			//表单提交方法
-			submit(){
-				this.$refs.dialogForm.validate(async (valid) => {
-					if (valid) {
-						this.isSaveing = true;
-						var res = {};
-						if(this.mode == 'add'){
-							res = await this.$API.auth.users.add.post(this.form);
-						}else{
-							res = await this.$API.auth.users.edit.post(this.form);
-						}
-
-						this.isSaveing = false;
-						if(res.code == 1){
-							this.$emit('success', this.form, this.mode)
-							this.visible = false;
-							this.$message.success("操作成功")
-						}else{
-							this.$alert(res.message, "提示", {type: 'error'})
-						}
-					}else{
-						return false;
-					}
-				})
-			},
-			//表单注入数据
-			setData(data){
-				this.form.uid = data.uid
-				this.form.username = data.username
-				this.form.avatar = data.avatar
-				this.form.nickname = data.nickname
-				this.form.department_id = data.department_id
-
-				data.roles.map(item => {
-					this.form.roles.push(item.id)
-				})
-			}
+			trigger: 'change'
 		}
+	],
+	password2: [
+		{ required: true, message: '请再次输入密码', trigger: 'blur' },
+		{
+			validator: (rule, value) => {
+				if (value !== form.password) {
+					return Promise.reject(new Error('两次输入密码不一致!'))
+				}
+				return Promise.resolve()
+			},
+			trigger: 'blur'
+		}
+	]
+}
+
+// 所需数据选项
+const department = ref([])
+const departmentFieldNames = {
+	value: 'id',
+	label: 'title',
+	children: 'children'
+}
+
+const groups = ref([])
+const groupsFieldNames = {
+	value: 'id',
+	label: 'title',
+	children: 'children'
+}
+
+// 显示对话框
+const open = (openMode = 'add') => {
+	mode.value = openMode
+	visible.value = true
+	return {
+		setData,
+		open,
+		close
 	}
+}
+
+// 关闭对话框
+const close = () => {
+	visible.value = false
+}
+
+// 处理取消
+const handleCancel = () => {
+	emit('closed')
+	visible.value = false
+}
+
+// 加载树数据
+const getGroup = async () => {
+	const res = await authApi.role.list.get({ is_tree: 1 })
+	groups.value = res.data
+}
+
+const getDepartment = async () => {
+	const res = await authApi.department.list.get({ is_tree: 1 })
+	department.value = res.data
+}
+
+// 表单提交方法
+const submit = async () => {
+	try {
+		await dialogForm.value.validate()
+		isSaveing.value = true
+		let res = {}
+		if (mode.value === 'add') {
+			res = await authApi.users.add.post(form)
+		} else {
+			res = await authApi.users.edit.post(form)
+		}
+
+		isSaveing.value = false
+		if (res.code === 1) {
+			emit('success', form, mode.value)
+			visible.value = false
+			message.success('操作成功')
+		} else {
+			message.error(res.message)
+		}
+	} catch (error) {
+		console.error('表单验证失败', error)
+	}
+}
+
+// 表单注入数据
+const setData = (data) => {
+	form.uid = data.uid
+	form.username = data.username
+	form.avatar = data.avatar
+	form.nickname = data.nickname
+	form.department_id = data.department_id
+	form.roles = data.roles.map(item => item.id)
+}
+
+// 组件挂载时加载数据
+getGroup()
+getDepartment()
+
+// 暴露方法给父组件
+defineExpose({
+	open,
+	setData,
+	close
+})
 </script>
 
-<style>
-</style>
+<style></style>

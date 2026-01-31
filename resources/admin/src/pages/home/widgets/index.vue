@@ -1,255 +1,505 @@
 <template>
-	<div :class="['widgets-home', customizing?'customizing':'']" ref="main">
+	<div :class="['widgets-home', customizing ? 'customizing' : '']" ref="main">
 		<div class="widgets-content">
 			<div class="widgets-top">
-				<div class="widgets-top-title">
-					控制台
-				</div>
+				<div class="widgets-top-title">控制台</div>
 				<div class="widgets-top-actions">
-					<el-button v-if="customizing" type="primary" icon="el-icon-check" round @click="save">完成</el-button>
-					<el-button v-else type="primary" icon="el-icon-edit" round @click="custom">自定义</el-button>
+					<a-button v-if="customizing" type="primary" shape="round" @click="handleSave">
+						<template #icon>
+							<CheckOutlined />
+						</template>
+						完成
+					</a-button>
+					<a-button v-else type="primary" shape="round" @click="handleCustom">
+						<template #icon>
+							<EditOutlined />
+						</template>
+						自定义
+					</a-button>
 				</div>
 			</div>
-			<div class="widgets" ref="widgets">
+			<div class="widgets" ref="widgetsRef">
 				<div class="widgets-wrapper">
-					<div v-if="nowCompsList.length<=0" class="no-widgets">
-						<el-empty image="static/images/no-widgets.svg" description="没有部件啦" :image-size="280"></el-empty>
+					<div v-if="nowCompsList.length <= 0" class="no-widgets">
+						<a-empty description="没有部件啦" :image="Empty.PRESENTED_IMAGE_SIMPLE" />
 					</div>
-					<el-row :gutter="15">
-						<el-col v-for="(item, index) in grid.layout" v-bind:key="index" :md="item" :xs="24">
-							<draggable v-model="grid.copmsList[index]" animation="200" handle=".customize-overlay" group="people" item-key="com" dragClass="aaaaa" force-fallback fallbackOnBody class="draggable-box">
-								<template #item="{ element }">
-									<div class="widgets-item">
-										<component :is="allComps[element]"></component>
-										<div v-if="customizing" class="customize-overlay">
-											<el-button class="close" type="danger" plain icon="el-icon-close" @click="remove(element)"></el-button>
-											<label><el-icon><component :is="allComps[element].icon" /></el-icon>{{ allComps[element].title }}</label>
+					<a-row :gutter="15">
+						<a-col v-for="(item, index) in grid.layout" :key="index" :md="item" :xs="24">
+							<div class="draggable-wrapper">
+								<draggable v-model="grid.compsList[index]" item-key="key" :animation="200"
+									handle=".customize-overlay" group="widgets" class="draggable-box">
+									<template #item="{ element }">
+										<div class="widgets-item">
+											<component :is="allComps[element]" />
+											<div v-if="customizing" class="customize-overlay">
+												<a-button class="close" type="primary" ghost shape="circle"
+													@click="removeComp(element)">
+													<template #icon>
+														<CloseOutlined />
+													</template>
+												</a-button>
+												<label>
+													<component :is="allComps[element].icon" />
+													{{ allComps[element].title }}
+												</label>
+											</div>
 										</div>
-									</div>
-								</template>
-							</draggable>
-						</el-col>
-					</el-row>
+									</template>
+								</draggable>
+							</div>
+						</a-col>
+					</a-row>
 				</div>
 			</div>
 		</div>
-		<div v-if="customizing" class="widgets-aside">
-			<el-container>
-				<el-header>
-					<div class="widgets-aside-title"><el-icon><el-icon-circle-plus-filled/></el-icon>添加部件</div>
-					<div class="widgets-aside-close" @click="close()"><el-icon><el-icon-close /></el-icon></div>
-				</el-header>
-				<el-header style="height:auto">
-					<div class="selectLayout">
-						<div class="selectLayout-item item01" :class="{active:grid.layout.join(',')=='12,6,6'}" @click="setLayout([12,6,6])">
-							<el-row :gutter="2">
-								<el-col :span="12"><span></span></el-col>
-								<el-col :span="6"><span></span></el-col>
-								<el-col :span="6"><span></span></el-col>
-							</el-row>
-						</div>
-						<div class="selectLayout-item item02" :class="{active:grid.layout.join(',')=='24,16,8'}" @click="setLayout([24,16,8])">
-							<el-row :gutter="2">
-								<el-col :span="24"><span></span></el-col>
-								<el-col :span="16"><span></span></el-col>
-								<el-col :span="8"><span></span></el-col>
-							</el-row>
-						</div>
-						<div class="selectLayout-item item03" :class="{active:grid.layout.join(',')=='24'}" @click="setLayout([24])">
-							<el-row :gutter="2">
-								<el-col :span="24"><span></span></el-col>
-								<el-col :span="24"><span></span></el-col>
-								<el-col :span="24"><span></span></el-col>
-							</el-row>
-						</div>
+
+		<!-- 自定义侧边栏 -->
+		<a-drawer v-if="customizing" :open="customizing" :width="360" placement="right" :closable="false" :mask="false"
+			class="widgets-drawer">
+			<template #title>
+				<div class="widgets-aside-title">
+					<PlusCircleOutlined /> 添加部件
+				</div>
+			</template>
+
+			<template #extra>
+				<a-button type="text" @click="handleClose">
+					<template #icon>
+						<CloseOutlined />
+					</template>
+				</a-button>
+			</template>
+
+			<!-- 布局选择 -->
+			<div class="select-layout">
+				<h3>选择布局</h3>
+				<div class="select-layout-options">
+					<div class="select-layout-item item01" :class="{ active: grid.layout.join(',') === '12,6,6' }"
+						@click="setLayout([12, 6, 6])">
+						<a-row :gutter="2">
+							<a-col :span="12"><span></span></a-col>
+							<a-col :span="6"><span></span></a-col>
+							<a-col :span="6"><span></span></a-col>
+						</a-row>
 					</div>
-				</el-header>
-				<el-main class="nopadding">
-					<div class="widgets-list">
-						<div v-if="myCompsList.length<=0" class="widgets-list-nodata">
-							<el-empty description="没有部件啦" :image-size="60"></el-empty>
-						</div>
-						<div v-for="item in myCompsList" :key="item.title" class="widgets-list-item">
-							<div class="item-logo"><el-icon><component :is="item.icon" /></el-icon></div>
-							<div class="item-info">
-								<h2>{{ item.title }}</h2>
-								<p>{{ item.description }}</p>
-							</div>
-							<div class="item-actions">
-								<el-button type="primary" icon="el-icon-plus" @click="push(item)"></el-button>
-							</div>
-						</div>
+					<div class="select-layout-item item02" :class="{ active: grid.layout.join(',') === '24,16,8' }"
+						@click="setLayout([24, 16, 8])">
+						<a-row :gutter="2">
+							<a-col :span="24"><span></span></a-col>
+							<a-col :span="16"><span></span></a-col>
+							<a-col :span="8"><span></span></a-col>
+						</a-row>
 					</div>
-				</el-main>
-				<el-footer style="height:51px;">
-					<el-button @click="backDefaul()">恢复默认</el-button>
-				</el-footer>
-			</el-container>
-		</div>
+					<div class="select-layout-item item03" :class="{ active: grid.layout.join(',') === '24' }"
+						@click="setLayout([24])">
+						<a-row :gutter="2">
+							<a-col :span="24"><span></span></a-col>
+							<a-col :span="24"><span></span></a-col>
+							<a-col :span="24"><span></span></a-col>
+						</a-row>
+					</div>
+				</div>
+			</div>
+
+			<!-- 部件列表 -->
+			<div class="widgets-list">
+				<h3>可用部件</h3>
+				<div v-if="myCompsList.length <= 0" class="widgets-list-nodata">
+					<a-empty description="没有部件啦" :image="Empty.PRESENTED_IMAGE_SIMPLE" />
+				</div>
+				<div v-for="item in myCompsList" :key="item.key" class="widgets-list-item">
+					<div class="item-logo">
+						<component :is="item.icon" />
+					</div>
+					<div class="item-info">
+						<h2>{{ item.title }}</h2>
+						<p>{{ item.description }}</p>
+					</div>
+					<div class="item-actions">
+						<a-button type="primary" @click="addComp(item)">
+							<template #icon>
+								<PlusOutlined />
+							</template>
+						</a-button>
+					</div>
+				</div>
+			</div>
+
+			<template #footer>
+				<a-button @click="handleResetDefault">恢复默认</a-button>
+			</template>
+		</a-drawer>
 	</div>
 </template>
 
-<script>
-	import draggable from 'vuedraggable'
-	import allComps from './components'
+<script setup>
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { Empty } from 'ant-design-vue'
+import draggable from 'vuedraggable'
+import allComps from './components'
+import config from '@/config'
 
-	export default {
-		components: {
-			draggable
-		},
-		data() {
-			return {
-				customizing: false,
-				allComps: allComps,
-				selectLayout: [],
-				defaultGrid: this.$CONFIG.DEFAULT_GRID,
-				grid: []
-			}
-		},
-		created(){
-			this.grid = this.$TOOL.data.get("grid") || JSON.parse(JSON.stringify(this.defaultGrid))
-		},
-		mounted() {
-			this.$emit('on-mounted')
-		},
-		computed: {
-			allCompsList(){
-				var allCompsList = []
-				for(var key in this.allComps){
-					allCompsList.push({
-						key: key,
-						title: allComps[key].title,
-						icon: allComps[key].icon,
-						description: allComps[key].description
-					})
-				}
-				var myCopmsList = this.grid.copmsList.reduce(function(a, b){return a.concat(b)})
-				for(let comp of allCompsList){
-					const _item = myCopmsList.find((item)=>{return item === comp.key})
-					if(_item){
-						comp.disabled = true
-					}
-				}
-				return allCompsList
-			},
-			myCompsList(){
-				return this.allCompsList.filter(item => !item.disabled )
-			},
-			nowCompsList(){
-				return this.grid.copmsList.reduce(function(a, b){return a.concat(b)})
-			}
-		},
-		methods: {
-			//开启自定义
-			custom(){
-				this.customizing = true
-				const oldWidth = this.$refs.widgets.offsetWidth
-				this.$nextTick(() => {
-					const scale =  this.$refs.widgets.offsetWidth / oldWidth
-					this.$refs.widgets.style.setProperty('transform', `scale(${scale})`)
-				})
-			},
-			//设置布局
-			setLayout(layout){
-				this.grid.layout = layout
-				if(layout.join(',')=='24'){
-					this.grid.copmsList[0] = [...this.grid.copmsList[0],...this.grid.copmsList[1],...this.grid.copmsList[2]]
-					this.grid.copmsList[1] = []
-					this.grid.copmsList[2] = []
-				}
-			},
-			//追加
-			push(item){
-				let target = this.grid.copmsList[0]
-				target.push(item.key)
-			},
-			//隐藏组件
-			remove(item){
-				var newCopmsList = this.grid.copmsList
-				newCopmsList.forEach((obj, index) => {
-					var newObj = obj.filter(o=>o!=item)
-					newCopmsList[index] = newObj;
-				})
-			},
-			//保存
-			save(){
-				this.customizing = false
-				this.$refs.widgets.style.removeProperty('transform')
-				this.$TOOL.data.set("grid", this.grid)
-			},
-			//恢复默认
-			backDefaul(){
-				this.customizing = false
-				this.$refs.widgets.style.removeProperty('transform')
-				this.grid =  JSON.parse(JSON.stringify(this.defaultGrid))
-				this.$TOOL.data.remove("grid")
-			},
-			//关闭
-			close(){
-				this.customizing = false
-				this.$refs.widgets.style.removeProperty('transform')
-			}
+// 定义组件名称
+defineOptions({
+	name: 'WidgetsPage',
+})
+
+const customizing = ref(false)
+const widgetsRef = ref(null)
+const defaultGrid = config.DEFAULT_GRID
+const grid = reactive({ layout: [], compsList: [] })
+
+// 初始化
+const initGrid = () => {
+	const savedGrid = localStorage.getItem('widgetsGrid')
+	if (savedGrid) {
+		try {
+			const parsed = JSON.parse(savedGrid)
+			grid.layout = parsed.layout
+			grid.compsList = parsed.compsList
+		} catch {
+			resetToDefault()
 		}
+	} else {
+		resetToDefault()
 	}
+}
+
+const resetToDefault = () => {
+	grid.layout = [...defaultGrid.layout]
+	grid.compsList = defaultGrid.compsList.map((arr) => [...arr])
+}
+
+// 计算属性
+const allCompsList = computed(() => {
+	const list = []
+	for (const key in allComps) {
+		list.push({
+			key,
+			title: allComps[key].title,
+			icon: allComps[key].icon,
+			description: allComps[key].description,
+		})
+	}
+	const myCompKeys = grid.compsList.flat()
+	list.forEach((comp) => {
+		comp.disabled = myCompKeys.includes(comp.key)
+	})
+	return list
+})
+
+const myCompsList = computed(() => {
+	return allCompsList.value.filter((item) => !item.disabled)
+})
+
+const nowCompsList = computed(() => {
+	return grid.compsList.flat()
+})
+
+// 方法
+const handleCustom = () => {
+	customizing.value = true
+	const oldWidth = widgetsRef.value?.offsetWidth || 0
+	nextTick(() => {
+		if (widgetsRef.value) {
+			const scale = widgetsRef.value.offsetWidth / oldWidth
+			widgetsRef.value.style.setProperty('transform', `scale(${scale})`)
+		}
+	})
+}
+
+const setLayout = (layout) => {
+	grid.layout = layout
+	if (layout.join(',') === '24') {
+		grid.compsList[0] = [...grid.compsList[0], ...grid.compsList[1], ...grid.compsList[2]]
+		grid.compsList[1] = []
+		grid.compsList[2] = []
+	}
+}
+
+const addComp = (item) => {
+	grid.compsList[0].push(item.key)
+}
+
+const removeComp = (key) => grid.compsList.forEach((list, index) => {
+	grid.compsList[index] = list.filter((k) => k !== key)
+})
+
+const handleSave = () => {
+	customizing.value = false
+	if (widgetsRef.value) {
+		widgetsRef.value.style.removeProperty('transform')
+	}
+	localStorage.setItem('widgetsGrid', JSON.stringify(grid))
+	emit('on-mounted')
+}
+
+const handleResetDefault = () => {
+	customizing.value = false
+	if (widgetsRef.value) {
+		widgetsRef.value.style.removeProperty('transform')
+	}
+	resetToDefault()
+	localStorage.removeItem('widgetsGrid')
+}
+
+const handleClose = () => {
+	customizing.value = false
+	if (widgetsRef.value) {
+		widgetsRef.value.style.removeProperty('transform')
+	}
+}
+
+// 生命周期
+onMounted(() => {
+	initGrid()
+	emit('on-mounted')
+})
+
+const emit = defineEmits(['on-mounted'])
 </script>
 
 <style scoped lang="scss">
-	.widgets-home {display: flex;flex-direction: row;flex: 1;height: 100%;}
-	.widgets-content {flex: 1;overflow: auto;overflow-x:hidden;padding:15px;}
-	.widgets-aside {width: 360px;background: #fff;box-shadow: 0 0 10px rgba(0,0,0,.1);position: relative;overflow: auto;}
-	.widgets-aside-title {font-size: 14px;display: flex;align-items: center;justify-content: center;}
-	.widgets-aside-title i {margin-right: 10px;font-size: 18px;}
-	.widgets-aside-close {font-size: 18px;width:30px;height: 30px;display: flex;align-items: center;justify-content: center;border-radius: 3px;cursor: pointer;}
-	.widgets-aside-close:hover {background: rgba(180,180,180,0.1);}
+.widgets-home {
+	display: flex;
+	flex-direction: row;
+	flex: 1;
+	height: 100%;
+}
 
-	.widgets-top {margin-bottom: 15px;display: flex;justify-content: space-between;align-items: center;}
-	.widgets-top-title {font-size: 18px;font-weight: bold;}
+.widgets-content {
+	flex: 1;
+	overflow: auto;
+	overflow-x: hidden;
+	padding: 15px;
+}
 
-	.widgets {transform-origin: top left;transition: transform .15s;}
+.widgets-top {
+	margin-bottom: 15px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
 
-	.draggable-box {height: 100%;}
+.widgets-top-title {
+	font-size: 18px;
+	font-weight: bold;
+}
 
-	.customizing .widgets-wrapper {margin-right:-360px}
-	.customizing .widgets-wrapper .el-col {padding-bottom:15px;}
-	.customizing .widgets-wrapper .draggable-box {border: 1px dashed var(--el-color-primary);padding:15px;}
-	.customizing .widgets-wrapper .no-widgets {display: none;}
-	.customizing .widgets-item {position: relative;margin-bottom: 15px;}
-	.customize-overlay {position: absolute;top:0;right:0;bottom:0;left:0;z-index: 1;display: flex;flex-direction: column;align-items: center;justify-content: center;background: rgba(255,255,255,0.9);cursor: move;}
-	.customize-overlay label {background: var(--el-color-primary);color: #fff;height:40px;padding:0 30px;border-radius: 40px;font-size: 18px;display: flex;align-items: center;justify-content: center;cursor: move;}
-	.customize-overlay label i {margin-right: 15px;font-size: 24px;}
-	.customize-overlay .close {position: absolute;top:15px;right:15px;}
-	.customize-overlay .close:focus, .customize-overlay .close:hover {background: var(--el-button-hover-color);}
+.widgets {
+	transform-origin: top left;
+	transition: transform 0.15s;
+}
 
-	.widgets-list {}
-	.widgets-list-item {display: flex;flex-direction: row;padding:15px;align-items: center;}
-	.widgets-list-item .item-logo {width: 40px;height: 40px;border-radius: 50%;background: rgba(180,180,180,0.1);display: flex;align-items: center;justify-content: center;font-size: 18px;margin-right: 15px;color: #6a8bad;}
-	.widgets-list-item .item-info {flex: 1;}
-	.widgets-list-item .item-info h2 {font-size: 16px;font-weight: normal;cursor: default;}
-	.widgets-list-item .item-info p {font-size: 12px;color: #999;cursor: default;}
-	.widgets-list-item:hover {background: rgba(180,180,180,0.1);}
+.customizing .widgets-wrapper {
+	margin-right: -360px;
+}
 
-	.widgets-wrapper .sortable-ghost {opacity: 0.5;}
+.customizing .widgets-wrapper .ant-col {
+	padding-bottom: 15px;
+}
 
-	.selectLayout {width: 100%;display: flex;}
-	.selectLayout-item {width:60px;height:60px;border: 2px solid var(--el-border-color-light);padding:5px;cursor: pointer;margin-right: 15px;}
-	.selectLayout-item span {display: block;background: var(--el-border-color-light);height:46px;}
-	.selectLayout-item.item02 span {height:30px;}
-	.selectLayout-item.item02 .el-col:nth-child(1) span {height:14px;margin-bottom: 2px;}
-	.selectLayout-item.item03 span {height:14px;margin-bottom: 2px;}
-	.selectLayout-item:hover {border-color: var(--el-color-primary);}
-	.selectLayout-item.active {border-color: var(--el-color-primary);}
-	.selectLayout-item.active span {background: var(--el-color-primary);}
+.customizing .widgets-wrapper .draggable-wrapper {
+	border: 1px dashed #1890ff;
+	padding: 15px;
+}
 
+.customizing .widgets-wrapper .no-widgets {
+	display: none;
+}
 
-	.dark {
-		.widgets-aside {background: #2b2b2b;}
-		.customize-overlay {background: rgba(43,43,43,0.9);}
+.customizing .widgets-item {
+	position: relative;
+	margin-bottom: 15px;
+}
+
+.customize-overlay {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	left: 0;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	background: rgba(255, 255, 255, 0.9);
+	cursor: grab;
+}
+
+.customize-overlay:active {
+	cursor: grabbing;
+}
+
+.customize-overlay label {
+	background: #1890ff;
+	color: #fff;
+	height: 40px;
+	padding: 0 30px;
+	border-radius: 40px;
+	font-size: 18px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: grab;
+	margin-top: 8px;
+
+	.anticon {
+		margin-right: 15px;
+		font-size: 24px;
+	}
+}
+
+.customize-overlay .close {
+	position: absolute;
+	top: 15px;
+	right: 15px;
+}
+
+.widgets-list {
+	margin-top: 24px;
+
+	h3 {
+		font-size: 14px;
+		margin-bottom: 12px;
+	}
+}
+
+.widgets-list-item {
+	display: flex;
+	flex-direction: row;
+	padding: 15px;
+	align-items: center;
+	background: #fafafa;
+	border-radius: 8px;
+	margin-bottom: 8px;
+	transition: background 0.3s;
+
+	&:hover {
+		background: #f0f0f0;
+	}
+}
+
+.widgets-list-item .item-logo {
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	background: rgba(180, 180, 180, 0.1);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 18px;
+	margin-right: 15px;
+	color: #6a8bad;
+}
+
+.widgets-list-item .item-info {
+	flex: 1;
+}
+
+.widgets-list-item .item-info h2 {
+	font-size: 16px;
+	font-weight: normal;
+	cursor: default;
+	margin: 0 0 4px 0;
+}
+
+.widgets-list-item .item-info p {
+	font-size: 12px;
+	color: #999;
+	cursor: default;
+	margin: 0;
+}
+
+.widgets-wrapper .sortable-ghost {
+	opacity: 0.5;
+}
+
+.select-layout {
+	margin-bottom: 24px;
+
+	h3 {
+		font-size: 14px;
+		margin-bottom: 12px;
+	}
+}
+
+.select-layout-options {
+	display: flex;
+	gap: 12px;
+}
+
+.select-layout-item {
+	width: 60px;
+	height: 60px;
+	border: 2px solid #d9d9d9;
+	padding: 5px;
+	cursor: pointer;
+	border-radius: 4px;
+	transition: all 0.3s;
+
+	span {
+		display: block;
+		background: #d9d9d9;
+		height: 46px;
+		border-radius: 2px;
 	}
 
-	@media (max-width: 992px){
-		.customizing .widgets {transform: scale(1) !important;}
-		.customizing .widgets-aside {width: 100%;position: absolute;top:50%;right:0;bottom:0;}
-		.customizing .widgets-wrapper {margin-right:0;}
+	&.item02 span {
+		height: 30px;
 	}
 
+	&.item02 .ant-col:nth-child(1) span {
+		height: 14px;
+		margin-bottom: 2px;
+	}
+
+	&.item03 span {
+		height: 14px;
+		margin-bottom: 2px;
+	}
+
+	&:hover {
+		border-color: #1890ff;
+	}
+
+	&.active {
+		border-color: #1890ff;
+
+		span {
+			background: #1890ff;
+		}
+	}
+}
+
+.widgets-drawer {
+	:deep(.ant-drawer-body) {
+		padding: 0;
+	}
+
+	.widgets-aside-title {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+
+		.anticon {
+			font-size: 18px;
+		}
+	}
+}
+
+@media (max-width: 992px) {
+	.customizing .widgets {
+		transform: scale(1) !important;
+	}
+
+	.customizing .widgets-drawer {
+		width: 100% !important;
+	}
+
+	.customizing .widgets-wrapper {
+		margin-right: 0;
+	}
+}
 </style>

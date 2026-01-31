@@ -1,173 +1,233 @@
 <template>
-<el-container>
-	<el-header>
-		<div class="left-panel">
-			<el-button type="primary" icon="el-icon-plus" @click="add"></el-button>
-			<el-button type="danger" plain icon="el-icon-delete" :disabled="selection.length==0" @click="batch_del"></el-button>
-			<el-button type="primary" plain :disabled="selection.length!=1" @click="permission">权限设置</el-button>
-		</div>
-		<div class="right-panel">
-			<div class="right-panel-search">
-				<el-input v-model="search.keyword" placeholder="角色名称" clearable></el-input>
-				<el-button type="primary" icon="el-icon-search" @click="upsearch"></el-button>
+	<div class="pages role-page">
+		<div class="tool-bar">
+			<div class="left-panel">
+				<a-form layout="inline" :model="searchForm">
+					<a-form-item>
+						<a-input v-model:value="searchForm.keyword" placeholder="请输入角色名称" allow-clear
+							style="width: 200px" />
+					</a-form-item>
+					<a-form-item>
+						<a-space>
+							<a-button type="primary" @click="handleSearch">
+								<template #icon><search-outlined /></template>
+							</a-button>
+							<a-button @click="handleReset">
+								<template #icon><redo-outlined /></template>
+							</a-button>
+						</a-space>
+					</a-form-item>
+				</a-form>
+			</div>
+			<div class="right-panel">
+				<a-button type="primary" @click="handleAdd">
+					<template #icon><plus-outlined /></template>
+				</a-button>
+				<a-button danger :disabled="selectedRows.length === 0" @click="handleBatchDelete">
+					<template #icon><delete-outlined /></template>
+				</a-button>
+				<a-button :disabled="selectedRows.length !== 1" @click="handlePermission">
+					<template #icon><key-outlined /></template>
+				</a-button>
 			</div>
 		</div>
-	</el-header>
-	<el-main class="nopadding">
-		<scTable ref="table" :apiObj="apiObj" row-key="id" @selection-change="selectionChange" :params="search">
-			<el-table-column type="selection" width="50"></el-table-column>
-			<el-table-column label="ID" prop="id" width="50"></el-table-column>
-			<el-table-column label="角色名称" prop="title"></el-table-column>
-			<el-table-column label="别名" prop="name" width="150"></el-table-column>
-			<el-table-column label="状态" prop="status" width="150">
-				<template #default="scope">
-					<el-tag :type="scope.row.status == 1 ? 'success' : 'danger'">{{ scope.row.status == 1 ? '正常' : '禁用' }}</el-tag>
+		<div class="table-content">
+			<scTable ref="tableRef" :columns="columns" :data-source="tableData" :loading="loading"
+				:pagination="pagination" :row-key="rowKey" :row-selection="rowSelection" @refresh="refreshTable"
+				@paginationChange="handlePaginationChange" @select="handleSelectChange" @selectAll="handleSelectAll">
+				<template #status="{ record }">
+					<a-tag :color="record.status === 1 ? 'success' : 'error'">
+						{{ record.status === 1 ? '正常' : '禁用' }}
+					</a-tag>
 				</template>
-			</el-table-column>
-			<el-table-column label="操作" fixed="right" align="right" width="180">
-				<template #default="scope">
-					<el-button-group>
-						<el-button type="success" @click="table_show(scope.row, scope.$index)">查看</el-button>
-						<el-button type="primary" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
-						<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
-							<template #reference>
-								<el-button type="danger">删除</el-button>
-							</template>
-						</el-popconfirm>
-					</el-button-group>
+				<template #action="{ record }">
+					<a-space>
+						<a-button type="link" size="small" @click="handleView(record)">查看</a-button>
+						<a-button type="link" size="small" @click="handleEdit(record)">编辑</a-button>
+						<a-popconfirm title="确定删除该角色吗？" @confirm="handleDelete(record)">
+							<a-button type="link" size="small" danger>删除</a-button>
+						</a-popconfirm>
+					</a-space>
 				</template>
-			</el-table-column>
+			</scTable>
+		</div>
+	</div>
 
-		</scTable>
-	</el-main>
-</el-container>
+	<!-- 新增/编辑角色弹窗 -->
+	<save-dialog v-if="dialog.save" ref="saveDialogRef" @success="handleSaveSuccess" @closed="dialog.save = false" />
 
-<save-dialog v-if="dialog.save" ref="saveDialog" @success="handleSaveSuccess" @closed="dialog.save=false"></save-dialog>
-
-<permission-dialog v-if="dialog.permission" ref="permissionDialog" @closed="dialog.permission=false" @success="permissionSuccess"></permission-dialog>
-
+	<!-- 权限设置弹窗 -->
+	<permission-dialog v-if="dialog.permission" ref="permissionDialogRef" @success="permissionSuccess"
+		@closed="dialog.permission = false" />
 </template>
 
-<script>
-import saveDialog from './save'
-import permissionDialog from './permission'
+<script setup>
+import { ref, reactive } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import scTable from '@/components/scTable/index.vue'
+import saveDialog from './save.vue'
+import permissionDialog from './permission.vue'
+import authApi from '@/api/auth'
+import { useTable } from '@/hooks/useTable'
 
-export default {
-	name: 'auth.role',
-	components: {
-		saveDialog,
-		permissionDialog
-	},
-	data() {
-		return {
-			dialog: {
-				save: false,
-				permission: false
-			},
-			apiObj: this.$API.auth.role.list,
-			selection: [],
-			search: {keyword: null}
-		}
-	},
-	methods: {
-		//添加
-		add(){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveDialog.open()
-			})
-		},
-		//编辑
-		table_edit(row){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveDialog.open('edit').setData(row)
-			})
-		},
-		//查看
-		table_show(row){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveDialog.open('show').setData(row)
-			})
-		},
-		//权限设置
-		permission(){
-			if(this.selection.length != 1){
-				this.$message.error("请选择要设置的角色")
-				return
-			}
-			this.dialog.permission = true
-			this.$nextTick(() => {
-				this.$refs.permissionDialog.open().setData(this.selection[0])
-			})
-		},
-		//删除
-		async table_del(row){
-			var reqData = {id: row.id}
-			var res = await this.$API.auth.role.delete.post(reqData);
-			if(res.code == 1){
-				this.$refs.table.refresh()
-				this.$message.success("删除成功")
-			}else{
-				this.$message.error(res.message)
-			}
-		},
-		//批量删除
-		async batch_del(){
-			this.$confirm(`确定删除选中的 ${this.selection.length} 项吗？如果删除项中含有子集将会被一并删除`, '提示', {
-				type: 'warning'
-			}).then(async () => {
-				var ids = this.selection.map(item => item.id)
-				var reqData = {ids: ids}
-				var res = await this.$API.auth.role.delete.post(reqData);
-				if(res.code == 1){
-					const loading = this.$loading();
-					this.$refs.table.refresh()
-					loading.close();
-					this.$message.success("操作成功")
-				}else{
-					this.$message.error(res.message)
-				}
-			}).catch(() => {
+defineOptions({
+	name: 'authRole'
+})
 
-			})
-		},
-		//表格选择后回调事件
-		selectionChange(selection){
-			this.selection = selection;
-		},
-		//搜索
-		upsearch(){
-			this.$refs.table.upData(this.search)
-		},
-		//根据ID获取树结构
-		filterTree(id){
-			var target = null;
-			function filter(tree){
-				tree.forEach(item => {
-					if(item.id == id){
-						target = item
-					}
-					if(item.children){
-						filter(item.children)
-					}
-				})
-			}
-			filter(this.$refs.table.tableData)
-			return target
-		},
-		//本地更新数据
-		handleSaveSuccess(data, mode){
-			if(mode=='add'){
-				this.$refs.table.refresh()
-			}else if(mode=='edit'){
-				this.$refs.table.refresh()
-			}
-		},
-		permissionSuccess(){
-			this.$refs.table.refresh()
+// 使用useTable hooks
+const {
+	tableRef,
+	searchForm,
+	tableData,
+	loading,
+	pagination,
+	selectedRows,
+	rowSelection,
+	handleSearch,
+	handleReset,
+	handlePaginationChange,
+	handleSelectChange,
+	handleSelectAll,
+	refreshTable
+} = useTable({
+	api: authApi.role.list.get,
+	searchForm: {
+		keyword: ''
+	},
+	columns: [],
+	needPagination: true,
+	needSelection: true
+})
+
+// 对话框状态
+const dialog = reactive({
+	save: false,
+	permission: false
+})
+
+// 弹窗引用
+const saveDialogRef = ref(null)
+const permissionDialogRef = ref(null)
+
+// 行key
+const rowKey = 'id'
+
+// 表格列配置
+const columns = [
+	{ title: 'ID', dataIndex: 'id', key: 'id', width: 80, align: 'center' },
+	{ title: '角色名称', dataIndex: 'title', key: 'title', width: 200 },
+	{ title: '别名', dataIndex: 'name', key: 'name', width: 200 },
+	{ title: '排序', dataIndex: 'sort', key: 'sort', width: 100, align: 'center' },
+	{ title: '状态', dataIndex: 'status', key: 'status', width: 100, align: 'center', slot: 'status' },
+	{ title: '操作', dataIndex: 'action', key: 'action', width: 200, align: 'center', slot: 'action', fixed: 'right' }
+]
+
+
+// 新增角色
+const handleAdd = () => {
+	dialog.save = true
+	setTimeout(() => {
+		saveDialogRef.value?.open('add')
+	}, 0)
+}
+
+// 查看角色
+const handleView = (record) => {
+	dialog.save = true
+	setTimeout(() => {
+		saveDialogRef.value?.open('show').setData(record)
+	}, 0)
+}
+
+// 编辑角色
+const handleEdit = (record) => {
+	dialog.save = true
+	setTimeout(() => {
+		saveDialogRef.value?.open('edit').setData(record)
+	}, 0)
+}
+
+// 删除角色
+const handleDelete = async (record) => {
+	try {
+		const res = await authApi.role.delete.post({ id: record.id })
+		if (res.code === 1) {
+			message.success('删除成功')
+			refreshTable()
+		} else {
+			message.error(res.message || '删除失败')
 		}
+	} catch (error) {
+		console.error('删除角色失败:', error)
+		message.error('删除失败')
 	}
 }
+
+// 批量删除
+const handleBatchDelete = () => {
+	if (selectedRows.value.length === 0) {
+		message.warning('请选择要删除的角色')
+		return
+	}
+
+	Modal.confirm({
+		title: '确认删除',
+		content: `确定删除选中的 ${selectedRows.value.length} 个角色吗？`,
+		okText: '确定',
+		cancelText: '取消',
+		okType: 'danger',
+		onOk: async () => {
+			try {
+				const ids = selectedRows.value.map(item => item.id)
+				const res = await authApi.role.delete.post({ ids })
+				if (res.code === 1) {
+					message.success('删除成功')
+					selectedRows.value = []
+					refreshTable()
+				} else {
+					message.error(res.message || '删除失败')
+				}
+			} catch (error) {
+				console.error('批量删除角色失败:', error)
+				message.error('删除失败')
+			}
+		}
+	})
+}
+
+// 权限设置
+const handlePermission = () => {
+	if (selectedRows.value.length !== 1) {
+		message.error('请选择一个角色进行权限设置')
+		return
+	}
+	dialog.permission = true
+	setTimeout(() => {
+		permissionDialogRef.value?.open().setData(selectedRows.value[0])
+	}, 0)
+}
+
+// 保存成功回调
+const handleSaveSuccess = () => {
+	refreshTable()
+}
+
+// 权限设置成功回调
+const permissionSuccess = () => {
+	refreshTable()
+}
 </script>
+
+<style scoped lang="scss">
+.role-page {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 0;
+
+	.table-content {
+		flex: 1;
+		overflow: hidden;
+	}
+}
+</style>

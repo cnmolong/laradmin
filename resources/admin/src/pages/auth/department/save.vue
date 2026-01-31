@@ -1,103 +1,162 @@
 <template>
-	<el-dialog :title="titleMap[mode]" v-model="visible" :width="500" destroy-on-close :close-on-click-modal="false" @closed="$emit('closed')">
-		<el-form :model="form" :rules="rules" :disabled="mode=='show'" ref="dialogForm" label-width="100px" label-position="left">
-			<el-form-item label="上级部门" prop="parent_id">
-				<el-cascader v-model="form.parent_id" :options="groups" :props="groupsProps" :show-all-levels="false" clearable style="width: 100%;"></el-cascader>
-			</el-form-item>
-			<el-form-item label="部门名称" prop="title">
-				<el-input v-model="form.title" clearable></el-input>
-			</el-form-item>
-			<el-form-item label="部门别名" prop="name">
-				<el-input v-model="form.name" clearable></el-input>
-			</el-form-item>
-			<el-form-item label="排序" prop="sort">
-				<el-input-number v-model="form.sort" controls-position="right" :min="1" style="width: 100%;"></el-input-number>
-			</el-form-item>
-		</el-form>
-		<template #footer>
-			<el-button @click="visible=false" >取 消</el-button>
-			<el-button v-if="mode!='show'" type="primary" :loading="isSaveing" @click="submit()">保 存</el-button>
-		</template>
-	</el-dialog>
+	<a-modal :title="titleMap[mode]" :open="visible" :width="500" :destroy-on-close="true" :footer="null"
+		@cancel="handleCancel">
+		<a-form :model="form" :rules="rules" :disabled="mode === 'show'" ref="dialogForm" :label-col="{ span: 5 }"
+			:wrapper-col="{ span: 18 }">
+			<a-form-item label="上级部门" name="parent_id">
+				<a-tree-select v-model:value="form.parent_id" :tree-data="departments"
+					:field-names="departmentFieldNames" :tree-default-expand-all="false" placeholder="请选择上级部门"
+					allow-clear tree-node-filter-prop="title"
+					:dropdown-style="{ maxHeight: '400px', overflow: 'auto' }" />
+			</a-form-item>
+			<a-form-item label="部门名称" name="title">
+				<a-input v-model:value="form.title" placeholder="请输入部门名称" allow-clear></a-input>
+			</a-form-item>
+			<a-form-item label="部门别名" name="name">
+				<a-input v-model:value="form.name" placeholder="请输入部门别名" allow-clear></a-input>
+			</a-form-item>
+			<a-form-item label="排序" name="sort">
+				<a-input-number v-model:value="form.sort" :min="1" :step="1" style="width: 100%" placeholder="请输入排序" />
+			</a-form-item>
+			<a-form-item :wrapper-col="{ offset: 5 }">
+				<div style="display: flex; gap: 10px">
+					<a-button v-if="mode !== 'show'" type="primary" :loading="isSaveing" @click="submit">保 存</a-button>
+					<a-button @click="handleCancel">取 消</a-button>
+				</div>
+			</a-form-item>
+		</a-form>
+	</a-modal>
 </template>
 
-<script>
-export default {
-	emits: ['success', 'closed'],
-	data() {
-		return {
-			mode: "add",
-			titleMap: {
-				add: '新增',
-				edit: '编辑',
-				show: '查看'
-			},
-			visible: false,
-			isSaveing: false,
-			//表单数据
-			form: {id:"",title: "",name: "",sort: 1,parent_id: ""},
-			//验证规则
-			rules: {
-				sort: [{required: true, message: '请输入排序', trigger: 'change'}],
-				title: [{required: true, message: '请输入角色名称'}],
-				name: [{required: true, message: '请输入角色别名'}]
-			},
-			//所需数据选项
-			groups: [],
-			groupsProps: {
-				value: "id",
-				label: "title",
-				emitPath: false,
-				checkStrictly: true
-			}
-		}
-	},
-	mounted() {
-		this.getGroup()
-	},
-	methods: {
-		//显示
-		open(mode='add'){
-			this.mode = mode;
-			this.visible = true;
-			return this
-		},
-		//加载树数据
-		async getGroup(){
-			var res = await this.$API.auth.department.list.get({is_tree: 1});
-			this.groups = res.data;
-		},
-		//表单提交方法
-		submit(){
-			this.$refs.dialogForm.validate(async (valid) => {
-				if (valid) {
-					this.isSaveing = true;
-					this.form.parent_id = this.form.parent_id ? this.form.parent_id : 0;
-					var res = {}
-					if(this.mode == 'add'){
-						res = await this.$API.auth.department.add.post(this.form);
-					}else{
-						res = await this.$API.auth.department.edit.post(this.form);
-					}
-					this.isSaveing = false;
-					if(res.code == 1){
-						this.$emit('success', this.form, this.mode)
-						this.visible = false;
-						this.$message.success("操作成功")
-					}else{
-						this.$message.error(res.message)
-					}
-				}
-			})
-		},
-		//表单注入数据
-		setData(data){
-			this.form.id = data.id
-			this.form.title = data.title
-			this.form.name = data.name
-			this.form.sort = data.sort
-			this.form.parent_id = data.parent_id
-		}
+<script setup>
+import { ref, reactive } from 'vue'
+import { message } from 'ant-design-vue'
+import authApi from '@/api/auth'
+
+defineOptions({
+	name: 'DepartmentSave'
+})
+
+const emit = defineEmits(['success', 'closed'])
+
+const mode = ref('add')
+const titleMap = {
+	add: '新增部门',
+	edit: '编辑部门',
+	show: '查看部门'
+}
+const visible = ref(false)
+const isSaving = ref(false)
+
+// 表单数据
+const form = reactive({
+	id: '',
+	title: '',
+	name: '',
+	sort: 1,
+	parent_id: null
+})
+
+// 表单引用
+const dialogForm = ref()
+
+// 验证规则
+const rules = {
+	title: [{ required: true, message: '请输入部门名称', trigger: 'blur' }],
+	name: [{ required: true, message: '请输入部门别名', trigger: 'blur' }],
+	sort: [
+		{ required: true, message: '请输入排序', trigger: 'change' },
+		{ type: 'number', message: '排序必须为数字', trigger: 'change' }
+	]
+}
+
+// 部门数据
+const departments = ref([])
+const departmentFieldNames = {
+	title: 'title',
+	value: 'id',
+	children: 'children'
+}
+
+// 显示对话框
+const open = (openMode = 'add') => {
+	mode.value = openMode
+	visible.value = true
+	return {
+		setData,
+		open,
+		close
 	}
 }
+
+// 关闭对话框
+const close = () => {
+	visible.value = false
+}
+
+// 处理取消
+const handleCancel = () => {
+	emit('closed')
+	visible.value = false
+}
+
+// 表单提交方法
+const submit = async () => {
+	try {
+		await dialogForm.value.validate()
+		isSaving.value = true
+		let res = {}
+		form.parent_id = form.parent_id || 0
+
+		if (mode.value === 'add') {
+			res = await authApi.department.add.post(form)
+		} else {
+			res = await authApi.department.edit.post(form)
+		}
+
+		isSaving.value = false
+		if (res.code === 1) {
+			emit('success', form, mode.value)
+			visible.value = false
+			message.success('操作成功')
+		} else {
+			message.error(res.message)
+		}
+	} catch (error) {
+		console.error('表单验证失败', error)
+		isSaving.value = false
+	}
+}
+
+// 加载部门树数据
+const loadDepartments = async () => {
+	try {
+		const res = await authApi.department.list.get({ is_tree: 1 })
+		departments.value = res.data || []
+	} catch (error) {
+		console.error('加载部门树失败:', error)
+		message.error('加载部门树失败')
+	}
+}
+
+// 表单注入数据
+const setData = (data) => {
+	form.id = data.id
+	form.title = data.title
+	form.name = data.name
+	form.sort = data.sort
+	form.parent_id = data.parent_id || null
+}
+
+// 组件挂载时加载数据
+loadDepartments()
+
+// 暴露方法给父组件
+defineExpose({
+	open,
+	setData,
+	close
+})
 </script>
+
+<style></style>

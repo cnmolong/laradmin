@@ -1,64 +1,92 @@
-<template>
-<el-config-provider :locale="locale" :size="config.size" :zIndex="config.zIndex" :button="config.button">
-	<router-view></router-view>
-</el-config-provider>
-</template>
+<script setup>
+import { onMounted, computed, watch, nextTick } from 'vue'
+import { storeToRefs } from 'pinia'
+import { useI18nStore } from './stores/modules/i18n'
+import { useLayoutStore } from './stores/modules/layout'
+import { theme } from 'ant-design-vue'
+import i18n from './i18n'
+import zhCN from 'ant-design-vue/es/locale/zh_CN'
+import enUS from 'ant-design-vue/es/locale/en_US'
+import dayjs from 'dayjs'
+import 'dayjs/locale/zh-cn'
+import 'dayjs/locale/en'
 
-<script>
-import colorTool from '@/utils/color'
+// 定义组件名称
+defineOptions({
+	name: 'App'
+})
 
-export default {
-	name: 'App',
-	data() {
-		return {
-			config: {
-				size: "small",
-				zIndex: 2000,
-				button: {
-					autoInsertSpace: false
-				}
-			}
-		}
-	},
-	computed: {
-		locale(){
-			return this.$i18n.messages[this.$i18n.locale].el
-		},
-	},
-	created() {
-		//设置主题颜色
-		const app_color = this.$CONFIG.COLOR || this.$TOOL.data.get('APP_COLOR')
-		if(app_color){
-			document.documentElement.style.setProperty('--el-color-primary', app_color);
-			for (let i = 1; i <= 9; i++) {
-				document.documentElement.style.setProperty(`--el-color-primary-light-${i}`, colorTool.lighten(app_color,i/10));
-			}
-			for (let i = 1; i <= 9; i++) {
-				document.documentElement.style.setProperty(`--el-color-primary-dark-${i}`, colorTool.darken(app_color,i/10));
-			}
-		}
-		const debounce = (fn, delay) => {
-			let timer = null;
-			return function () {
-				let context = this;
-				let args = arguments;
-				clearTimeout(timer);
-				timer = setTimeout(function () {
-					fn.apply(context, args);
-				}, delay);
-			}
-		}
-		const _ResizeObserver = window.ResizeObserver;
-		window.ResizeObserver = class ResizeObserver extends _ResizeObserver{
-			constructor(callback) {
-				callback = debounce(callback, 16);
-				super(callback);
-			}
-		}
-	}
+// i18n store
+const i18nStore = useI18nStore()
+
+// layout store
+const layoutStore = useLayoutStore()
+
+// 解构 themeColor 以确保响应式
+const { themeColor } = storeToRefs(layoutStore)
+
+// Ant Design Vue 语言配置
+const antLocale = computed(() => {
+	return i18nStore.currentLocale === 'zh-CN' ? zhCN : enUS
+})
+
+// 获取弹出容器
+const getPopupContainer = () => {
+	return document.body
 }
+
+// Ant Design Vue 主题配置
+const antdTheme = computed(() => {
+	return {
+		algorithm: theme.defaultAlgorithm,
+		token: {
+			colorPrimary: themeColor.value || '#1890ff',
+			borderRadius: 6,
+			fontSize: 14,
+		},
+		components: {
+			Layout: {
+				headerBg: '#fff',
+				siderBg: '#001529',
+			},
+			Menu: {
+				darkItemBg: '#001529',
+				darkItemSelectedBg: themeColor.value || '#1890ff',
+				darkItemHoverBg: '#002140',
+			},
+		},
+	}
+})
+
+// 监听主题颜色变化，更新 CSS 变量
+watch(
+	themeColor,
+	(newColor) => {
+		if (newColor) {
+			document.documentElement.style.setProperty('--primary-color', newColor)
+		}
+	},
+	{ immediate: true }
+)
+
+onMounted(async () => {
+	await nextTick()
+
+	// 从持久化的 store 中读取语言设置并同步到 i18n
+	i18n.global.locale.value = i18nStore.currentLocale
+
+	// 同步 dayjs 语言
+	dayjs.locale(i18nStore.currentLocale === 'zh-CN' ? 'zh-cn' : 'en')
+
+	// 初始化主题颜色到 CSS 变量
+	if (layoutStore.themeColor) {
+		document.documentElement.style.setProperty('--primary-color', layoutStore.themeColor)
+	}
+})
 </script>
 
-<style lang="scss">
-@import '@/assets/style/style.scss';
-</style>
+<template>
+	<a-config-provider :locale="antLocale" :theme="antdTheme" :getPopupContainer="getPopupContainer">
+		<router-view />
+	</a-config-provider>
+</template>

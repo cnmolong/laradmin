@@ -12,15 +12,20 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\BaseController;
 use App\Services\Auth\MenuService;
 
-class Menu extends BaseController {
-
-
+/**
+ * 权限节点控制器
+ */
+class Menu extends BaseController
+{
 	/**
 	 * @title 权限节点列表
 	 *
+	 * @param Request $request
+	 * @param MenuService $service
 	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function index(Request $request, MenuService $service){
+	public function index(Request $request, MenuService $service)
+	{
 		try {
 			$this->data['data'] = $service->getDataList($request);
 		} catch (\Exception $e) {
@@ -32,11 +37,53 @@ class Menu extends BaseController {
 	}
 
 	/**
-	 * @title 获取我的权限节点
+	 * @title 权限节点树形结构
 	 *
+	 * @param Request $request
+	 * @param MenuService $service
 	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function my(Request $request, MenuService $service){
+	public function tree(Request $request, MenuService $service)
+	{
+		try {
+			$this->data['data'] = $service->getMenuTree($request);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 权限节点详情
+	 *
+	 * @param Request $request
+	 * @param MenuService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function detail(Request $request, MenuService $service)
+	{
+		try {
+			$id = $request->input('id');
+			$this->data['data'] = $service->getMenuById($id);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 获取我的权限节点
+	 *
+	 * @param Request $request
+	 * @param MenuService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function my(Request $request, MenuService $service)
+	{
 		try {
 			$this->data['data'] = $service->getMyMenuList($request);
 		} catch (\Exception $e) {
@@ -51,12 +98,14 @@ class Menu extends BaseController {
 	 * @title 添加权限节点
 	 *
 	 * @param Request $request
-	 * @param Department $service
-	 * @return void
+	 * @param MenuService $service
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function add(Request $request, MenuService $service){
+	public function add(Request $request, MenuService $service)
+	{
 		try {
 			$this->data['data'] = $service->create($request);
+			$this->data['message'] = '创建成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -70,11 +119,13 @@ class Menu extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param MenuService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function edit(Request $request, MenuService $service){
+	public function edit(Request $request, MenuService $service)
+	{
 		try {
 			$this->data['data'] = $service->update($request);
+			$this->data['message'] = '更新成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -88,11 +139,35 @@ class Menu extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param MenuService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function delete(Request $request, MenuService $service){
+	public function delete(Request $request, MenuService $service)
+	{
 		try {
 			$this->data['data'] = $service->delete($request);
+			$this->data['message'] = '删除成功';
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 批量删除权限节点
+	 *
+	 * @param Request $request
+	 * @param MenuService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function batchDelete(Request $request, MenuService $service)
+	{
+		try {
+			$ids = $request->input('ids', []);
+			$count = $service->batchDeleteMenus($ids);
+			$this->data['data'] = ['count' => $count];
+			$this->data['message'] = "删除成功，共删除{$count}条";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();

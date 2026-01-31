@@ -1,155 +1,204 @@
 <template>
-<el-container>
-	<el-header>
-		<div class="left-panel">
-			<el-button type="primary" icon="el-icon-plus" @click="add"></el-button>
-			<el-button type="danger" plain icon="el-icon-delete" :disabled="selection.length==0" @click="batch_del"></el-button>
-		</div>
-		<div class="right-panel">
-			<div class="right-panel-search">
-				<el-input v-model="search.keyword" placeholder="部门名称" clearable></el-input>
-				<el-button type="primary" icon="el-icon-search" @click="upsearch"></el-button>
+	<div class="pages department-page">
+		<div class="tool-bar">
+			<div class="left-panel">
+				<a-form layout="inline" :model="searchForm">
+					<a-form-item>
+						<a-input v-model:value="searchForm.keyword" placeholder="请输入部门名称" allow-clear style="width: 200px" />
+					</a-form-item>
+					<a-form-item>
+						<a-space>
+							<a-button type="primary" @click="handleSearch">
+								<template #icon><search-outlined /></template>
+							</a-button>
+							<a-button @click="handleReset">
+								<template #icon><redo-outlined /></template>
+							</a-button>
+						</a-space>
+					</a-form-item>
+				</a-form>
+			</div>
+			<div class="right-panel">
+				<a-button type="primary" @click="handleAdd">
+					<template #icon><plus-outlined /></template>
+				</a-button>
+				<a-button danger :disabled="selectedRows.length === 0" @click="handleBatchDelete">
+					<template #icon><delete-outlined /></template>
+				</a-button>
 			</div>
 		</div>
-	</el-header>
-	<el-main class="nopadding">
-		<scTable ref="table" :apiObj="apiObj" row-key="id" :params="search" @selection-change="selectionChange" hidePagination>
-			<el-table-column type="selection" width="50"></el-table-column>
-			<el-table-column label="#" type="index" width="50"></el-table-column>
-			<el-table-column label="部门名称" prop="title"></el-table-column>
-			<el-table-column label="部门标识" prop="name" width="150"></el-table-column>
-			<el-table-column label="排序" prop="sort" width="150"></el-table-column>
-			<el-table-column label="操作" fixed="right" align="right" width="220">
-				<template #default="scope">
-					<el-button-group>
-						<el-button type="success" @click="table_show(scope.row, scope.$index)">查看</el-button>
-						<el-divider direction="vertical"></el-divider>
-						<el-button type="primary" @click="table_edit(scope.row, scope.$index)">编辑</el-button>
-						<el-divider direction="vertical"></el-divider>
-						<el-popconfirm title="确定删除吗？" @confirm="table_del(scope.row, scope.$index)">
-							<template #reference>
-								<el-button type="danger">删除</el-button>
-							</template>
-						</el-popconfirm>
-					</el-button-group>
+		<div class="table-content">
+			<scTable ref="tableRef" :columns="columns" :data-source="tableData" :loading="loading" :pagination="false"
+				:row-key="rowKey" :row-selection="rowSelection" @refresh="refreshTable" @select="handleSelectChange"
+				@selectAll="handleSelectAll">
+				<template #action="{ record }">
+					<a-space>
+						<a-button type="link" size="small" @click="handleView(record)">查看</a-button>
+						<a-button type="link" size="small" @click="handleEdit(record)">编辑</a-button>
+						<a-popconfirm title="确定删除该部门吗？" @confirm="handleDelete(record)">
+							<a-button type="link" size="small" danger>删除</a-button>
+						</a-popconfirm>
+					</a-space>
 				</template>
-			</el-table-column>
+			</scTable>
+		</div>
+	</div>
 
-		</scTable>
-	</el-main>
-</el-container>
-
-<save-dialog v-if="dialog.save" ref="saveDialog" @success="handleSaveSuccess" @closed="dialog.save=false"></save-dialog>
-
+	<!-- 新增/编辑部门弹窗 -->
+	<save-dialog v-if="dialog.save" ref="saveDialogRef" @success="handleSaveSuccess" @closed="dialog.save = false" />
 </template>
 
-<script>
-import saveDialog from './save'
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import scTable from '@/components/scTable/index.vue'
+import saveDialog from './save.vue'
+import authApi from '@/api/auth'
+import { useTable } from '@/hooks/useTable'
 
-export default {
-	name: 'auth.department',
-	components: {
-		saveDialog
-	},
-	data() {
-		return {
-			dialog: {
-				save: false,
-				permission: false
-			},
-			apiObj: this.$API.auth.department.list,
-			selection: [],
-			search: {
-				is_tree: 1,
-				keyword: null
-			}
-		}
-	},
-	methods: {
-		//添加
-		add(){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveDialog.open()
-			})
-		},
-		//编辑
-		table_edit(row){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveDialog.open('edit').setData(row)
-			})
-		},
-		//查看
-		table_show(row){
-			this.dialog.save = true
-			this.$nextTick(() => {
-				this.$refs.saveDialog.open('show').setData(row)
-			})
-		},
-		//删除
-		async table_del(row){
-			var reqData = {id: row.id}
-			var res = await this.$API.auth.department.delete.post(reqData);
-			if(res.code == 1){
-				this.$refs.table.refresh()
-				this.$message.success("删除成功")
-			}else{
-				this.$alert(res.message, "提示", {type: 'error'})
-			}
-		},
-		//批量删除
-		async batch_del(){
-			this.$confirm(`确定删除选中的 ${this.selection.length} 项吗？如果删除项中含有子集将会被一并删除`, '提示', {
-				type: 'warning'
-			}).then(async () => {
-				const loading = this.$loading();
-				let ids = this.selection.map(item => item.id)
-				var reqData = {ids: ids}
-				var res = await this.$API.auth.department.delete.post(reqData);
-				if(res.code == 1){
-					this.$refs.table.refresh()
-					this.$message.success("删除成功")
-					loading.close();
-				}else{
-					this.$message.error(res.message)
-				}
-			}).catch(() => {
+defineOptions({
+	name: 'authDepartment'
+})
 
-			})
-		},
-		//表格选择后回调事件
-		selectionChange(selection){
-			this.selection = selection;
-		},
-		//搜索
-		upsearch(){
-			this.$refs.table.upData(this.search)
-		},
-		//根据ID获取树结构
-		filterTree(id){
-			var target = null;
-			function filter(tree){
-				tree.forEach(item => {
-					if(item.id == id){
-						target = item
-					}
-					if(item.children){
-						filter(item.children)
-					}
-				})
-			}
-			filter(this.$refs.table.tableData)
-			return target
-		},
-		//本地更新数据
-		handleSaveSuccess(data, mode){
-			if(mode=='add'){
-				this.$refs.table.refresh()
-			}else if(mode=='edit'){
-				this.$refs.table.refresh()
-			}
+// 使用useTable hooks
+const {
+	tableRef,
+	searchForm,
+	tableData,
+	loading,
+	selectedRows,
+	rowSelection,
+	handleSearch,
+	handleReset,
+	handleSelectChange,
+	handleSelectAll,
+	refreshTable
+} = useTable({
+	api: authApi.department.list.get,
+	searchForm: {
+		keyword: ''
+	},
+	columns: [],
+	needPagination: false,
+	needSelection: true,
+	immediateLoad: false
+})
+
+// 对话框状态
+const dialog = reactive({
+	save: false
+})
+
+// 弹窗引用
+const saveDialogRef = ref(null)
+
+// 行key
+const rowKey = 'id'
+
+// 表格列配置
+const columns = [
+	{ title: '#', dataIndex: '_index', key: '_index', width: 60, align: 'center' },
+	{ title: '部门名称', dataIndex: 'title', key: 'title', width: 300 },
+	{ title: '部门标识', dataIndex: 'name', key: 'name', width: 200 },
+	{ title: '排序', dataIndex: 'sort', key: 'sort', width: 100, align: 'center' },
+	{ title: '操作', dataIndex: 'action', key: 'action', width: 220, align: 'center', slot: 'action', fixed: 'right' }
+]
+
+
+// 新增部门
+const handleAdd = () => {
+	dialog.save = true
+	setTimeout(() => {
+		saveDialogRef.value?.open('add')
+	}, 0)
+}
+
+// 查看部门
+const handleView = (record) => {
+	dialog.save = true
+	setTimeout(() => {
+		saveDialogRef.value?.open('show').setData(record)
+	}, 0)
+}
+
+// 编辑部门
+const handleEdit = (record) => {
+	dialog.save = true
+	setTimeout(() => {
+		saveDialogRef.value?.open('edit').setData(record)
+	}, 0)
+}
+
+// 删除部门
+const handleDelete = async (record) => {
+	try {
+		const res = await authApi.department.delete.post({ id: record.id })
+		if (res.code === 1) {
+			message.success('删除成功')
+			refreshTable()
+		} else {
+			message.error(res.message || '删除失败')
 		}
+	} catch (error) {
+		console.error('删除部门失败:', error)
+		message.error('删除失败')
 	}
 }
+
+// 批量删除
+const handleBatchDelete = () => {
+	if (selectedRows.value.length === 0) {
+		message.warning('请选择要删除的部门')
+		return
+	}
+
+	Modal.confirm({
+		title: '确认删除',
+		content: `确定删除选中的 ${selectedRows.value.length} 个部门吗？如果删除项中含有子集将会被一并删除`,
+		okText: '确定',
+		cancelText: '取消',
+		okType: 'danger',
+		onOk: async () => {
+			try {
+				const ids = selectedRows.value.map(item => item.id)
+				const res = await authApi.department.delete.post({ ids })
+				if (res.code === 1) {
+					message.success('删除成功')
+					selectedRows.value = []
+					refreshTable()
+				} else {
+					message.error(res.message || '删除失败')
+				}
+			} catch (error) {
+				console.error('批量删除部门失败:', error)
+				message.error('删除失败')
+			}
+		}
+	})
+}
+
+// 保存成功回调
+const handleSaveSuccess = () => {
+	refreshTable()
+}
+
+// 初始化
+onMounted(() => {
+	refreshTable()
+})
 </script>
+
+<style scoped lang="scss">
+.department-page {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	padding: 0;
+
+	.table-content {
+		flex: 1;
+		overflow: hidden;
+		background: #f5f5f5;
+	}
+}
+</style>

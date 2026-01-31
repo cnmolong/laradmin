@@ -12,17 +12,61 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\BaseController;
 use App\Services\Auth\DepartmentService;
 
-class Department extends BaseController {
-
-
+/**
+ * 部门管理控制器
+ */
+class Department extends BaseController
+{
 	/**
 	 * @title 部门列表
 	 *
+	 * @param Request $request
+	 * @param DepartmentService $service
 	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function index(Request $request, DepartmentService $service){
+	public function index(Request $request, DepartmentService $service)
+	{
 		try {
 			$this->data['data'] = $service->getDataList($request);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 部门树形结构
+	 *
+	 * @param Request $request
+	 * @param DepartmentService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function tree(Request $request, DepartmentService $service)
+	{
+		try {
+			$this->data['data'] = $service->getDepartmentTree($request);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 部门详情
+	 *
+	 * @param Request $request
+	 * @param DepartmentService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function detail(Request $request, DepartmentService $service)
+	{
+		try {
+			$id = $request->input('id');
+			$this->data['data'] = $service->getDepartmentById($id);
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -35,12 +79,14 @@ class Department extends BaseController {
 	 * @title 添加部门
 	 *
 	 * @param Request $request
-	 * @param Department $service
-	 * @return void
+	 * @param DepartmentService $service
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function add(Request $request, DepartmentService $service){
+	public function add(Request $request, DepartmentService $service)
+	{
 		try {
 			$this->data['data'] = $service->create($request);
+			$this->data['message'] = '创建成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -54,11 +100,13 @@ class Department extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param DepartmentService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function edit(Request $request, DepartmentService $service){
+	public function edit(Request $request, DepartmentService $service)
+	{
 		try {
 			$this->data['data'] = $service->update($request);
+			$this->data['message'] = '更新成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -72,11 +120,35 @@ class Department extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param DepartmentService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function delete(Request $request, DepartmentService $service){
+	public function delete(Request $request, DepartmentService $service)
+	{
 		try {
 			$this->data['data'] = $service->delete($request);
+			$this->data['message'] = '删除成功';
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 批量删除部门
+	 *
+	 * @param Request $request
+	 * @param DepartmentService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function batchDelete(Request $request, DepartmentService $service)
+	{
+		try {
+			$ids = $request->input('ids', []);
+			$count = $service->batchDeleteDepartments($ids);
+			$this->data['data'] = ['count' => $count];
+			$this->data['message'] = "删除成功，共删除{$count}条";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();

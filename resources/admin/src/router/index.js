@@ -1,165 +1,205 @@
-import {createRouter, createWebHashHistory} from 'vue-router';
-import { ElNotification } from 'element-plus';
-import config from "@/config"
+import { createRouter, createWebHashHistory } from 'vue-router'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
-import tool from '@/utils/tool'
-import store from '@/store'
-import systemRouter from './systemRouter'
-import userRoutes from '@/config/route'
-import {beforeEach, afterEach} from './scrollBehavior'
+import config from '../config'
+import { useUserStore } from '../stores/modules/user'
+import systemRoutes from './systemRoutes'
 
-// 匹配pages里面所有的.vue文件
-const modules = import.meta.glob('./../pages/**/*.vue')
-const otherModules = {
-	'404': () => import('../layout/other/404.vue'),
-	'empty': () => import('../layout/other/empty.vue'),
-}
-
-//系统路由
-const routes = systemRouter
-
-//系统特殊路由
-const routes_404 = {
-	path: "/:pathMatch(.*)*",
-	hidden: true,
-	component: otherModules['404'],
-}
-let routes_404_r = ()=>{}
-
-const router = createRouter({
-	history: createWebHashHistory(),
-	routes: routes
+// 配置 NProgress
+NProgress.configure({
+	showSpinner: false,
+	trickleSpeed: 200,
+	minimum: 0.3
 })
 
-//设置标题
-document.title = config.APP_NAME
+/**
+ * 404 路由
+ */
+const notFoundRoute = {
+	path: '/:pathMatch(.*)*',
+	name: 'NotFound',
+	component: () => import('../layouts/other/404.vue'),
+	meta: {
+		title: '404',
+		hidden: true
+	}
+}
 
-//判断是否已加载过动态/静态路由
-var isGetRouter = false;
+// 创建路由实例
+const router = createRouter({
+	history: createWebHashHistory(),
+	routes: systemRoutes
+})
+
+/**
+ * 组件导入映射
+ */
+const modules = import.meta.glob('../pages/**/*.vue')
+
+/**
+ * 动态加载组件
+ * @param {string} componentPath - 组件路径
+ * @returns {Promise} 组件
+ */
+function loadComponent(componentPath) {
+	// 如果组件路径以 'views/' 或 'pages/' 开头，则从相应目录加载
+	if (componentPath.startsWith('views/')) {
+		const path = componentPath.replace('views/', '../pages/')
+		return modules[`${path}.vue`]
+	}
+
+	// 如果是简单的组件名称，从 pages 目录加载
+	return modules[`../pages/${componentPath}/index.vue`]
+}
+
+/**
+ * 将后端菜单转换为路由格式
+ * @param {Array} menus - 后端返回的菜单数据
+ * @returns {Array} 路由数组
+ */
+function transformMenusToRoutes(menus) {
+	if (!menus || !Array.isArray(menus)) {
+		return []
+	}
+
+	return menus
+		.filter(menu => menu && menu.path)
+		.map(menu => {
+			const route = {
+				path: menu.path,
+				name: menu.name || menu.path.replace(/\//g, '-'),
+				meta: {
+					title: menu.meta?.title || menu.title,
+					icon: menu.meta?.icon || menu.icon,
+					hidden: menu.hidden || menu.meta?.hidden,
+					keepAlive: menu.meta?.keepAlive || false,
+					affix: menu.meta?.affix || 0,
+					role: menu.meta?.role || []
+				}
+			}
+
+			// 处理组件
+			if (menu.component) {
+				route.component = loadComponent(menu.component)
+			}
+
+			// 处理子路由
+			if (menu.children && menu.children.length > 0) {
+				route.children = transformMenusToRoutes(menu.children)
+			}
+
+			// 处理重定向
+			if (menu.redirect) {
+				route.redirect = menu.redirect
+			}
+
+			return route
+		})
+}
+
+/**
+ * 路由守卫
+ */
+let isDynamicRouteLoaded = false
 
 router.beforeEach(async (to, from, next) => {
-
+	// 开始进度条
 	NProgress.start()
-	//动态标题
-	document.title = to.meta?.title ? `${to.meta.title} - ${config.APP_NAME}` : `${config.APP_NAME}`
 
-	let token = tool.data.get("TOKEN");
+	// 设置页面标题
+	document.title = to.meta.title
+		? `${to.meta.title} - ${config.APP_NAME}`
+		: config.APP_NAME
 
-	if(to.path === "/login"){
-		//删除路由(替换当前layout路由)
-		router.addRoute(routes[0])
-		//删除路由(404)
-		routes_404_r()
-		isGetRouter = false;
-		next();
-		return false;
+	const userStore = useUserStore()
+	const isLoggedIn = userStore.isLoggedIn()
+	const whiteList = config.whiteList || []
+
+	// 1. 如果在白名单中，直接放行
+	if (whiteList.includes(to.path)) {
+		next()
+		return
 	}
 
-	if(routes.findIndex(r => r.path === to.path) >= 0){
-		next();
-		return false;
-	}
-
-	if(!token){
+	// 2. 如果未登录，跳转到登录页
+	if (!isLoggedIn) {
+		// 保存目标路由，登录后跳转
 		next({
-			path: '/login'
-		});
-		return false;
-	}
-
-	//整页路由处理
-	if(to.meta.fullpage){
-		to.matched = [to.matched[to.matched.length-1]]
-	}
-	//加载动态/静态路由
-	if(!isGetRouter){
-		let apiMenu = tool.data.get('MENU') || []
-		let userInfo = tool.data.get("USER_INFO")
-		let userMenu = treeFilter(userRoutes, node => {
-			return node.meta.role ? node.meta.role.filter(item=>userInfo.role.indexOf(item)>-1).length > 0 : true
+			path: '/login',
+			query: { redirect: to.fullPath }
 		})
-		let menu = [...userMenu, ...apiMenu]
-		var menuRouter = filterAsyncRouter(menu)
-		menuRouter = tool.tree_to_list(menuRouter)
-		menuRouter.forEach(item => {
-			router.addRoute("layout", item)
-		})
-		routes_404_r = router.addRoute(routes_404)
-		if (to.matched.length == 0) {
-			router.push(to.fullPath);
-		}
-		isGetRouter = true;
+		return
 	}
-	beforeEach(to, from)
-	next();
-});
 
-router.afterEach((to, from) => {
-	afterEach(to, from)
-	NProgress.done()
-});
+	// 3. 已登录情况
+	// 如果访问登录页，重定向到首页
+	if (to.path === '/login') {
+		next({ path: config.DASHBOARD_URL })
+		return
+	}
 
-router.onError((error) => {
-	NProgress.done();
-	ElNotification.error({
-		title: '路由错误',
-		message: error.message
-	});
-});
+	// 4. 动态路由加载
+	if (!isDynamicRouteLoaded) {
+		try {
+			// 获取后端返回的用户菜单
+			const mergedMenus = userStore.getMenu()
 
-//入侵追加自定义方法、对象
-router.sc_getMenu = () => {
-	let apiMenu = tool.data.get('MENU') || []
-	let userInfo = tool.data.get("USER_INFO")
-	let userMenu = treeFilter(userRoutes, node => {
-		return node.meta.role ? node.meta.role.filter(item=>userInfo.role.indexOf(item)>-1).length > 0 : true
-	})
-	var menu = [...userMenu, ...apiMenu]
-	return menu
-}
+			if (mergedMenus && mergedMenus.length > 0) {
+				// 将合并后的菜单转换为路由
+				const dynamicRoutes = transformMenusToRoutes(mergedMenus)
 
-//转换
-function filterAsyncRouter(routerMap) {
-	const accessedRouters = []
-	routerMap.forEach(item => {
-		item.meta = item.meta ? item.meta : {};
-		//处理外部链接特殊路由
-		if(item.meta.type=='iframe'){
-			item.meta.url = item.path;
-			item.path = `/i/${item.name}`;
-		}
-		//MAP转路由对象
-		var route = {
-			path: item.path,
-			name: item.name,
-			meta: item.meta,
-			redirect: item.redirect,
-			children: item.children ? filterAsyncRouter(item.children) : null,
-			component: loadComponent(item.component)
-		}
-		accessedRouters.push(route)
-	})
-	return accessedRouters
-}
-function loadComponent(component) {
-	if (component) {
-		for (const path in modules) {
-			const dir = path.split('pages/')[1].split('.vue')[0];
-			if (dir === component || dir === component + '/index') {
-				return () => modules[path]();
+				// 添加动态路由到 Layout 的子路由
+				dynamicRoutes.forEach(route => {
+					router.addRoute('Layout', route)
+				})
+
+				// 添加 404 路由（必须在最后添加）
+				router.addRoute(notFoundRoute)
+
+				isDynamicRouteLoaded = true
+
+				// 重新导航，确保新添加的路由被正确匹配
+				next({ ...to, replace: true })
+			} else {
+				// 如果没有菜单数据，重置并跳转到登录页
+				userStore.logout()
+				next({ path: '/login', query: { redirect: to.fullPath } })
 			}
-		}
-	}
-	return otherModules['empty']
-}
+		} catch (error) {
+			console.error('动态路由加载失败:', error)
 
-//过滤树
-function treeFilter(tree, func) {
-	return tree.map(node => ({ ...node })).filter(node => {
-		node.children = node.children && treeFilter(node.children, func)
-		return func(node) || (node.children && node.children.length)
+			// 加载失败，清除用户信息并跳转到登录页
+			userStore.logout()
+			next({
+				path: '/login',
+				query: { redirect: to.fullPath }
+			})
+		}
+	} else {
+		// 动态路由已加载，直接放行
+		next()
+	}
+})
+
+router.afterEach(() => {
+	// 结束进度条
+	NProgress.done()
+})
+
+/**
+ * 重置路由（用于登出时）
+ */
+export function resetRouter() {
+	// 移除所有动态添加的路由
+	isDynamicRouteLoaded = false
+
+	// 重置为初始路由
+	const newRouter = createRouter({
+		history: createWebHashHistory(),
+		routes: systemRoutes
 	})
+
+	router.matcher = newRouter.matcher
 }
 
 export default router

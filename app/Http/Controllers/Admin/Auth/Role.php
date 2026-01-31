@@ -12,17 +12,42 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\BaseController;
 use App\Services\Auth\RoleService;
 
-class Role extends BaseController {
-
-
+/**
+ * 角色管理控制器
+ */
+class Role extends BaseController
+{
 	/**
 	 * @title 角色列表
 	 *
+	 * @param Request $request
+	 * @param RoleService $service
 	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function index(Request $request, RoleService $service){
+	public function index(Request $request, RoleService $service)
+	{
 		try {
 			$this->data['data'] = $service->getDataList($request);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 角色详情
+	 *
+	 * @param Request $request
+	 * @param RoleService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function detail(Request $request, RoleService $service)
+	{
+		try {
+			$id = $request->input('id');
+			$this->data['data'] = $service->getRoleById($id);
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -35,12 +60,14 @@ class Role extends BaseController {
 	 * @title 添加角色
 	 *
 	 * @param Request $request
-	 * @param Department $service
-	 * @return void
+	 * @param RoleService $service
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function add(Request $request, RoleService $service){
+	public function add(Request $request, RoleService $service)
+	{
 		try {
 			$this->data['data'] = $service->create($request);
+			$this->data['message'] = '创建成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -54,11 +81,13 @@ class Role extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param RoleService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function edit(Request $request, RoleService $service){
+	public function edit(Request $request, RoleService $service)
+	{
 		try {
 			$this->data['data'] = $service->update($request);
+			$this->data['message'] = '更新成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -72,11 +101,35 @@ class Role extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param RoleService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function delete(Request $request, RoleService $service){
+	public function delete(Request $request, RoleService $service)
+	{
 		try {
 			$this->data['data'] = $service->delete($request);
+			$this->data['message'] = '删除成功';
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
+
+		return response()->json($this->data);
+	}
+
+	/**
+	 * @title 批量删除角色
+	 *
+	 * @param Request $request
+	 * @param RoleService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function batchDelete(Request $request, RoleService $service)
+	{
+		try {
+			$ids = $request->input('ids', []);
+			$count = $service->batchDeleteRoles($ids);
+			$this->data['data'] = ['count' => $count];
+			$this->data['message'] = "删除成功，共删除{$count}条";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -90,11 +143,13 @@ class Role extends BaseController {
 	 *
 	 * @param Request $request
 	 * @param RoleService $service
-	 * @return void
+	 * @return \Illuminate\Http\JsonResponse
 	 */
-	public function auth(Request $request, RoleService $service){
+	public function auth(Request $request, RoleService $service)
+	{
 		try {
 			$this->data['data'] = $service->auth($request);
+			$this->data['message'] = '权限分配成功';
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();

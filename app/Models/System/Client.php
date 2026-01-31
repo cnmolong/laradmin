@@ -8,32 +8,18 @@
 // +----------------------------------------------------------------------
 namespace App\Models\System;
 
-use Illuminate\Database\Eloquent\Casts\Attribute;
+/**
+ * 客户端模型
+ */
+class Client extends \App\Models\BaseModel
+{
+    protected $table = 'system_client';
+    protected $fillable = ['title', 'app_id', 'secret', 'redirect', 'status'];
 
-class Client extends \App\Models\BaseModel {
-
-	protected $table = 'system_client';
-	protected $fillable = ['title', 'app_id', 'secret', 'redirect', 'status'];
-
-	protected function casts(): array {
-		return [
-			'status' => 'integer',
-		];
-	}
-
-	public function appId() : Attribute {
-		return Attribute::make(
-			set: function (mixed $value, array $data){
-				return uniqid();
-			}
-		);
-	}
-
-	public function secret() : Attribute {
-		return Attribute::make(
-			set: function (mixed $value, array $data){
-				return md5(uniqid());
-			}
-		);
-	}
+    protected function casts(): array
+    {
+        return [
+            'status' => 'integer',
+        ];
+    }
 }

@@ -1,282 +1,383 @@
 <template>
-	<div class="sc-upload" :class="{'sc-upload-round':round}" :style="style">
-		<div v-if="file && file.status != 'success'" class="sc-upload__uploading">
-			<div class="sc-upload__progress">
-				<el-progress :percentage="file.percentage" :text-inside="true" :stroke-width="16"/>
-			</div>
-			<el-image class="image" :src="file.tempFile" fit="cover"></el-image>
-		</div>
-		<div v-if="file && file.status=='success'" class="sc-upload__img">
-			<el-image class="image" :src="file.url" :preview-src-list="[file.url]" fit="cover" hide-on-click-modal append-to-body :z-index="9999">
-				<template #placeholder>
-					<div class="sc-upload__img-slot">
-						Loading...
-					</div>
-				</template>
-			</el-image>
-			<div class="sc-upload__img-actions" v-if="!disabled">
-				<span class="del" @click="handleRemove()"><el-icon><el-icon-delete /></el-icon></span>
-			</div>
-		</div>
-		<el-upload v-if="!file" class="uploader" ref="uploader"
-			:auto-upload="cropper?false:autoUpload"
-			:disabled="disabled"
-			:show-file-list="showFileList"
-			:action="action"
-			:name="name"
-			:data="data"
+	<div class="image-upload">
+		<a-upload
+			v-model:file-list="fileList"
+			list-type="picture-card"
+			:custom-request="customUpload"
+			:before-upload="beforeUpload"
 			:accept="accept"
-			:limit="1"
-			:http-request="request"
-			:on-change="change"
-			:before-upload="before"
-			:on-success="success"
-			:on-error="error"
-			:on-exceed="handleExceed"
-			drag>
-			<slot>
-				<div class="el-upload--picture-card">
-					<div class="file-empty">
-						<el-icon><component :is="icon" /></el-icon>
-						<h4 v-if="title">{{title}}</h4>
-					</div>
-				</div>
-			</slot>
-		</el-upload>
-		<span style="display:none!important"><el-input v-model="value"></el-input></span>
-		<el-dialog title="剪裁" draggable v-model="cropperDialogVisible" :width="680" @closed="cropperClosed" destroy-on-close>
-			<sc-cropper :src="cropperFile.tempCropperFile" :compress="compress" :aspectRatio="aspectRatio" ref="cropper"></sc-cropper>
-			<template #footer>
-				<el-button @click="cropperDialogVisible=false" >取 消</el-button>
-				<el-button type="primary" @click="cropperSave">确 定</el-button>
-			</template>
-		</el-dialog>
+			:max-count="maxCount"
+			:disabled="disabled"
+			:show-upload-list="{ showPreviewIcon: true, showRemoveIcon: !disabled }"
+			@preview="handlePreview"
+			@change="handleChange"
+			@drop="handleDrop"
+			@dragenter="handleDragEnter"
+			@dragleave="handleDragLeave"
+			class="custom-upload"
+			:class="{ 'drag-over': isDragOver }"
+		>
+			<div v-if="fileList.length < maxCount && !disabled" class="upload-area">
+				<loading-outlined v-if="uploading" class="upload-icon" />
+				<plus-outlined v-else class="upload-icon" />
+				<div class="ant-upload-text">{{ uploading ? '上传中...' : uploadText }}</div>
+				<div v-if="tip" class="ant-upload-tip">{{ tip }}</div>
+			</div>
+		</a-upload>
+		<a-modal
+			:open="previewVisible"
+			:title="previewTitle"
+			:footer="null"
+			:width="800"
+			@cancel="handleCancel"
+		>
+			<img alt="图片预览" style="width: 100%; max-height: 600px; object-fit: contain;" :src="previewImage" />
+		</a-modal>
 	</div>
 </template>
 
-<script>
-	import { defineAsyncComponent } from 'vue'
-	import { genFileId } from 'element-plus'
-	const scCropper = defineAsyncComponent(() => import('@/components/scCropper'))
-	import config from "@/config/upload"
+<script setup>
+import { ref, watch, computed } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, LoadingOutlined } from '@ant-design/icons-vue'
+import uploadConfig from '@/config/upload'
 
-	export default {
-		props: {
-			modelValue: { type: String, default: "" },
-			height: {type: Number, default: 148},
-			width: {type: Number, default: 148},
-			title: { type: String, default: "" },
-			icon: { type: String, default: "el-icon-plus" },
-			action: { type: String, default: "" },
-			apiObj: { type: Object, default: () => {} },
-			name: { type: String, default: config.filename },
-			data: { type: Object, default: () => {} },
-			accept: { type: String, default: "image/gif, image/jpeg, image/png" },
-			maxSize: { type: Number, default: config.maxSizeFile },
-			limit: { type: Number, default: 1 },
-			autoUpload: { type: Boolean, default: true },
-			showFileList: { type: Boolean, default: false },
-			disabled: { type: Boolean, default: false },
-			round: { type: Boolean, default: false },
-			onSuccess: { type: Function, default: () => { return true } },
+const props = defineProps({
+	// 图片列表
+	modelValue: {
+		type: [Array, String],
+		default: () => []
+	},
+	// 最大上传数量，默认1为单图上传
+	maxCount: {
+		type: Number,
+		default: 1
+	},
+	// 接受的文件类型
+	accept: {
+		type: String,
+		default: 'image/*'
+	},
+	// 是否禁用
+	disabled: {
+		type: Boolean,
+		default: false
+	},
+	// 是否返回URL字符串（单图）或URL数组（多图）
+	returnUrl: {
+		type: Boolean,
+		default: true
+	},
+	// 上传按钮文字
+	uploadText: {
+		type: String,
+		default: '上传图片'
+	},
+	// 提示文字
+	tip: {
+		type: String,
+		default: ''
+	},
+	// 最小宽度（像素）
+	minWidth: {
+		type: Number,
+		default: 0
+	},
+	// 最大宽度（像素）
+	maxWidth: {
+		type: Number,
+		default: 0
+	},
+	// 最小高度（像素）
+	minHeight: {
+		type: Number,
+		default: 0
+	},
+	// 最大高度（像素）
+	maxHeight: {
+		type: Number,
+		default: 0
+	},
+	// 是否删除前确认
+	confirmBeforeRemove: {
+		type: Boolean,
+		default: false
+	},
+	// 自定义上传按钮内容
+	customUploadBtn: {
+		type: Function,
+		default: null
+	}
+})
 
-			cropper: { type: Boolean, default: false },
-			compress: {type: Number, default: 1},
-			aspectRatio:  {type: Number, default: NaN}
-		},
-		components: {
-			scCropper
-		},
-		data() {
-			return {
-				value: "",
-				file: null,
-				style: {
-					width: this.width + "px",
-					height: this.height + "px"
-				},
-				cropperDialogVisible: false,
-				cropperFile: null
+const emit = defineEmits(['update:modelValue', 'change', 'preview', 'remove', 'uploadSuccess', 'uploadError'])
+
+// 文件列表
+const fileList = ref([])
+
+// 预览相关
+const previewVisible = ref(false)
+const previewImage = ref('')
+const previewTitle = computed(() => {
+	return previewImage.value ? '图片预览' : ''
+})
+
+// 上传状态
+const uploading = ref(false)
+
+// 拖拽状态
+const isDragOver = ref(false)
+
+// 初始化文件列表
+const initFileList = () => {
+	if (props.modelValue) {
+		if (typeof props.modelValue === 'string') {
+			// 单图上传，字符串格式
+			fileList.value = props.modelValue
+				? [
+						{
+							uid: '-1',
+							name: 'image.png',
+							status: 'done',
+							url: props.modelValue
+						}
+				  ]
+				: []
+		} else if (Array.isArray(props.modelValue)) {
+			// 多图上传，数组格式
+			fileList.value = props.modelValue.map((url, index) => ({
+				uid: `-${index}`,
+				name: `image${index}.png`,
+				status: 'done',
+				url: url
+			}))
+		}
+	} else {
+		fileList.value = []
+	}
+}
+
+// 监听外部值变化
+watch(
+	() => props.modelValue,
+	() => {
+		initFileList()
+	},
+	{ immediate: true }
+)
+
+// 自定义上传
+const customUpload = (options) => {
+	const { file, onProgress, onSuccess, onError } = options
+	const formData = new FormData()
+	formData.append(uploadConfig.filename || 'file', file)
+
+	uploading.value = true
+
+	uploadConfig.apiObj(formData, {
+		onUploadProgress: (progressEvent) => {
+			const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100)
+			onProgress({ percent }, file)
+		}
+	})
+		.then((res) => {
+			const data = uploadConfig.parseData(res)
+			if (data.code === uploadConfig.successCode) {
+				onSuccess(data, file)
+				message.success('上传成功')
+				emit('uploadSuccess', data, file)
+			} else {
+				onError(new Error(data.msg || '上传失败'))
+				message.error(data.msg || '上传失败')
+				emit('uploadError', data.msg || '上传失败', file)
 			}
-		},
-		watch:{
-			modelValue(val){
-				this.value = val
-				this.newFile(val)
-			},
-			value(val){
-				this.$emit('update:modelValue', val)
+		})
+		.catch((error) => {
+			onError(error)
+			message.error('上传失败：' + error.message)
+			emit('uploadError', error.message, file)
+		})
+		.finally(() => {
+			uploading.value = false
+		})
+}
+
+// 上传前校验
+const beforeUpload = async (file) => {
+	// 文件大小校验
+	const maxSizeMB = uploadConfig.maxSize || 10
+	const maxSizeBytes = maxSizeMB * 1024 * 1024
+
+	if (file.size > maxSizeBytes) {
+		message.error(`图片大小不能超过 ${maxSizeMB}MB`)
+		return false
+	}
+
+	// 图片尺寸校验
+	if (props.minWidth || props.maxWidth || props.minHeight || props.maxHeight) {
+		try {
+			const dimensions = await getImageDimensions(file)
+			const { width, height } = dimensions
+
+			if (props.minWidth && width < props.minWidth) {
+				message.error(`图片宽度不能小于 ${props.minWidth}px`)
+				return false
 			}
-		},
-		mounted() {
-			this.value = this.modelValue
-			this.newFile(this.modelValue)
-		},
-		methods: {
-			newFile(url){
-				if(url){
-					this.file = {
-						status: "success",
-						url: url
-					}
-				}else{
-					this.file = null
-				}
-			},
-			cropperSave(){
-				this.$refs.cropper.getCropFile(file => {
-
-					file.uid = this.cropperFile.uid
-					this.cropperFile.raw = file
-
-					this.file = this.cropperFile
-					this.file.tempFile = URL.createObjectURL(this.file.raw)
-					this.$refs.uploader.submit()
-
-				}, this.cropperFile.name, this.cropperFile.type)
-				this.cropperDialogVisible = false
-			},
-			cropperClosed(){
-				URL.revokeObjectURL(this.cropperFile.tempCropperFile)
-				delete this.cropperFile.tempCropperFile
-			},
-			handleRemove(){
-				this.clearFiles()
-			},
-			clearFiles(){
-				URL.revokeObjectURL(this.file.tempFile)
-				this.value = ""
-				this.file = null
-				this.$nextTick(()=>{
-					this.$refs.uploader.clearFiles()
-				})
-			},
-			change(file,files){
-				if(files.length > 1){
-					files.splice(0, 1)
-				}
-				if(this.cropper && file.status=='ready'){
-					const acceptIncludes = ["image/gif", "image/jpeg", "image/png"].includes(file.raw.type)
-					if(!acceptIncludes){
-						this.$notify.warning({
-							title: '上传文件警告',
-							message: '选择的文件非图像类文件'
-						})
-						return false
-					}
-					this.cropperFile = file
-					this.cropperFile.tempCropperFile = URL.createObjectURL(file.raw)
-					this.cropperDialogVisible = true
-					return false
-				}
-				this.file = file
-				if(file.status=='ready'){
-					file.tempFile = URL.createObjectURL(file.raw)
-				}
-			},
-			before(file){
-				const acceptIncludes = this.accept.replace(/\s/g,"").split(",").includes(file.type)
-				if(!acceptIncludes){
-					this.$notify.warning({
-						title: '上传文件警告',
-						message: '选择的文件非图像类文件'
-					})
-					this.clearFiles()
-					return false
-				}
-				const maxSize = file.size / 1024 / 1024 < this.maxSize;
-				if (!maxSize) {
-					this.$message.warning(`上传文件大小不能超过 ${this.maxSize}MB!`);
-					this.clearFiles()
-					return false
-				}
-			},
-			handleExceed(files){
-				const file = files[0]
-				file.uid = genFileId()
-				this.$refs.uploader.handleStart(file)
-			},
-			success(res, file){
-				//释放内存删除blob
-				URL.revokeObjectURL(file.tempFile)
-				delete file.tempFile
-				var os = this.onSuccess(res, file)
-				if(os!=undefined && os==false){
-					this.$nextTick(() => {
-						this.file = null
-						this.value = ""
-					})
-					return false
-				}
-				var response = config.parseData(res)
-				file.url = response.src
-				this.value = file.url
-			},
-			error(err){
-				this.$nextTick(()=>{
-					this.clearFiles()
-				})
-				this.$notify.error({
-					title: '上传文件未成功',
-					message: err
-				})
-			},
-			request(param){
-				var apiObj = config.apiObj;
-				if(this.apiObj){
-					apiObj = this.apiObj;
-				}
-				const data = new FormData();
-				data.append(param.filename, param.file);
-				for (const key in param.data) {
-					data.append(key, param.data[key]);
-				}
-				apiObj.post(data, {
-					onUploadProgress: e => {
-						const complete = parseInt(((e.loaded / e.total) * 100) | 0, 10)
-						param.onProgress({percent: complete})
-					}
-				}).then(res => {
-					var response = config.parseData(res);
-					if(response.code == config.successCode){
-						param.onSuccess(res)
-					}else{
-						param.onError(response.msg || "未知错误")
-					}
-				}).catch(err => {
-					param.onError(err)
-				})
+			if (props.maxWidth && width > props.maxWidth) {
+				message.error(`图片宽度不能大于 ${props.maxWidth}px`)
+				return false
 			}
+			if (props.minHeight && height < props.minHeight) {
+				message.error(`图片高度不能小于 ${props.minHeight}px`)
+				return false
+			}
+			if (props.maxHeight && height > props.maxHeight) {
+				message.error(`图片高度不能大于 ${props.maxHeight}px`)
+				return false
+			}
+		} catch (error) {
+			message.error('图片尺寸校验失败')
+			return false
 		}
 	}
+
+	return true
+}
+
+// 获取图片尺寸
+const getImageDimensions = (file) => {
+	return new Promise((resolve, reject) => {
+		const img = new Image()
+		const reader = new FileReader()
+
+		reader.onload = (e) => {
+			img.src = e.target.result
+			img.onload = () => {
+				resolve({ width: img.width, height: img.height })
+			}
+			img.onerror = reject
+		}
+		reader.onerror = reject
+		reader.readAsDataURL(file)
+	})
+}
+
+// 处理预览
+const handlePreview = async (file) => {
+	if (!file.url && !file.preview) {
+		file.preview = await getBase64(file.originFileObj)
+	}
+	previewImage.value = file.url || file.preview
+	previewVisible.value = true
+	emit('preview', file)
+}
+
+// 获取Base64
+const getBase64 = (file) => {
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader()
+		reader.readAsDataURL(file)
+		reader.onload = () => resolve(reader.result)
+		reader.onerror = (error) => reject(error)
+	})
+}
+
+// 处理文件列表变化
+const handleChange = ({ fileList: newFileList }) => {
+	// 更新文件列表，确保上传成功的文件有正确的 url
+	const updatedFileList = newFileList.map((file) => {
+		// 如果文件上传成功且有响应数据但没有 url，则设置 url
+		if (file.status === 'done' && file.response?.src && !file.url) {
+			return {
+				...file,
+				url: file.response.src
+			}
+		}
+		return file
+	})
+
+	fileList.value = updatedFileList
+
+	// 过滤掉失败的文件
+	const validFileList = updatedFileList.filter((file) => file.status !== 'error')
+
+	// 提取成功的文件URL
+	const successFiles = validFileList
+		.filter((file) => file.status === 'done' && (file.url || file.response?.src))
+		.map((file) => file.url || file.response?.src)
+
+	// 触发更新事件
+	if (props.returnUrl) {
+		// 返回URL字符串或数组
+		const value = props.maxCount === 1 ? successFiles[0] || '' : successFiles
+		emit('update:modelValue', value)
+		emit('change', value, validFileList)
+	} else {
+		// 返回完整文件列表
+		emit('update:modelValue', validFileList)
+		emit('change', validFileList)
+	}
+}
+
+// 拖拽相关
+const handleDragEnter = (e) => {
+	e.preventDefault()
+	isDragOver.value = true
+}
+
+const handleDragLeave = (e) => {
+	e.preventDefault()
+	isDragOver.value = false
+}
+
+const handleDrop = (e) => {
+	e.preventDefault()
+	isDragOver.value = false
+}
+
+// 取消预览
+const handleCancel = () => {
+	previewVisible.value = false
+}
 </script>
 
 <style scoped>
-	.el-form-item.is-error .sc-upload .el-upload--picture-card {border-color: var(--el-color-danger);}
-	.sc-upload .el-upload--picture-card {border-radius: 0;}
+.image-upload {
+	width: 100%;
+}
 
-	.sc-upload .uploader,.sc-upload:deep(.el-upload) {width: 100%;height: 100%;}
+.upload-area {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	height: 100%;
+}
 
-	.sc-upload__img {width: 100%;height: 100%;position: relative;}
-	.sc-upload__img .image {width: 100%;height: 100%;}
-	.sc-upload__img-actions {position: absolute;top:0;right: 0;display: none;}
-	.sc-upload__img-actions span {display: flex;justify-content: center;align-items: center;width: 25px;height:25px;cursor: pointer;color: #fff;}
-	.sc-upload__img-actions span i {font-size: 12px;}
-	.sc-upload__img-actions .del {background: #F56C6C;}
-	.sc-upload__img:hover .sc-upload__img-actions {display: block;}
-	.sc-upload__img-slot {display: flex;justify-content: center;align-items: center;width: 100%;height: 100%;font-size: 12px;background-color: var(--el-fill-color-lighter);}
+.upload-icon {
+	font-size: 24px;
+	color: rgba(0, 0, 0, 0.45);
+}
 
-	.sc-upload__uploading {width: 100%;height: 100%;position: relative;}
-	.sc-upload__progress {position: absolute;width: 100%;height: 100%;display: flex;justify-content: center;align-items: center;background-color: var(--el-overlay-color-lighter);z-index: 1;padding:10px;}
-	.sc-upload__progress .el-progress {width: 100%;}
-	.sc-upload__uploading .image {width: 100%;height: 100%;}
+.ant-upload-text {
+	margin-top: 8px;
+	font-size: 12px;
+	color: rgba(0, 0, 0, 0.85);
+}
 
-	.sc-upload .file-empty {width: 100%;height: 100%;display: flex;justify-content: center;align-items: center;flex-direction: column;}
-	.sc-upload .file-empty i {font-size: 28px;}
-	.sc-upload .file-empty h4 {font-size: 12px;font-weight: normal;color: #8c939d;margin-top: 8px;}
+.ant-upload-tip {
+	margin-top: 4px;
+	font-size: 10px;
+	color: rgba(0, 0, 0, 0.45);
+	line-height: 1.4;
+}
 
-	.sc-upload.sc-upload-round {border-radius: 50%;overflow: hidden;}
-	.sc-upload.sc-upload-round .el-upload--picture-card {border-radius: 50%;}
-	.sc-upload.sc-upload-round .sc-upload__img-actions {top: auto;left: 0;right: 0;bottom: 0;}
-	.sc-upload.sc-upload-round .sc-upload__img-actions span {width: 100%;}
+.drag-over {
+	border: 2px dashed #1890ff;
+	background-color: rgba(24, 144, 255, 0.05);
+}
+
+.drag-over .upload-icon {
+	color: #1890ff;
+}
 </style>

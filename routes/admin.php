@@ -17,31 +17,41 @@ Route::name('auth.')->prefix('auth')->middleware(['auth.check:admin'])->group(fu
 
 	Route::controller(App\Http\Controllers\Admin\Auth\Users::class)->prefix('users')->name('users.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/detail', 'detail')->name('detail');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::put('/uprole', 'uprole')->name('uprole');
 		Route::put('/passwd', 'passwd')->name('passwd');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::post('/batchDelete', 'batchDelete')->name('batchDelete');
+		Route::put('/batchUpdateStatus', 'batchUpdateStatus')->name('batchUpdateStatus');
 	});
 	Route::controller(App\Http\Controllers\Admin\Auth\Menu::class)->prefix('menu')->name('menu.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/tree', 'tree')->name('tree');
+		Route::get('/detail', 'detail')->name('detail');
 		Route::get('/my', 'my')->name('my');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::post('/batchDelete', 'batchDelete')->name('batchDelete');
 	});
 	Route::controller(App\Http\Controllers\Admin\Auth\Role::class)->prefix('role')->name('role.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/detail', 'detail')->name('detail');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::put('/auth', 'auth')->name('auth');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::post('/batchDelete', 'batchDelete')->name('batchDelete');
 	});
 	Route::controller(App\Http\Controllers\Admin\Auth\Department::class)->prefix('department')->name('department.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/tree', 'tree')->name('tree');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::post('/batchDelete', 'batchDelete')->name('batchDelete');
 	});
 });
 
@@ -62,39 +72,66 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 	Route::controller(App\Http\Controllers\Admin\System\Log::class)->prefix('log')->name('log.')->group(function () {
 		Route::get('/index', 'index')->name('index');
 		Route::get('/my', 'my')->name('my');
+		Route::get('/detail', 'detail')->name('detail');
 		Route::post('/clear', 'clear')->name('clear');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::get('/statistics', 'statistics')->name('statistics');
+		Route::get('/trend', 'trend')->name('trend');
+		Route::get('/heatmap', 'heatmap')->name('heatmap');
+		Route::get('/methods', 'methods')->name('methods');
+		Route::get('/export', 'export')->name('export');
 	});
 	Route::controller(App\Http\Controllers\Admin\System\Setting::class)->prefix('setting')->name('setting.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/detail', 'detail')->name('detail');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::put('/save', 'save')->name('save');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::delete('/batchDelete', 'batchDelete')->name('batchDelete');
 		Route::get('/fields', 'fields')->name('fields');
+		Route::get('/groups', 'groups')->name('groups');
+		Route::get('/types', 'types')->name('types');
+		Route::put('/batchSort', 'batchSort')->name('batchSort');
+		Route::get('/statistics', 'statistics')->name('statistics');
 	});
 	Route::controller(App\Http\Controllers\Admin\System\Dict::class)->prefix('dict')->name('dict.')->group(function () {
 		Route::get('/all', 'all')->name('all');
 		Route::get('/lists', 'lists')->name('lists');
 		Route::get('/category', 'category')->name('category');
+		Route::get('/tree', 'tree')->name('tree');
+		Route::post('/add', 'add')->name('add');
+		Route::put('/edit', 'edit')->name('edit');
+		Route::delete('/delete', 'delete')->name('delete');
 		Route::post('/addcate', 'addcate')->name('addcate');
 		Route::put('/editcate', 'editcate')->name('editcate');
 		Route::delete('/deletecate', 'deletecate')->name('deletecate');
-		Route::post('/add', 'add')->name('add');
-		Route::put('/edit', 'edit')->name('edit');
-		Route::delete('/delete', 'delete')->name('delete');
+		Route::get('/statistics', 'statistics')->name('statistics');
+		Route::put('/batchUpdateStatus', 'batchUpdateStatus')->name('batchUpdateStatus');
 	});
 	Route::controller(App\Http\Controllers\Admin\System\Area::class)->prefix('area')->name('area.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/tree', 'tree')->name('tree');
+		Route::get('/children', 'children')->name('children');
+		Route::get('/detail', 'detail')->name('detail');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::get('/path', 'path')->name('path');
+		Route::get('/statistics', 'statistics')->name('statistics');
+		Route::put('/batchUpdateStatus', 'batchUpdateStatus')->name('batchUpdateStatus');
 	});
 	Route::controller(App\Http\Controllers\Admin\System\Client::class)->prefix('client')->name('client.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/detail', 'detail')->name('detail');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::put('/resetSecret', 'resetSecret')->name('resetSecret');
+		Route::put('/resetCredentials', 'resetCredentials')->name('resetCredentials');
+		Route::put('/activate', 'activate')->name('activate');
+		Route::put('/deactivate', 'deactivate')->name('deactivate');
+		Route::get('/statistics', 'statistics')->name('statistics');
 	});
 	Route::controller(App\Http\Controllers\Admin\System\Menu::class)->prefix('menu')->name('menu.')->group(function () {
 		Route::get('/index', 'index')->name('index');
@@ -102,22 +139,29 @@ Route::name('system.')->prefix('system')->middleware(['auth.check:admin'])->grou
 		Route::put('/edit', 'edit')->name('edit');
 		Route::delete('/delete', 'delete')->name('delete');
 	});
-	Route::controller(App\Http\Controllers\Admin\System\Modules::class)->prefix('modules')->name('modules.')->group(function () {
-		Route::get('/index', 'index')->name('index');
-		Route::post('/update', 'update')->name('update');
-	});
 	Route::controller(App\Http\Controllers\Admin\System\Tasks::class)->prefix('tasks')->name('tasks.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/detail', 'detail')->name('detail');
+		Route::get('/statistics', 'statistics')->name('statistics');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
+		Route::put('/updateStatus', 'updateStatus')->name('updateStatus');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::delete('/batchDelete', 'batchDelete')->name('batchDelete');
 	});
 
 	Route::controller(App\Http\Controllers\Admin\System\Crontab::class)->prefix('crontab')->name('crontab.')->group(function () {
 		Route::get('/index', 'index')->name('index');
+		Route::get('/detail', 'detail')->name('detail');
+		Route::get('/statistics', 'statistics')->name('statistics');
+		Route::get('/parseExpression', 'parseExpression')->name('parseExpression');
+		Route::get('/types', 'types')->name('types');
 		Route::post('/add', 'add')->name('add');
 		Route::put('/edit', 'edit')->name('edit');
 		Route::put('/reload', 'reload')->name('reload');
+		Route::put('/execute', 'execute')->name('execute');
 		Route::delete('/delete', 'delete')->name('delete');
+		Route::delete('/batchDelete', 'batchDelete')->name('batchDelete');
+		Route::put('/batchUpdateStatus', 'batchUpdateStatus')->name('batchUpdateStatus');
 	});
 });

@@ -1,409 +1,546 @@
-<!--
- * @Descripttion: 数据表格组件
- * @version: 1.10
- * @Author: sakuya
- * @Date: 2021年11月29日21:51:15
- * @LastEditors: sakuya
- * @LastEditTime: 2022年6月4日17:35:26
--->
-
 <template>
-	<div class="scTable" :style="{'height':_height}" ref="scTableMain" v-loading="loading">
-		<div class="scTable-table" :style="{'height':_table_height}">
-			<el-table v-bind="$attrs" :data="tableData" :row-key="rowKey" :key="toggleIndex" ref="scTable" :height="height=='auto'?null:'100%'" :size="config.size" :border="config.border" :stripe="config.stripe" :summary-method="remoteSummary?remoteSummaryMethod:summaryMethod" @sort-change="sortChange" @filter-change="filterChange">
-				<slot></slot>
-				<template v-for="(item, index) in userColumn" :key="index">
-					<el-table-column v-if="!item.hide" :column-key="item.prop" :label="item.label" :prop="item.prop" :width="item.width" :sortable="item.sortable" :fixed="item.fixed" :filters="item.filters" :filter-method="remoteFilter||!item.filters?null:filterHandler" :show-overflow-tooltip="item.showOverflowTooltip">
-						<template #default="scope">
-							<slot :name="item.prop" v-bind="scope">
-								{{scope.row[item.prop]}}
-							</slot>
-						</template>
-					</el-table-column>
+	<div class="sc-table" ref="tableWrapper">
+		<!-- 表格内容 -->
+		<div class="sc-table-content" ref="tableContent">
+			<a-table :columns="tableColumns" :data-source="dataSource" :loading="loading" :pagination="false"
+				:row-key="rowKey" :row-selection="rowSelection" :scroll="scroll" :bordered="tableSettings.bordered"
+				:size="tableSettings.size" :show-header="showHeader" :locale="locale" @change="handleTableChange"
+				@resizeColumn="handleResizeColumn">
+				<!-- 自定义单元格内容 -->
+				<template #bodyCell="{ text, record, index, column }">
+					<!-- 序号列 -->
+					<template v-if="column.dataIndex === '_index'">
+						{{ getTableIndex(index) }}
+					</template>
+					<!-- 自定义插槽 -->
+					<template v-else-if="column.slot">
+						<slot :name="column.slot || column.dataIndex" :text="text" :record="record" :index="index"
+							:column="column"></slot>
+					</template>
 				</template>
-				<el-table-column min-width="1"></el-table-column>
-				<template #empty>
-					<el-empty :description="emptyText" :image-size="100"></el-empty>
+
+				<!-- 空状态 -->
+				<template #emptyText>
+					<a-empty :image="Empty.PRESENTED_IMAGE_SIMPLE" :description="emptyText" />
 				</template>
-			</el-table>
+			</a-table>
 		</div>
-		<div class="scTable-page" v-if="!hidePagination || !hideDo">
-			<div class="scTable-pagination">
-				<el-pagination v-if="!hidePagination" background :layout="paginationLayout" :total="total" :page-size="scPageSize" :page-sizes="pageSizes" v-model:currentPage="currentPage" @current-change="paginationChange" @update:page-size="pageSizeChange"></el-pagination>
+
+		<!-- 工具栏 -->
+		<div v-if="showToolbar" class="sc-table-tool">
+			<div class="tool-left">
+				<a-pagination v-bind="pagination" @change="handlePaginationChange"
+					@showSizeChange="handlePaginationChange" />
 			</div>
-			<div class="scTable-do" v-if="!hideDo">
-				<el-button v-if="!hideRefresh" @click="refresh" icon="el-icon-refresh" circle style="margin-left:15px"></el-button>
-				<el-popover v-if="column" placement="top" title="列设置" :width="500" trigger="click" :hide-after="0" @show="customColumnShow=true" @after-leave="customColumnShow=false">
-					<template #reference>
-						<el-button icon="el-icon-set-up" circle style="margin-left:15px"></el-button>
-					</template>
-					<columnSetting v-if="customColumnShow" ref="columnSetting" @userChange="columnSettingChange" @save="columnSettingSave" @back="columnSettingBack" :column="userColumn"></columnSetting>
-				</el-popover>
-				<el-popover v-if="!hideSetting" placement="top" title="表格设置" :width="400" trigger="click" :hide-after="0">
-					<template #reference>
-						<el-button icon="el-icon-setting" circle style="margin-left:15px"></el-button>
-					</template>
-					<el-form label-width="80px" label-position="left">
-						<el-form-item label="表格尺寸">
-							<el-radio-group v-model="config.size" @change="configSizeChange">
-								<el-radio-button value="large">大</el-radio-button>
-								<el-radio-button value="default">正常</el-radio-button>
-								<el-radio-button value="small">小</el-radio-button>
-							</el-radio-group>
-						</el-form-item>
-						<el-form-item label="样式">
-							<el-checkbox v-model="config.border" label="纵向边框"></el-checkbox>
-							<el-checkbox v-model="config.stripe" label="斑马纹"></el-checkbox>
-						</el-form-item>
-					</el-form>
-				</el-popover>
+			<div class="tool-right">
+				<!-- 右侧工具栏插槽 -->
+				<slot name="toolRight"></slot>
+				<!-- 刷新按钮 -->
+				<a-tooltip v-if="showRefresh" title="刷新">
+					<a-button shape="circle" :loading="loading" @click="handleRefresh">
+						<template #icon>
+							<SyncOutlined />
+						</template>
+					</a-button>
+				</a-tooltip>
+
+				<!-- 表格设置按钮 -->
+				<a-tooltip v-if="showColumnSetting" title="表格设置">
+					<a-popover v-model:open="tableSettingVisible" placement="topRight" trigger="click" :width="240">
+						<template #content>
+							<div class="table-setting">
+								<div class="table-setting-header">
+									<span>表格设置</span>
+								</div>
+								<div class="table-setting-body">
+									<!-- 边框设置 -->
+									<div class="setting-item">
+										<span class="setting-label">显示边框</span>
+										<a-switch v-model:checked="tableSettings.bordered" size="small" />
+									</div>
+									<!-- 表格大小 -->
+									<div class="setting-item">
+										<span class="setting-label">表格大小</span>
+										<a-radio-group v-model:value="tableSettings.size" size="small"
+											button-style="solid">
+											<a-radio-button value="small">小</a-radio-button>
+											<a-radio-button value="middle">中</a-radio-button>
+											<a-radio-button value="large">大</a-radio-button>
+										</a-radio-group>
+									</div>
+								</div>
+							</div>
+						</template>
+						<a-button shape="circle">
+							<template #icon>
+								<TableOutlined />
+							</template>
+						</a-button>
+					</a-popover>
+				</a-tooltip>
+
+				<!-- 列设置按钮 -->
+				<a-tooltip v-if="showColumnSetting" title="列设置">
+					<a-popover v-model:open="columnSettingVisible" placement="topRight" trigger="click">
+						<template #content>
+							<div class="column-setting">
+								<div class="column-setting-header">
+									<span>显示与排序</span>
+								</div>
+								<div class="column-setting-list">
+									<div v-for="(colKey, index) in sortedColumns" :key="colKey"
+										class="column-setting-item" :class="{ dragging: draggingIndex === index }"
+										draggable="true" @dragstart="handleDragStart(index, $event)"
+										@dragover="handleDragOver(index, $event)" @dragend="handleDragEnd"
+										@drop="handleDrop(index)">
+										<HolderOutlined class="drag-handle" />
+										<a-checkbox :checked="visibleColumns.includes(colKey)"
+											@change="(e) => toggleColumn(colKey, e.target.checked)">
+											{{ getColumnTitle(colKey) }}
+										</a-checkbox>
+									</div>
+								</div>
+							</div>
+						</template>
+						<a-button shape="circle">
+							<template #icon>
+								<HolderOutlined />
+							</template>
+						</a-button>
+					</a-popover>
+				</a-tooltip>
 			</div>
 		</div>
 	</div>
 </template>
 
-<script>
-	import config from "@/config/table";
-	import columnSetting from './columnSetting'
+<script setup>
+import { ref, computed, watch, reactive, useTemplateRef, onMounted, onBeforeUnmount } from 'vue'
+import { Empty } from 'ant-design-vue'
 
-	export default {
-		name: 'scTable',
-		components: {
-			columnSetting
-		},
-		props: {
-			tableName: { type: String, default: "" },
-			apiObj: { type: Object, default: () => {} },
-			params: { type: Object, default: () => ({}) },
-			data: { type: Object, default: () => {} },
-			height: { type: [String,Number], default: "100%" },
-			size: { type: String, default: "small" },
-			border: { type: Boolean, default: true },
-			stripe: { type: Boolean, default: false },
-			pageSize: { type: Number, default: config.pageSize },
-			pageSizes: { type: Array, default: config.pageSizes },
-			rowKey: { type: String, default: "" },
-			summaryMethod: { type: Function, default: null },
-			column: { type: Object, default: () => {} },
-			remoteSort: { type: Boolean, default: false },
-			remoteFilter: { type: Boolean, default: false },
-			remoteSummary: { type: Boolean, default: false },
-			hidePagination: { type: Boolean, default: false },
-			hideDo: { type: Boolean, default: false },
-			hideRefresh: { type: Boolean, default: false },
-			hideSetting: { type: Boolean, default: false },
-			paginationLayout: { type: String, default: config.paginationLayout },
-		},
-		watch: {
-			//监听从props里拿到值了
-			data(){
-				this.tableData = this.data;
-				this.total = this.tableData.length;
-			},
-			apiObj(){
-				this.tableParams = this.params;
-				this.refresh();
-			},
-			column(){
-				this.userColumn=this.column;
-			}
-		},
-		computed: {
-			_height() {
-				return Number(this.height)?Number(this.height)+'px':this.height
-			},
-			_table_height() {
-				return this.hidePagination && this.hideDo ? "100%" : "calc(100% - 50px)"
-			}
-		},
-		data() {
-			return {
-				scPageSize: this.pageSize,
-				isActivat: true,
-				emptyText: "暂无数据",
-				toggleIndex: 0,
-				tableData: [],
-				total: 0,
-				currentPage: 1,
-				prop: null,
-				order: null,
-				loading: false,
-				tableHeight:'100%',
-				tableParams: this.params,
-				userColumn: [],
-				customColumnShow: false,
-				summary: {},
-				config: {
-					size: this.size,
-					border: this.border,
-					stripe: this.stripe
-				}
-			}
-		},
-		mounted() {
-			//判断是否开启自定义列
-			if(this.column){
-				this.getCustomColumn()
-			}else{
-				this.userColumn = this.column
-			}
-			//判断是否静态数据
-			if(this.apiObj){
-				this.getData();
-			}else if(this.data){
-				this.tableData = this.data;
-				this.total = this.tableData.length
-			}
-		},
-		activated(){
-			if(!this.isActivat){
-				this.$refs.scTable.doLayout()
-			}
-		},
-		deactivated(){
-			this.isActivat = false;
-		},
-		methods: {
-			//获取列
-			async getCustomColumn(){
-				const userColumn = await config.columnSettingGet(this.tableName, this.column)
-				this.userColumn = userColumn
-			},
-			//获取数据
-			async getData(){
-				this.tableData = []
-				this.loading = true;
-				var reqData = {
-					[config.request.page]: this.currentPage,
-					[config.request.pageSize]: this.scPageSize,
-					[config.request.prop]: this.prop,
-					[config.request.order]: this.order
-				}
-				if(this.hidePagination){
-					delete reqData[config.request.page]
-					delete reqData[config.request.pageSize]
-				}
-				Object.assign(reqData, this.tableParams)
+defineOptions({
+	name: 'scTable',
+})
 
-				try {
-					var res = await this.apiObj.get(reqData);
-				}catch(error){
-					this.loading = false;
-					this.emptyText = error.statusText;
-					return false;
-				}
+const props = defineProps({
+	// 数据源
+	dataSource: {
+		type: Array,
+		default: () => [],
+	},
+	// 列配置
+	columns: {
+		type: Array,
+		default: () => [],
+		required: true,
+	},
+	// 行的唯一标识
+	rowKey: {
+		type: [String, Function],
+		default: 'id',
+	},
+	// 加载状态
+	loading: {
+		type: Boolean,
+		default: false,
+	},
+	// 分页配置
+	pagination: {
+		type: [Object, Boolean],
+		default: () => ({
+			current: 1,
+			pageSize: 20,
+			total: 0,
+			showSizeChanger: true,
+			showTotal: (total) => `共 ${total} 条`,
+			pageSizeOptions: ['20', '50', '100', '200'],
+		}),
+	},
+	// 行选择配置
+	rowSelection: {
+		type: Object,
+		default: null,
+	},
+	// 表格大小
+	size: {
+		type: String,
+		default: 'middle', // large, middle, small
+	},
+	// 是否显示边框
+	bordered: {
+		type: Boolean,
+		default: false,
+	},
+	// 是否显示表头
+	showHeader: {
+		type: Boolean,
+		default: true,
+	},
+	// 本地化配置
+	locale: {
+		type: Object,
+		default: () => ({}),
+	},
+	// 是否显示序号列
+	showIndex: {
+		type: Boolean,
+		default: false,
+	},
+	// 序号列宽度
+	indexColumnWidth: {
+		type: Number,
+		default: 100,
+	},
+	// 序号列标题
+	indexTitle: {
+		type: String,
+		default: '序号',
+	},
+	// 是否显示工具栏
+	showToolbar: {
+		type: Boolean,
+		default: true,
+	},
+	// 是否显示刷新按钮
+	showRefresh: {
+		type: Boolean,
+		default: true,
+	},
+	// 是否显示列设置
+	showColumnSetting: {
+		type: Boolean,
+		default: true,
+	},
+	// 空状态文字
+	emptyText: {
+		type: String,
+		default: '暂无数据',
+	},
+})
 
-				try {
-					var response = config.parseData(res);
-				}catch(error){
-					this.loading = false;
-					this.emptyText = "数据格式错误";
-					return false;
-				}
+const tableContent = useTemplateRef('tableContent')
+const tableWrapper = useTemplateRef('tableWrapper')
+let scroll = ref({
+	scrollToFirstRowOnChange: true,
+	x: 'max-content',
+	y: true,
+})
 
-				if(response.code != config.successCode){
-					this.loading = false;
-					this.emptyText = response.msg;
-				}else{
-					this.emptyText = "暂无数据";
-					if(this.hidePagination){
-						this.tableData = response.data || [];
-					}else{
-						this.tableData = response.rows || [];
-					}
-					this.total = response.total || 0;
-					this.summary = response.summary || {};
-					this.loading = false;
-				}
-				// this.$refs.scTable.setScrollTop(0)
-				this.$emit('dataChange', res, this.tableData)
-			},
-			//分页点击
-			paginationChange(){
-				this.getData();
-			},
-			//条数变化
-			pageSizeChange(size){
-				this.scPageSize = size
-				this.getData();
-			},
-			//刷新数据
-			refresh(){
-				this.$refs.scTable.clearSelection();
-				this.getData();
-			},
-			//更新数据 合并上一次params
-			upData(params, page=1){
-				this.currentPage = page;
-				this.$refs.scTable.clearSelection();
-				Object.assign(this.tableParams, params || {})
-				this.getData()
-			},
-			//重载数据 替换params
-			reload(params, page=1){
-				this.currentPage = page;
-				this.tableParams = params || {}
-				this.$refs.scTable.clearSelection();
-				this.$refs.scTable.clearSort()
-				this.$refs.scTable.clearFilter()
-				this.getData()
-			},
-			//自定义变化事件
-			columnSettingChange(userColumn){
-				this.userColumn = userColumn;
-				this.toggleIndex += 1;
-			},
-			//自定义列保存
-			async columnSettingSave(userColumn){
-				this.$refs.columnSetting.isSave = true
-				try {
-					await config.columnSettingSave(this.tableName, userColumn)
-				}catch(error){
-					this.$message.error('保存失败')
-					this.$refs.columnSetting.isSave = false
-				}
-				this.$message.success('保存成功')
-				this.$refs.columnSetting.isSave = false
-			},
-			//自定义列重置
-			async columnSettingBack(){
-				this.$refs.columnSetting.isSave = true
-				try {
-					const column = await config.columnSettingReset(this.tableName, this.column)
-					this.userColumn = column
-					this.$refs.columnSetting.usercolumn = JSON.parse(JSON.stringify(this.userColumn||[]))
-				}catch(error){
-					this.$message.error('重置失败')
-					this.$refs.columnSetting.isSave = false
-				}
-				this.$refs.columnSetting.isSave = false
-			},
-			//排序事件
-			sortChange(obj){
-				if(!this.remoteSort){
-					return false
-				}
-				if(obj.column && obj.prop){
-					this.prop = obj.prop
-					this.order = obj.order
-				}else{
-					this.prop = null
-					this.order = null
-				}
-				this.getData()
-			},
-			//本地过滤
-			filterHandler(value, row, column){
-				const property = column.property;
-				return row[property] === value;
-			},
-			//过滤事件
-			filterChange(filters){
-				if(!this.remoteFilter){
-					return false
-				}
-				Object.keys(filters).forEach(key => {
-					filters[key] = filters[key].join(',')
-				})
-				this.upData(filters)
-			},
-			//远程合计行处理
-			remoteSummaryMethod(param){
-				const {columns} = param
-				const sums = []
-				columns.forEach((column, index) => {
-					if(index === 0) {
-						sums[index] = '合计'
-						return
-					}
-					const values =  this.summary[column.property]
-					if(values){
-						sums[index] = values
-					}else{
-						sums[index] = ''
-					}
-				})
-				return sums
-			},
-			configSizeChange(){
-				this.$refs.scTable.doLayout()
-			},
-			//插入行 unshiftRow
-			unshiftRow(row){
-				this.tableData.unshift(row)
-			},
-			//插入行 pushRow
-			pushRow(row){
-				this.tableData.push(row)
-			},
-			//根据key覆盖数据
-			updateKey(row, rowKey=this.rowKey){
-				this.tableData.filter(item => item[rowKey]===row[rowKey] ).forEach(item => {
-					Object.assign(item, row)
-				})
-			},
-			//根据index覆盖数据
-			updateIndex(row, index){
-				Object.assign(this.tableData[index], row)
-			},
-			//根据index删除
-			removeIndex(index){
-				this.tableData.splice(index, 1)
-			},
-			//根据index批量删除
-			removeIndexes(indexes=[]){
-				indexes.forEach(index => {
-					this.tableData.splice(index, 1)
-				})
-			},
-			//根据key删除
-			removeKey(key, rowKey=this.rowKey){
-				this.tableData.splice(this.tableData.findIndex(item => item[rowKey]===key), 1)
-			},
-			//根据keys批量删除
-			removeKeys(keys=[], rowKey=this.rowKey){
-				keys.forEach(key => {
-					this.tableData.splice(this.tableData.findIndex(item => item[rowKey]===key), 1)
-				})
-			},
-			//原生方法转发
-			clearSelection(){
-				this.$refs.scTable.clearSelection()
-			},
-			toggleRowSelection(row, selected){
-				this.$refs.scTable.toggleRowSelection(row, selected)
-			},
-			toggleAllSelection(){
-				this.$refs.scTable.toggleAllSelection()
-			},
-			toggleRowExpansion(row, expanded){
-				this.$refs.scTable.toggleRowExpansion(row, expanded)
-			},
-			setCurrentRow(row){
-				this.$refs.scTable.setCurrentRow(row)
-			},
-			clearSort(){
-				this.$refs.scTable.clearSort()
-			},
-			clearFilter(columnKey){
-				this.$refs.scTable.clearFilter(columnKey)
-			},
-			doLayout(){
-				this.$refs.scTable.doLayout()
-			},
-			sort(prop, order){
-				this.$refs.scTable.sort(prop, order)
+onMounted(() => {
+	updateTableHeight()
+})
+
+const updateTableHeight = () => {
+	if (tableContent.value) {
+		const tableHeight = tableContent.value.clientHeight - 56
+		scroll.value.y = tableHeight > 0 ? tableHeight : 400
+	}
+}
+
+// 根据表格宽度优化横向滚动配置
+watch(
+	[() => props.columns, () => props.showIndex, tableContent],
+	() => {
+		// 如果列有固定宽度且总宽度较大，使用max-content
+		// 否则使用true让表格自适应
+		const hasFixedColumns = props.columns.some((col) => col.width)
+		if (hasFixedColumns || props.showIndex) {
+			scroll.value.x = 'max-content'
+		} else {
+			scroll.value.x = true
+		}
+	},
+	{ immediate: true, deep: true },
+)
+
+// 表格设置状态
+const tableSettings = reactive({
+	bordered: props.bordered,
+	size: props.size,
+})
+
+// 监听props变化
+watch(
+	() => props.bordered,
+	(val) => {
+		tableSettings.bordered = val
+	},
+)
+
+watch(
+	() => props.size,
+	(val) => {
+		tableSettings.size = val
+	},
+)
+
+const emit = defineEmits(['refresh', 'change', 'resizeColumn', 'select', 'selectAll', 'selectNone', 'paginationChange'])
+
+// 列设置相关
+const columnSettingVisible = ref(false)
+const tableSettingVisible = ref(false)
+const visibleColumns = ref([])
+const sortedColumns = ref([]) // 排序后的列key数组
+const draggingIndex = ref(-1) // 当前拖拽的索引
+
+// 所有列
+const allColumns = computed(() => {
+	return props.columns.filter((col) => col.dataIndex && col.dataIndex !== '_index')
+})
+
+// 获取列标题
+const getColumnTitle = (colKey) => {
+	const col = allColumns.value.find((c) => (c.dataIndex || c.key) === colKey)
+	return col ? col.title : colKey
+}
+
+// 初始化可见列和排序
+watch(
+	() => props.columns,
+	(newColumns) => {
+		const columnKeys = newColumns.filter((col) => col.dataIndex && col.dataIndex !== '_index').map((col) => col.dataIndex || col.key)
+
+		// 如果是首次初始化，使用原始顺序
+		if (sortedColumns.value.length === 0) {
+			sortedColumns.value = [...columnKeys]
+		} else {
+			// 保留已存在的顺序，添加新列
+			const existingKeys = sortedColumns.value.filter((key) => columnKeys.includes(key))
+			const newKeys = columnKeys.filter((key) => !existingKeys.includes(key))
+			sortedColumns.value = [...existingKeys, ...newKeys]
+		}
+
+		visibleColumns.value = [...sortedColumns.value]
+	},
+	{ immediate: true, deep: true },
+)
+
+// 切换列的显示状态
+const toggleColumn = (colKey, checked) => {
+	if (checked) {
+		if (!visibleColumns.value.includes(colKey)) {
+			visibleColumns.value.push(colKey)
+		}
+	} else {
+		visibleColumns.value = visibleColumns.value.filter((key) => key !== colKey)
+	}
+}
+
+// 拖拽开始
+const handleDragStart = (index, event) => {
+	draggingIndex.value = index
+	event.dataTransfer.effectAllowed = 'move'
+	event.dataTransfer.setData('text/plain', index.toString())
+}
+
+// 拖拽经过
+const handleDragOver = (index, event) => {
+	event.preventDefault()
+	event.dataTransfer.dropEffect = 'move'
+}
+
+// 拖拽结束
+const handleDragEnd = () => {
+	draggingIndex.value = -1
+}
+
+// 拖拽放置
+const handleDrop = (dropIndex) => {
+	if (draggingIndex.value === dropIndex) return
+
+	const draggedKey = sortedColumns.value[draggingIndex.value]
+	const newColumns = [...sortedColumns.value]
+
+	// 移除被拖拽的项
+	newColumns.splice(draggingIndex.value, 1)
+
+	// 插入到新位置
+	newColumns.splice(dropIndex, 0, draggedKey)
+
+	sortedColumns.value = newColumns
+	draggingIndex.value = -1
+}
+
+// 处理刷新
+const handleRefresh = () => {
+	emit('refresh')
+}
+
+// 处理分页变化
+const handlePaginationChange = (page, pageSize) => {
+	emit('paginationChange', { page, pageSize })
+}
+
+// 处理表格变化（排序、筛选）
+const handleTableChange = (filters, sorter, extra) => {
+	emit('change', { filters, sorter, extra })
+}
+
+// 处理列宽调整
+const handleResizeColumn = (width, column) => {
+	emit('resizeColumn', { width, column })
+}
+
+// 获取表格序号
+const getTableIndex = (index) => {
+	const { current = 1, pageSize = 10 } = props.pagination || {}
+	return (current - 1) * pageSize + index + 1
+}
+
+
+// 表格列配置
+const tableColumns = computed(() => {
+	let columns = []
+
+	// 添加序号列
+	if (props.showIndex) {
+		columns.push({
+			title: props.indexTitle,
+			dataIndex: '_index',
+			key: '_index',
+			width: props.indexColumnWidth,
+			align: 'center',
+			fixed: 'left',
+		})
+	}
+
+	// 添加数据列（按排序顺序）
+	sortedColumns.value.forEach((colKey) => {
+		// 过滤掉未显示的列
+		if (!visibleColumns.value.includes(colKey)) {
+			return
+		}
+
+		const col = props.columns.find((c) => (c.dataIndex || c.key) === colKey)
+		if (col) {
+			columns.push({
+				...col,
+				customRender: col.slot ? undefined : col.customRender,
+			})
+		}
+	})
+
+	return columns
+})
+
+// 暴露方法给父组件
+defineExpose({
+	refresh: handleRefresh,
+	getTableIndex,
+})
+</script>
+
+<style scoped lang="scss">
+.sc-table {
+	width: 100%;
+	height: 100%;
+	display: flex;
+	flex-direction: column;
+	background: #fff;
+
+	&-tool {
+		height: 56px;
+		display: flex;
+		flex-direction: row;
+		justify-content: space-between;
+		align-items: center;
+		padding: 0 10px;
+
+		.tool-left,
+		.tool-right {
+			display: flex;
+			flex-direction: row;
+			gap: 8px;
+			align-items: center;
+		}
+	}
+
+	&-content {
+		flex: 1;
+		overflow: hidden;
+		display: flex;
+		flex-direction: column;
+	}
+}
+
+.column-setting {
+	min-width: 200px;
+
+	&-header {
+		padding: 8px 0;
+		font-weight: 500;
+		color: #000;
+		border-bottom: 1px solid #f0f0f0;
+		margin-bottom: 8px;
+	}
+
+	&-list {
+		max-height: 400px;
+		overflow-y: auto;
+	}
+
+	&-item {
+		display: flex;
+		align-items: center;
+		padding: 6px 4px;
+		cursor: move;
+		transition: all 0.2s;
+		border-radius: 4px;
+
+		&:hover {
+			background: #f5f5f5;
+		}
+
+		&.dragging {
+			opacity: 0.5;
+			background: #e6f7ff;
+		}
+
+		.drag-handle {
+			margin-right: 8px;
+			color: #999;
+			cursor: grab;
+			flex-shrink: 0;
+
+			&:active {
+				cursor: grabbing;
+			}
+		}
+
+		:deep(.ant-checkbox-wrapper) {
+			flex: 1;
+			margin: 0;
+		}
+	}
+}
+
+.table-setting {
+	min-width: 200px;
+
+	&-header {
+		padding: 8px 0;
+		font-weight: 500;
+		color: #000;
+		border-bottom: 1px solid #f0f0f0;
+		margin-bottom: 12px;
+	}
+
+	&-body {
+		.setting-item {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			padding: 8px 0;
+
+			&:not(:last-child) {
+				border-bottom: 1px dashed #f0f0f0;
+			}
+
+			.setting-label {
+				color: #666;
+				font-size: 14px;
 			}
 		}
 	}
-</script>
-
-<style scoped>
-	.scTable {}
-	.scTable-table {height: calc(100% - 50px);}
-	.scTable-page {height:50px;display: flex;align-items: center;justify-content: space-between;padding:0 15px;}
-	.scTable-do {white-space: nowrap;}
-	.scTable:deep(.el-table__footer) .cell {font-weight: bold;}
-	.scTable:deep(.el-table__body-wrapper) .el-scrollbar__bar.is-horizontal {height: 12px;border-radius: 12px;}
-	.scTable:deep(.el-table__body-wrapper) .el-scrollbar__bar.is-vertical {width: 12px;border-radius: 12px;}
+}
 </style>

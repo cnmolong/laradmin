@@ -1,188 +1,201 @@
 <template>
-	<div class="login_bg">
-		<div class="login_adv" style="background-image: url(/static/images/auth_banner.jpg);">
-			<div class="login_adv__title">
-			</div>
-			<div class="login_adv__mask"></div>
-			<div class="login_adv__bottom">
-				© {{$CONFIG.APP_NAME}} {{$CONFIG.APP_VER}}
-			</div>
+	<div class="auth-container">
+		<div class="tech-decoration">
+			<div class="tech-circle"></div>
+			<div class="tech-circle"></div>
+			<div class="tech-circle"></div>
 		</div>
-		<div class="login_main">
-			<div class="login_config">
-				<el-button :icon="config.dark?'el-icon-sunny':'el-icon-moon'" circle type="info" @click="configDark"></el-button>
-				<el-dropdown trigger="click" placement="bottom-end" @command="configLang">
-					<el-button circle>
-						<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" aria-hidden="true" role="img" width="1em" height="1em" preserveAspectRatio="xMidYMid meet" viewBox="0 0 512 512"><path d="M478.33 433.6l-90-218a22 22 0 0 0-40.67 0l-90 218a22 22 0 1 0 40.67 16.79L316.66 406h102.67l18.33 44.39A22 22 0 0 0 458 464a22 22 0 0 0 20.32-30.4zM334.83 362L368 281.65L401.17 362z" fill="currentColor"></path><path d="M267.84 342.92a22 22 0 0 0-4.89-30.7c-.2-.15-15-11.13-36.49-34.73c39.65-53.68 62.11-114.75 71.27-143.49H330a22 22 0 0 0 0-44H214V70a22 22 0 0 0-44 0v20H54a22 22 0 0 0 0 44h197.25c-9.52 26.95-27.05 69.5-53.79 108.36c-31.41-41.68-43.08-68.65-43.17-68.87a22 22 0 0 0-40.58 17c.58 1.38 14.55 34.23 52.86 83.93c.92 1.19 1.83 2.35 2.74 3.51c-39.24 44.35-77.74 71.86-93.85 80.74a22 22 0 1 0 21.07 38.63c2.16-1.18 48.6-26.89 101.63-85.59c22.52 24.08 38 35.44 38.93 36.1a22 22 0 0 0 30.75-4.9z" fill="currentColor"></path></svg>
-					</el-button>
-					<template #dropdown>
-						<el-dropdown-menu>
-							<el-dropdown-item v-for="item in lang" :key="item.value" :command="item" :class="{'selected':config.lang==item.value}">{{item.name}}</el-dropdown-item>
-						</el-dropdown-menu>
-					</template>
-				</el-dropdown>
+
+		<div class="auth-card">
+			<div class="auth-header">
+				<h1 class="auth-title">欢迎回来</h1>
+				<p class="auth-subtitle">登录您的账户继续探索科技世界</p>
 			</div>
-			<div class="login-form">
-				<div class="login-header">
-					<div class="logo">
-						<img :alt="$CONFIG.APP_NAME" :src="'/static/images/logo.png'">
-						<label>{{$CONFIG.APP_NAME}}</label>
-					</div>
+
+			<a-form ref="loginFormRef" :model="loginForm" :rules="loginRules" class="auth-form" @finish="handleLogin" layout="vertical">
+				<a-form-item name="username">
+					<a-input v-model:value="loginForm.username" placeholder="请输入用户名/邮箱" size="large">
+						<template #prefix>
+							<UserOutlined />
+						</template>
+					</a-input>
+				</a-form-item>
+
+				<a-form-item name="password">
+					<a-input-password v-model:value="loginForm.password" placeholder="请输入密码" size="large" @pressEnter="handleLogin">
+						<template #prefix>
+							<LockOutlined />
+						</template>
+					</a-input-password>
+				</a-form-item>
+
+				<div class="auth-links">
+					<a-checkbox v-model:checked="loginForm.rememberMe" class="remember-me"> 记住我 </a-checkbox>
+					<router-link to="/reset-password" class="forgot-password"> 忘记密码？ </router-link>
 				</div>
-				<el-tabs>
-					<el-tab-pane :label="$t('login.accountLogin')" lazy>
-						<password-form></password-form>
-					</el-tab-pane>
-					<el-tab-pane :label="$t('login.mobileLogin')" lazy v-if="false">
-						<phone-form></phone-form>
-					</el-tab-pane>
-				</el-tabs>
-				<template v-if="$CONFIG.MY_SHOW_LOGIN_OAUTH">
-					<el-divider>{{ $t('login.signInOther') }}</el-divider>
-					<div class="login-oauth">
-						<el-button type="success" icon="sc-icon-wechat" circle @click="wechatLogin"></el-button>
-					</div>
-				</template>
+
+				<a-form-item>
+					<a-button type="primary" :loading="loading" size="large" html-type="submit" block>
+						{{ loading ? '登录中...' : '登录' }}
+					</a-button>
+				</a-form-item>
+			</a-form>
+
+			<div class="auth-footer">
+				<p class="auth-footer-text">
+					还没有账户？
+					<router-link to="/userRegister" class="auth-link"> 立即注册 </router-link>
+				</p>
 			</div>
 		</div>
 	</div>
-	<el-dialog v-model="showWechatLogin" :title="$t('login.wechatLoginTitle')" :width="400" destroy-on-close>
-		<div class="qrCodeLogin">
-			<sc-qr-code class="qrCode" :text="WechatLoginCode" :size="200"></sc-qr-code>
-			<p class="msg">{{$tc('login.wechatLoginMsg', 1)}}<br/>{{$tc('login.wechatLoginMsg', 2)}}</p>
-			<div class="qrCodeLogin-result" v-if="isWechatLoginResult">
-				<el-result icon="success" :title="$tc('login.wechatLoginResult', 1)" :sub-title="$tc('login.wechatLoginResult', 2)"></el-result>
-			</div>
-		</div>
-	</el-dialog>
 </template>
 
-<script>
-	import passwordForm from './components/passwordForm'
-	import phoneForm from './components/phoneForm'
+<script setup>
+import { reactive, ref } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { message } from 'ant-design-vue'
+import { UserOutlined, LockOutlined } from '@ant-design/icons-vue'
+import { useUserStore } from '@/stores/modules/user'
+import auth from '@/api/auth'
+import config from '@/config'
+import system from '@/api/system'
+import '@/assets/style/auth.scss'
 
-	export default {
-		components: {
-			passwordForm,
-			phoneForm
-		},
-		data() {
-			return {
-				config: {
-					lang: this.$TOOL.data.get('APP_LANG') || this.$CONFIG.LANG,
-					dark: this.$TOOL.data.get('APP_DARK') || false
-				},
-				lang: [
-					{
-						name: '简体中文',
-						value: 'zh-cn',
-					},
-					{
-						name: 'English',
-						value: 'en',
-					}
-				],
-				WechatLoginCode: "",
-				showWechatLogin: false,
-				isWechatLoginResult: false
-			}
-		},
-		watch:{
-			'config.dark'(val){
-				if(val){
-					document.documentElement.classList.add("dark")
-					this.$TOOL.data.set("APP_DARK", val)
-				}else{
-					document.documentElement.classList.remove("dark")
-					this.$TOOL.data.remove("APP_DARK")
-				}
-			},
-			'config.lang'(val){
-				this.$i18n.locale = val
-				this.$TOOL.data.set("APP_LANG", val)
-			}
-		},
-		created: function() {
-			this.$TOOL.data.remove("TOKEN")
-			this.$TOOL.data.remove("USER_INFO")
-			this.$TOOL.data.remove("MENU")
-			this.$TOOL.data.remove("PERMISSIONS")
-			this.$TOOL.data.remove("grid")
-			this.$store.commit("clearViewTags")
-			this.$store.commit("clearKeepLive")
-			this.$store.commit("clearIframeList")
-			// console.log('%c SCUI %c Gitee: https://gitee.com/lolicode/scui', 'background:#666;color:#fff;border-radius:3px;', '')
-		},
-		methods: {
-			configDark(){
-				this.config.dark = this.config.dark ? false : true
-			},
-			configLang(command){
-				this.config.lang = command.value
-			},
-			wechatLogin(){
-				this.showWechatLogin = true
-				this.WechatLoginCode = "SCUI-823677237287236-" + new Date().getTime()
-				this.isWechatLoginResult = false
-				setTimeout(()=>{
-					this.isWechatLoginResult = true
-				},3000)
-			}
+defineOptions({
+	name: 'LoginPage',
+})
+
+const router = useRouter()
+const route = useRoute()
+const loginFormRef = ref(null)
+const loading = ref(false)
+
+const userStore = useUserStore()
+
+// Login form data
+const loginForm = reactive({
+	username: '',
+	password: '',
+	rememberMe: false,
+})
+
+// Form validation rules
+const loginRules = {
+	username: [
+		{ required: true, message: '请输入用户名或邮箱' },
+		{ min: 3, max: 50, message: '长度在 3 到 50 个字符' },
+	],
+	password: [
+		{ required: true, message: '请输入密码' },
+		{ min: 6, message: '密码长度不能少于 6 位' },
+	],
+}
+
+// Handle login
+const handleLogin = async () => {
+	if (!loginFormRef.value) return
+
+	try {
+		// Validate form
+		await loginFormRef.value.validate()
+		loading.value = true
+
+		// 1. Call login API
+		const loginResponse = await auth.login.post({
+			username: loginForm.username,
+			password: loginForm.password,
+		})
+
+		// Check if login was successful
+		if (loginResponse.code !== 1) {
+			throw new Error(loginResponse.msg || '登录失败')
 		}
+
+		const loginData = loginResponse.data
+
+		// 2. Store access_token persistently
+		if (loginData.access_token) {
+			userStore.setToken(loginData.access_token)
+		}
+
+		// Store refresh token if available
+		if (loginData.refresh_token) {
+			userStore.setRefreshToken(loginData.refresh_token)
+		}
+
+		// 3. Get user information after login
+		const userResponse = await auth.user.get()
+
+		if (userResponse.code === 1 && userResponse.data) {
+			userStore.setUserInfo(userResponse.data)
+		}
+
+		// 4. Get authorized menu information
+		const menuResponse = await auth.menu.my.get()
+
+		if (menuResponse.code === 1 && menuResponse.data) {
+			userStore.setMenu(menuResponse.data.menu)
+			userStore.setPermissions(menuResponse.data.permissions)
+		}
+
+		// // 5. Cache system configuration data
+		// try {
+		// 	const settingResponse = await system.setting.list.get()
+		// 	if (settingResponse && settingResponse.data) {
+		// 		tool.data.set('system_setting', settingResponse.data)
+		// 	}
+		// } catch (error) {
+		// 	console.error('Failed to cache system settings:', error)
+		// }
+
+		// // 6. Cache dictionary data
+		// try {
+		// 	const dictResponse = await system.dictionary.list.get()
+		// 	if (dictResponse && dictResponse.data) {
+		// 		tool.data.set('system_dictionary', dictResponse.data)
+		// 	}
+		// } catch (error) {
+		// 	console.error('Failed to cache dictionary data:', error)
+		// }
+
+		// // 7. Cache area data
+		// try {
+		// 	const areaResponse = await system.area.list.get()
+		// 	if (areaResponse && areaResponse.data) {
+		// 		tool.data.set('system_area', areaResponse.data)
+		// 	}
+		// } catch (error) {
+		// 	console.error('Failed to cache area data:', error)
+		// }
+
+		// Success message
+		message.success('登录成功！')
+
+		// 5. Redirect to dashboard or redirect parameter
+		setTimeout(() => {
+			// Get redirect from query parameter
+			const redirect = route.query.redirect
+
+			if (redirect) {
+				// If there's a redirect parameter, go there
+				router.push(redirect)
+			} else {
+				// Otherwise, go to configured dashboard URL
+				router.push(config.DASHBOARD_URL)
+			}
+		}, 500)
+	} catch (error) {
+		console.error('Login failed:', error)
+
+		// Clear user data on login failure
+		userStore.logout()
+
+		// Show error message
+		const errorMsg = error.response?.data?.msg || error.msg || error.message || '登录失败，请检查用户名和密码'
+		message.error(errorMsg)
+	} finally {
+		loading.value = false
 	}
+}
 </script>
-
-<style scoped>
-	.login_bg {width: 100%;height: 100%;background: #fff;display: flex;}
-	.login_adv {width: 33.33333%;background-color: #555;background-size: cover;background-position: center center;background-repeat: no-repeat;position: relative;}
-	.login_adv__title {color: #fff;padding: 40px;position: absolute;top:0px;left:0px;right: 0px;z-index: 2;}
-	.login_adv__title h2 {font-size: 40px;}
-	.login_adv__title h4 {font-size: 18px;margin-top: 10px;font-weight: normal;}
-	.login_adv__title p {font-size: 14px;margin-top:10px;line-height: 1.8;color: rgba(255,255,255,0.6);}
-	.login_adv__title div {margin-top: 10px;display: flex;align-items: center;}
-	.login_adv__title div span {margin-right: 15px;}
-	.login_adv__title div i {font-size: 40px;}
-	.login_adv__title div i.add {font-size: 20px;color: rgba(255,255,255,0.6);}
-	.login_adv__bottom {position: absolute;left:0px;right: 0px;bottom: 0px;color: #fff;padding: 40px;background-image:linear-gradient(transparent, #000);z-index: 3;}
-	.login_adv__mask {position: absolute;top:0px;left:0px;right: 0px;bottom: 0px;background: rgba(255,255,255,0.1);z-index: 1;}
-
-	.login_main {flex: 1;overflow: auto;display:flex;}
-	.login-form {width: 400px;margin: auto;padding:20px 0;}
-	.login-header {margin-bottom: 40px;}
-	.login-header .logo {display: flex;align-items: center;}
-	.login-header .logo img {height: 40px;vertical-align: bottom;margin-right: 10px;}
-	.login-header .logo label {font-size: 26px;font-weight: bold;}
-	.login-oauth {display: flex;justify-content:space-around;}
-	.login-form .el-divider {margin-top:40px;}
-
-	.login-form {}
-	.login-form:deep(.el-tabs) .el-tabs__header {margin-bottom: 25px;}
-	.login-form:deep(.el-tabs) .el-tabs__header .el-tabs__item {font-size: 14px;}
-
-	.login-form:deep(.login-forgot) {text-align: right;}
-	.login-form:deep(.login-forgot) a {color: var(--el-color-primary);}
-	.login-form:deep(.login-forgot) a:hover {color: var(--el-color-primary-light-3);}
-	.login-form:deep(.login-reg) {font-size: 14px;color: var(--el-text-color-primary);}
-	.login-form:deep(.login-reg) a {color: var(--el-color-primary);}
-	.login-form:deep(.login-reg) a:hover {color: var(--el-color-primary-light-3);}
-
-	.login_config {position: absolute;top:20px;right: 20px;}
-
-	.login-form:deep(.login-msg-yzm) {display: flex;width: 100%;}
-	.login-form:deep(.login-msg-yzm) .el-button {margin-left: 10px;--el-button-size:42px;}
-
-	.qrCodeLogin {text-align: center;position: relative;padding: 20px 0;}
-	.qrCodeLogin img.qrCode {background: #fff;padding:20px;border-radius:10px;}
-	.qrCodeLogin p.msg {margin-top: 15px;}
-	.qrCodeLogin .qrCodeLogin-result {position: absolute;top:0;left:0;right: 0;bottom: 0;text-align: center;background: var(--el-mask-color);}
-
-	@media (max-width: 1200px){
-		.login-form {width: 340px;}
-	}
-	@media (max-width: 1000px){
-		.login_main {display: block;}
-		.login_main .login_config {position: static;padding:20px 20px 0 20px;text-align: right;}
-		.login-form {width:100%;padding:20px 40px;}
-		.login_adv {display: none;}
-	}
-</style>

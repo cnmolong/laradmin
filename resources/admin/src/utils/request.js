@@ -1,219 +1,146 @@
-import axios from 'axios';
-import { ElNotification, ElMessageBox } from 'element-plus';
-import sysConfig from "@/config";
-import tool from '@/utils/tool';
-import router from '@/router';
+import axios from 'axios'
+import config from '@/config'
+import { useUserStore } from '@/stores/modules/user'
+import { message } from 'ant-design-vue'
+import router from '@/router'
 
-axios.defaults.baseURL = ''
+const http = axios.create({
+	timeout: 30000,
+	baseURL: config.API_URL
+})
 
-axios.defaults.timeout = sysConfig.TIMEOUT
-let isMessage = false  //是否提示重新登录
+// 是否正在刷新 token
+let isRefreshing = false
+// 存储待重试的请求
+let requests = []
 
-// HTTP request 拦截器
-axios.interceptors.request.use(
+// 请求拦截器
+http.interceptors.request.use(
 	(config) => {
-		let token = tool.data.get("TOKEN");
-		if(token){
-			config.headers[sysConfig.TOKEN_NAME] = sysConfig.TOKEN_PREFIX + token
+		const userStore = useUserStore()
+		const token = userStore.token
+
+		// 如果有 token，添加到请求头
+		if (token) {
+			config.headers['Authorization'] = `Bearer ${token}`
 		}
-		if(!sysConfig.REQUEST_CACHE && config.method == 'get'){
-			config.params = config.params || {};
-			config.params['_'] = new Date().getTime();
-		}
-		Object.assign(config.headers, sysConfig.HEADERS)
-		return config;
+
+		return config
 	},
 	(error) => {
-		return Promise.reject(error);
+		return Promise.reject(error)
 	}
-);
+)
 
-// HTTP response 拦截器
-axios.interceptors.response.use(
+// 响应拦截器
+http.interceptors.response.use(
 	(response) => {
-		if(response.data.code == 2000 || response.data.code == 2001){
-			if(!isMessage){
-				ElMessageBox.confirm('当前用户已被登出或无权限访问当前资源，请尝试重新登录后再操作。', '无权限访问', {
-					type: 'error',
-					closeOnClickModal: false,
-					center: true,
-					confirmButtonText: '重新登录'
-				}).then(() => {
-					router.replace({path: '/login'});
-					isMessage = false;
-				}).catch(() => {})
-				isMessage = true;
-			}
-		}
-		return response;
-	},
-	(error) => {
-		if (error.response) {
-			if (error.response.status == 404) {
-				ElNotification.error({
-					title: '请求错误',
-					message: "Status:404，正在请求不存在的服务器记录！"
-				});
-			} else if (error.response.status == 500) {
-				ElNotification.error({
-					title: '请求错误',
-					message: error.response.data.message || "Status:500，服务器发生错误！"
-				});
-			} else if (error.response.status == 401 || error.response.status == 2000) {
-				if(!isMessage){
-					ElMessageBox.confirm('当前用户已被登出或无权限访问当前资源，请尝试重新登录后再操作。', '无权限访问', {
-						type: 'error',
-						closeOnClickModal: false,
-						center: true,
-						confirmButtonText: '重新登录'
-					}).then(() => {
-						router.replace({path: '/login'});
-						isMessage = false;
-					}).catch(() => {})
-					isMessage = true;
-				}
-			} else {
-				ElNotification.error({
-					title: '请求错误',
-					message: error.message || `Status:${error.response.status}，未知错误！`
-				});
-			}
-		} else {
-			ElNotification.error({
-				title: '请求错误',
-				message: "请求服务器无响应！"
-			});
+		// 根据后端返回的数据结构进行处理
+		// 假设后端返回格式为 { code, data, message }
+		const { code, data, message } = response.data
+
+		// 请求成功
+		if (code === 200 || code === 1) {
+			return { code, data, message }
 		}
 
-		return Promise.reject(error.response);
-	}
-);
-
-var http = {
-
-	/** get 请求
-	 * @param  {接口地址} url
-	 * @param  {请求参数} params
-	 * @param  {参数} config
-	 */
-	get: function(url, params={}, config={}) {
-		return new Promise((resolve, reject) => {
-			axios({
-				method: 'get',
-				url: url,
-				params: params,
-				...config
-			}).then((response) => {
-				resolve(response.data);
-			}).catch((error) => {
-				reject(error);
-			})
-		})
+		// 其他错误码处理
+		message.error(message || '请求失败')
+		return Promise.reject(new Error(message || '请求失败'))
 	},
+	async (error) => {
+		const userStore = useUserStore()
+		const { response } = error
 
-	/** post 请求
-	 * @param  {接口地址} url
-	 * @param  {请求参数} data
-	 * @param  {参数} config
-	 */
-	post: function(url, data={}, config={}) {
-		return new Promise((resolve, reject) => {
-			axios({
-				method: 'post',
-				url: url,
-				data: data,
-				...config
-			}).then((response) => {
-				resolve(response.data);
-			}).catch((error) => {
-				reject(error);
-			})
-		})
-	},
+		// 无响应（网络错误、超时等）
+		if (!response) {
+			message.error('网络错误，请检查网络连接')
+			return Promise.reject(error)
+		}
 
-	/** put 请求
-	 * @param  {接口地址} url
-	 * @param  {请求参数} data
-	 * @param  {参数} config
-	 */
-	put: function(url, data={}, config={}) {
-		return new Promise((resolve, reject) => {
-			axios({
-				method: 'put',
-				url: url,
-				data: data,
-				...config
-			}).then((response) => {
-				resolve(response.data);
-			}).catch((error) => {
-				reject(error);
-			})
-		})
-	},
+		const { status, data } = response
 
-	/** patch 请求
-	 * @param  {接口地址} url
-	 * @param  {请求参数} data
-	 * @param  {参数} config
-	 */
-	patch: function(url, data={}, config={}) {
-		return new Promise((resolve, reject) => {
-			axios({
-				method: 'patch',
-				url: url,
-				data: data,
-				...config
-			}).then((response) => {
-				resolve(response.data);
-			}).catch((error) => {
-				reject(error);
-			})
-		})
-	},
-
-	/** delete 请求
-	 * @param  {接口地址} url
-	 * @param  {请求参数} data
-	 * @param  {参数} config
-	 */
-	delete: function(url, data={}, config={}) {
-		return new Promise((resolve, reject) => {
-			axios({
-				method: 'delete',
-				url: url,
-				data: data,
-				...config
-			}).then((response) => {
-				resolve(response.data);
-			}).catch((error) => {
-				reject(error);
-			})
-		})
-	},
-
-	/** jsonp 请求
-	 * @param  {接口地址} url
-	 * @param  {JSONP回调函数名称} name
-	 */
-	jsonp: function(url, name='jsonp'){
-		return new Promise((resolve) => {
-			var script = document.createElement('script')
-			var _id = `jsonp${Math.ceil(Math.random() * 1000000)}`
-			script.id = _id
-			script.type = 'text/javascript'
-			script.src = url
-			window[name] =(response) => {
-				resolve(response)
-				document.getElementsByTagName('head')[0].removeChild(script)
-				try {
-					delete window[name];
-				}catch(e){
-					window[name] = undefined;
-				}
+		// 401 未授权 - token 过期或无效
+		if (status === 401) {
+			// 如果正在刷新 token，将请求加入队列
+			if (isRefreshing) {
+				return new Promise((resolve) => {
+					requests.push((token) => {
+						// 重新设置请求头
+						error.config.headers['Authorization'] = `Bearer ${token}`
+						resolve(http(error.config))
+					})
+				})
 			}
-			document.getElementsByTagName('head')[0].appendChild(script)
-		})
+
+			// 标记正在刷新
+			isRefreshing = true
+
+			try {
+				// 尝试刷新 token
+				const newToken = await refreshToken()
+
+				// 刷新成功，更新 token
+				userStore.setToken(newToken)
+
+				// 执行队列中的所有请求
+				requests.forEach((callback) => callback(newToken))
+				requests = []
+
+				// 重新执行当前请求
+				error.config.headers['Authorization'] = `Bearer ${newToken}`
+				return http(error.config)
+			} catch (refreshError) {
+				// 刷新失败，清空队列并跳转登录页
+				requests = []
+				userStore.logout()
+				router.push('/login')
+				message.error('登录已过期，请重新登录')
+				return Promise.reject(refreshError)
+			} finally {
+				isRefreshing = false
+			}
+		}
+
+		// 403 禁止访问
+		if (status === 403) {
+			message.error('没有权限访问该资源')
+			return Promise.reject(error)
+		}
+
+		// 404 资源不存在
+		if (status === 404) {
+			message.error('请求的资源不存在')
+			return Promise.reject(error)
+		}
+
+		// 500 服务器错误
+		if (status >= 500) {
+			message.error('服务器错误，请稍后重试')
+			return Promise.reject(error)
+		}
+
+		// 其他错误
+		const errorMessage = data?.message || error.message || '请求失败'
+		message.error(errorMessage)
+		return Promise.reject(error)
 	}
+)
+
+// 刷新 token 的方法
+async function refreshToken() {
+	// 这里需要根据实际的刷新 token 接口进行修改
+	// 假设刷新接口是 /auth/refresh
+	const refreshUrl = config.baseURL + '/auth/refresh'
+	const userStore = useUserStore()
+	const refreshTokenValue = userStore.refreshToken
+
+	const response = await axios.post(refreshUrl, {
+		refreshToken: refreshTokenValue
+	})
+
+	// 假设返回格式为 { code, data: { token, refreshToken } }
+	return response.data.data.token
 }
 
-export default http;
+export default http

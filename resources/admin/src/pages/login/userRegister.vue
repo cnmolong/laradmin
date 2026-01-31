@@ -1,171 +1,161 @@
 <template>
-	<common-page title="注册新账号">
-		<el-steps :active="stepActive" simple finish-status="success">
-		    <el-step title="基础信息" />
-			<el-step title="详细信息" />
-		    <el-step title="完成注册" />
-		</el-steps>
-		<el-form v-if="stepActive==0" ref="stepForm_0" :model="form" :rules="rules" :label-width="120">
-			<el-form-item label="登录账号" prop="user">
-				<el-input v-model="form.user" placeholder="请输入登录账号"></el-input>
-				<div class="el-form-item-msg">登录账号将作为登录时的唯一凭证</div>
-			</el-form-item>
-			<el-form-item label="登录密码" prop="password">
-				<el-input v-model="form.password" type="password" show-password placeholder="请输入登录密码"></el-input>
-				<sc-password-strength v-model="form.password"></sc-password-strength>
-				<div class="el-form-item-msg">请输入包含英文、数字的8位以上密码</div>
-			</el-form-item>
-			<el-form-item label="确认密码" prop="password2">
-				<el-input v-model="form.password2" type="password" show-password placeholder="请再一次输入登录密码"></el-input>
-			</el-form-item>
-			<el-form-item label="" prop="agree">
-				<el-checkbox v-model="form.agree" label="">已阅读并同意</el-checkbox><span class="link" @click="showAgree=true">《平台服务协议》</span>
-			</el-form-item>
-		</el-form>
-		<el-form v-if="stepActive==1" ref="stepForm_1" :model="form" :rules="rules" :label-width="120">
-			<el-form-item label="真实姓名" prop="userName">
-				<el-input v-model="form.userName" placeholder="请输入真实姓名"></el-input>
-			</el-form-item>
-			<el-form-item label="邮箱" prop="email">
-				<el-input v-model="form.email" placeholder="请输入邮箱地址"></el-input>
-			</el-form-item>
-			<el-form-item label="账号类型" prop="userType">
-				<el-radio-group v-model="form.userType">
-					<el-radio-button label="1">企业开发者</el-radio-button>
-					<el-radio-button label="2">企业开发者</el-radio-button>
-				</el-radio-group>
-			</el-form-item>
-			<el-form-item label="开通类别" prop="open">
-				<el-checkbox-group v-model="form.open">
-					<el-checkbox label="1">云存储API</el-checkbox>
-					<el-checkbox label="2">云检索API</el-checkbox>
-					<el-checkbox label="3">Javescript API</el-checkbox>
-				</el-checkbox-group>
-			</el-form-item>
-		</el-form>
-		<div v-if="stepActive==2">
-			<el-result icon="success" title="注册成功" sub-title="可以使用登录账号以及手机号登录系统">
-				<template #extra>
-					<el-button type="primary" @click="goLogin">前去登录</el-button>
-				</template>
-			</el-result>
+	<div class="auth-container">
+		<div class="tech-decoration">
+			<div class="tech-circle"></div>
+			<div class="tech-circle"></div>
+			<div class="tech-circle"></div>
 		</div>
-		<el-form style="text-align: center;">
-			<el-button v-if="stepActive>0 && stepActive<2" @click="pre">上一步</el-button>
-			<el-button v-if="stepActive<1" type="primary" @click="next">下一步</el-button>
-			<el-button v-if="stepActive==1" type="primary" @click="save">提交</el-button>
-		</el-form>
-		<el-dialog v-model="showAgree" title="平台服务协议" :width="800" destroy-on-close>
-			平台服务协议
-			<template #footer>
-				<el-button @click="showAgree=false">取消</el-button>
-				<el-button type="primary" @click="showAgree=false;form.agree=true;">我已阅读并同意</el-button>
-			</template>
-		</el-dialog>
-	</common-page>
+
+		<div class="auth-card">
+			<div class="auth-header">
+				<h1 class="auth-title">创建账户</h1>
+				<p class="auth-subtitle">加入我们，开启科技之旅</p>
+			</div>
+
+			<a-form ref="registerFormRef" :model="registerForm" :rules="registerRules" class="auth-form" @finish="handleRegister" layout="vertical">
+				<a-form-item name="username">
+					<a-input v-model:value="registerForm.username" placeholder="请输入用户名" size="large">
+						<template #prefix>
+							<UserOutlined />
+						</template>
+					</a-input>
+				</a-form-item>
+
+				<a-form-item name="email">
+					<a-input v-model:value="registerForm.email" placeholder="请输入邮箱地址" size="large">
+						<template #prefix>
+							<MailOutlined />
+						</template>
+					</a-input>
+				</a-form-item>
+
+				<a-form-item name="password">
+					<a-input-password v-model:value="registerForm.password" placeholder="请输入密码（至少6位）" size="large">
+						<template #prefix>
+							<LockOutlined />
+						</template>
+					</a-input-password>
+				</a-form-item>
+
+				<a-form-item name="confirmPassword">
+					<a-input-password v-model:value="registerForm.confirmPassword" placeholder="请再次输入密码" size="large" @pressEnter="handleRegister">
+						<template #prefix>
+							<LockOutlined />
+						</template>
+					</a-input-password>
+				</a-form-item>
+
+				<a-form-item name="agreeTerms">
+					<a-checkbox v-model:checked="registerForm.agreeTerms" class="remember-me">
+						我已阅读并同意
+						<a href="#" class="auth-link">服务条款</a>
+						和
+						<a href="#" class="auth-link">隐私政策</a>
+					</a-checkbox>
+				</a-form-item>
+
+				<a-form-item>
+					<a-button type="primary" :loading="loading" size="large" html-type="submit" block>
+						{{ loading ? '注册中...' : '注册' }}
+					</a-button>
+				</a-form-item>
+			</a-form>
+
+			<div class="auth-footer">
+				<p class="auth-footer-text">
+					已有账户？
+					<router-link to="/login" class="auth-link"> 立即登录 </router-link>
+				</p>
+			</div>
+		</div>
+	</div>
 </template>
 
-<script>
-	import scPasswordStrength from '@/components/scPasswordStrength';
-	import commonPage from './components/commonPage'
+<script setup>
+import { reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { message } from 'ant-design-vue'
+import { UserOutlined, MailOutlined, LockOutlined } from '@ant-design/icons-vue'
+import '@/assets/style/auth.scss'
 
-	export default {
-		components: {
-			commonPage,
-			scPasswordStrength
-		},
-		data() {
-			return {
-				stepActive: 0,
-				showAgree: false,
-				form: {
-					user: "",
-					password: "",
-					password2: "",
-					agree: false,
-					userName: "",
-					email: "",
-					userType: "1",
-					open: []
-				},
-				rules: {
-					user: [
-						{ required: true, message: '请输入账号名'}
-					],
-					password: [
-						{ required: true, message: '请输入密码'}
-					],
-					password2: [
-						{ required: true, message: '请再次输入密码'},
-						{validator: (rule, value, callback) => {
-							if (value !== this.form.password) {
-								callback(new Error('两次输入密码不一致'));
-							}else{
-								callback();
-							}
-						}}
-					],
-					agree: [
-						{validator: (rule, value, callback) => {
-							if (!value) {
-								callback(new Error('请阅读并同意协议'));
-							}else{
-								callback();
-							}
-						}}
-					],
-					userName: [
-						{ required: true, message: '请输入真实姓名'}
-					],
-					email: [
-						{ required: true, message: '请输入邮箱地址'}
-					],
-					userType: [
-						{ required: true, message: '请选择账户类型'}
-					],
-					open: [
-						{ required: true, message: '请选择开通类别'}
-					]
+defineOptions({
+	name: 'RegisterPage',
+})
+
+const router = useRouter()
+const registerFormRef = ref(null)
+const loading = ref(false)
+
+// Register form data
+const registerForm = reactive({
+	username: '',
+	email: '',
+	password: '',
+	confirmPassword: '',
+	agreeTerms: false,
+})
+
+// Form validation rules
+const registerRules = {
+	username: [
+		{ required: true, message: '请输入用户名' },
+		{ min: 3, max: 20, message: '长度在 3 到 20 个字符' },
+	],
+	email: [
+		{ required: true, message: '请输入邮箱地址' },
+		{ type: 'email', message: '请输入正确的邮箱地址' },
+	],
+	password: [
+		{ required: true, message: '请输入密码' },
+		{ min: 6, message: '密码长度不能少于 6 位' },
+	],
+	confirmPassword: [
+		{ required: true, message: '请再次输入密码' },
+		{
+			validator: (rule, value) => {
+				if (value !== registerForm.password) {
+					return Promise.reject('两次输入的密码不一致')
 				}
-			}
+				return Promise.resolve()
+			},
 		},
-		mounted() {
+	],
+	agreeTerms: [
+		{
+			type: 'enum',
+			enum: [true],
+			message: '请阅读并同意服务条款和隐私政策',
+			transform: (value) => value || false,
+		},
+	],
+}
 
-		},
-		methods: {
-			pre(){
-				this.stepActive -= 1
-			},
-			next(){
-				const formName = `stepForm_${this.stepActive}`
-				this.$refs[formName].validate((valid) => {
-					if (valid) {
-						this.stepActive += 1
-					}else{
-						return false
-					}
-				})
-			},
-			save(){
-				const formName = `stepForm_${this.stepActive}`
-				this.$refs[formName].validate((valid) => {
-					if (valid) {
-						this.stepActive += 1
-					}else{
-						return false
-					}
-				})
-			},
-			goLogin(){
-				this.$router.push({
-					path: '/login'
-				})
-			}
-		}
+// Handle register
+const handleRegister = async () => {
+	if (!registerFormRef.value) return
+
+	try {
+		await registerFormRef.value.validate()
+		loading.value = true
+
+		// Simulate API call - Replace with actual API call
+		// Example: const response = await registerApi(registerForm)
+
+		// Simulated delay
+		await new Promise((resolve) => setTimeout(resolve, 1500))
+
+		// Success message
+		message.success('注册成功！正在跳转到登录页面...')
+
+		// Redirect to login page
+		setTimeout(() => {
+			router.push('/login')
+		}, 1500)
+	} catch (error) {
+		console.error('Register failed:', error)
+		message.error('注册失败，请稍后重试')
+	} finally {
+		loading.value = false
 	}
+}
 </script>
-
-<style scoped>
-
-
-</style>

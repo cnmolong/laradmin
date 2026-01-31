@@ -1,48 +1,47 @@
 <template>
-	<div v-if="pageLoading">
-		<el-main>
-			<el-card shadow="never">
-				<el-skeleton :rows="1"></el-skeleton>
-			</el-card>
-			<el-card shadow="never" style="margin-top: 15px;">
-				<el-skeleton></el-skeleton>
-			</el-card>
-		</el-main>
+	<div class="home-page">
+		<a-skeleton v-if="loading" active />
+		<component v-else :is="dashboardComponent" @on-mounted="handleMounted" />
 	</div>
-	<work v-if="dashboard=='1'" @on-mounted="onMounted"></work>
-	<widgets v-else @on-mounted="onMounted"></widgets>
 </template>
 
-<script>
-	import { defineAsyncComponent } from 'vue';
-	const work = defineAsyncComponent(() => import('./work'));
-	const widgets = defineAsyncComponent(() => import('./widgets'));
+<script setup>
+import { ref, onMounted, computed, defineAsyncComponent } from 'vue'
+import config from '@/config'
 
-	export default {
-		name: "dashboard",
-		components: {
-			work,
-			widgets
-		},
-		data(){
-			return {
-				pageLoading: true,
-				dashboard: '0'
-			}
-		},
-		created(){
-			this.dashboard = this.$TOOL.data.get("USER_INFO").dashboard || '0';
-		},
-		mounted(){
+// 定义组件名称
+defineOptions({
+	name: 'HomePage',
+})
 
-		},
-		methods: {
-			onMounted(){
-				this.pageLoading = false
-			}
-		}
-	}
+const loading = ref(true)
+const dashboard = ref(config.DASHBOARD_LAYOUT || 'work')
+
+// 动态导入组件
+const components = {
+	work: defineAsyncComponent(() => import('./work/index.vue')),
+	widgets: defineAsyncComponent(() => import('./widgets/index.vue')),
+}
+
+const dashboardComponent = computed(() => {
+	return components[dashboard.value] || components.work
+})
+
+const handleMounted = () => {
+	loading.value = false
+}
+
+onMounted(() => {
+	// 模拟加载延迟
+	setTimeout(() => {
+		loading.value = false
+	}, 300)
+})
 </script>
 
-<style>
+<style scoped lang="scss">
+.home-page {
+	width: 100%;
+	height: 100%;
+}
 </style>

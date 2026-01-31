@@ -1,114 +1,295 @@
 <template>
-<el-container>
-	<el-aside width="220px">
-		<el-tree ref="category" class="menu" node-key="label" :data="category" :default-expanded-keys="['系统日志']" current-node-key="系统日志" :highlight-current="true" :expand-on-click-node="false" @node-click="groupClick">
-		</el-tree>
-	</el-aside>
-	<el-container>
-		<el-main class="nopadding">
-			<el-container>
-				<el-header>
-					<div class="left-panel">
-						<el-date-picker v-model="search.date" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" @change="upsearch" />
-					</div>
-					<div class="right-panel">
-						<el-button type="danger" @click="batch_delete">删除</el-button>
-					</div>
-				</el-header>
-				<el-main class="nopadding">
-					<scTable ref="table" :apiObj="apiObj" stripe highlightCurrentRow @row-click="rowClick">
-						<el-table-column label="级别" prop="code" width="60">
-							<template #default="scope">
-								<el-icon v-if="scope.row.code=='500'" style="color: #F56C6C;"><el-icon-circle-close-filled /></el-icon>
-								<el-icon v-if="scope.row.code!='200' && scope.row.code!='500'" style="color: #E6A23C;"><el-icon-warning-filled /></el-icon>
-								<el-icon v-if="scope.row.code=='200'" style="color: #409EFF;"><el-icon-info-filled /></el-icon>
-							</template>
-						</el-table-column>
-						<el-table-column label="ID" prop="id" width="100"></el-table-column>
-						<el-table-column label="日志名" prop="title" width="150"></el-table-column>
-						<el-table-column label="请求接口" prop="url" width="220"></el-table-column>
-						<el-table-column label="请求方法" prop="method" width="150"></el-table-column>
-						<el-table-column label="用户" prop="nickname" width="150">
-							<template #default="scope">
-								{{ scope.row.user?.nickname }}
-							</template>
-						</el-table-column>
-						<el-table-column label="客户端IP" prop="client_ip" width="220"></el-table-column>
-						<el-table-column label="日志时间" prop="created_at" width="170"></el-table-column>
-					</scTable>
-				</el-main>
-			</el-container>
-		</el-main>
-	</el-container>
-</el-container>
+	<div class="pages log-page">
+		<div class="left-box">
+			<a-card>
+				<a-tree v-model:selectedKeys="selectedKeys" show-line switcher-icon default-expand-all
+					:tree-data="treeData" @select="onSelect">
+					<template #icon="{ dataRef }">
+						<folder-outlined v-if="dataRef.children" />
+						<file-outlined v-else />
+					</template>
+				</a-tree>
+			</a-card>
+		</div>
+		<div class="right-box">
+			<div class="tool-bar">
+			<div class="left-panel">
+				<a-form layout="inline" :model="searchForm">
+					<a-form-item>
+						<a-input v-model:value="searchForm.title" placeholder="请输入请求名称" allow-clear
+							style="width: 160px" />
+					</a-form-item>
+					<a-form-item>
+						<a-range-picker v-model:value="searchForm.created_at" :placeholder="['开始时间', '结束时间']"
+							show-time format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" style="width: 340px" />
+					</a-form-item>
+					<a-form-item>
+						<a-space>
+							<a-button type="primary" @click="handleSearch">
+								<template #icon><search-outlined /></template>
+							</a-button>
+							<a-button @click="handleReset">
+								<template #icon><redo-outlined /></template>
+							</a-button>
+						</a-space>
+					</a-form-item>
+				</a-form>
+			</div>
+				<div class="right-panel">
+					<a-button danger @click="handleClearLog" :disabled="!selectedRowKeys.length">
+						<template #icon><delete-outlined /></template>
+						清空日志
+					</a-button>
+				</div>
+			</div>
+			<div class="table-content">
+				<scTable ref="tableRef" :columns="columns" :data-source="tableData" :loading="loading"
+					:pagination="pagination" :row-key="rowKey" @refresh="refreshTable" @paginationChange="handlePaginationChange"
+					:row-selection="rowSelection">
+					<template #method="{ record }">
+						<a-tag :color="getMethodColor(record.method)">{{ record.method }}</a-tag>
+					</template>
+					<template #action="{ record }">
+						<a-space>
+							<a-button type="link" size="small" @click="handleView(record)">查看</a-button>
+							<a-popconfirm title="确定删除该日志吗？" @confirm="handleDelete(record)">
+								<a-button type="link" size="small" danger>删除</a-button>
+							</a-popconfirm>
+						</a-space>
+					</template>
+				</scTable>
+			</div>
+		</div>
+	</div>
 
-<el-drawer v-model="infoDrawer" title="日志详情" :size="600" destroy-on-close>
-	<info ref="info"></info>
-</el-drawer>
+	<!-- 日志详情弹窗 -->
+	<log-info-dialog v-if="dialog.info" ref="infoDialogRef" @closed="dialog.info = false" />
 </template>
 
-<script>
-import info from './info'
+<script setup>
+import { ref, reactive, onMounted } from 'vue'
+import { message, Modal } from 'ant-design-vue'
+import { SearchOutlined, RedoOutlined, DeleteOutlined, FolderOutlined, FileOutlined } from '@ant-design/icons-vue'
+import scTable from '@/components/scTable/index.vue'
+import logInfoDialog from './info.vue'
+import systemApi from '@/api/system'
+import { useTable } from '@/hooks/useTable'
 
-export default {
-	name: 'system.log',
-	components: {
-		info
+defineOptions({
+	name: 'systemLog'
+})
+
+// 使用useTable hooks
+const {
+	tableRef,
+	searchForm,
+	tableData,
+	loading,
+	pagination,
+	selectedRowKeys,
+	rowSelection,
+	handleSearch,
+	handleReset,
+	handlePaginationChange,
+	refreshTable
+} = useTable({
+	api: systemApi.log.list.get,
+	searchForm: {
+		title: '',
+		method: null,
+		status: null,
+		created_at: []
 	},
-	data() {
-		return {
-			infoDrawer: false,
-			category: [
-				{
-					label: '系统日志',
-					children: [
-						{label: 'GET', name: 'get'},
-						{label: 'POST', name: 'post'},
-						{label: 'DELETE', name: 'delete'},
-						{label: 'PUT', name: 'put'}
-					]
-				}
-				// ,{
-				// 	label: '应用日志',
-				// 	children: [
-				// 		{label: 'selfHelp'},
-				// 		{label: 'WechatApp'}
-				// 	]
-				// }
-			],
-			apiObj: this.$API.system.log.list,
-			search: {
-				keyword: ""
+	columns: [],
+	needPagination: true,
+	needSelection: true,
+	immediateLoad: false
+})
+
+// 对话框状态
+const dialog = reactive({
+	info: false
+})
+
+// 弹窗引用
+const infoDialogRef = ref(null)
+
+
+// 树数据
+const treeData = ref([
+	{
+		title: '请求分类',
+		key: 'request',
+		children: [
+			{ title: 'GET请求', key: 'get' },
+			{ title: 'POST请求', key: 'post' },
+			{ title: 'PUT请求', key: 'put' },
+			{ title: 'DELETE请求', key: 'delete' }
+		]
+	},
+	{
+		title: '响应状态',
+		key: 'response',
+		children: [
+			{ title: '成功 (2xx)', key: 'success' },
+			{ title: '重定向 (3xx)', key: 'redirect' },
+			{ title: '客户端错误 (4xx)', key: 'client_error' },
+			{ title: '服务器错误 (5xx)', key: 'server_error' }
+		]
+	}
+])
+
+// 选中的树节点
+const selectedKeys = ref([])
+
+// 行key
+const rowKey = 'id'
+
+// 获取请求方法颜色
+const getMethodColor = (method) => {
+	const colorMap = {
+		'GET': 'green',
+		'POST': 'blue',
+		'PUT': 'orange',
+		'DELETE': 'red'
+	}
+	return colorMap[method] || 'default'
+}
+
+// 表格列配置
+const columns = [
+	{ title: 'ID', dataIndex: 'id', key: 'id', width: 80 },
+	{ title: '请求名称', dataIndex: 'title', key: 'title', width: 200 },
+	{ title: '请求类型', dataIndex: 'method', key: 'method', width: 100, slot: 'method' },
+	{ title: '请求地址', dataIndex: 'url', key: 'url', ellipsis: true },
+	{ title: '状态码', dataIndex: 'status', key: 'status', width: 100 },
+	{ title: '客户端IP', dataIndex: 'client_ip', key: 'client_ip', width: 140 },
+	{ title: '请求时间', dataIndex: 'created_at', key: 'created_at', width: 180 },
+	{ title: '操作', dataIndex: 'action', key: 'action', width: 150, align: 'center', slot: 'action', fixed: 'right' }
+]
+
+
+// 树节点选择事件
+const onSelect = (selectedKeys, info) => {
+	const key = selectedKeys[0]
+	if (key) {
+		// 根据选中的树节点过滤数据
+		if (['get', 'post', 'put', 'delete'].includes(key)) {
+			searchForm.method = key.toUpperCase()
+		} else if (['success', 'redirect', 'client_error', 'server_error'].includes(key)) {
+			const statusMap = {
+				'success': '2xx',
+				'redirect': '3xx',
+				'client_error': '4xx',
+				'server_error': '5xx'
 			}
+			searchForm.status = statusMap[key]
+		} else {
+			searchForm.method = null
+			searchForm.status = null
 		}
-	},
-	methods: {
-		upsearch(){
-			this.$refs.table.reload(this.search)
-		},
-		rowClick(row){
-			this.infoDrawer = true
-			this.$nextTick(() => {
-				this.$refs.info.setData(row)
-			})
-		},
-		groupClick(data){
-			this.search.method = data.name || 0
-			this.$refs.table.reload(this.search)
-		},
-		async batch_delete(){
-			if(!this.search.date.length){
-				this.$message.error("请选择日期")
-				return
+		pagination.current = 1
+		refreshTable()
+	}
+}
+
+// 查看日志详情
+const handleView = (record) => {
+	dialog.info = true
+	setTimeout(() => {
+		infoDialogRef.value?.open().setData(record)
+	}, 0)
+}
+
+// 删除日志
+const handleDelete = async (record) => {
+	try {
+		const res = await systemApi.log.delete.post({ id: record.id })
+		if (res.code === 1) {
+			message.success('删除成功')
+			refreshTable()
+			selectedRowKeys.value = []
+		} else {
+			message.error(res.message || '删除失败')
+		}
+	} catch (error) {
+		console.error('删除日志失败:', error)
+		message.error('删除失败')
+	}
+}
+
+// 清空日志
+const handleClearLog = () => {
+	if (selectedRowKeys.value.length === 0) {
+		message.warning('请先选择要删除的日志')
+		return
+	}
+
+	Modal.confirm({
+		title: '确认清空日志',
+		content: `确定要删除选中的 ${selectedRowKeys.value.length} 条日志吗？`,
+		okText: '确定',
+		cancelText: '取消',
+		onOk: async () => {
+			try {
+				// 批量删除
+				const promises = selectedRowKeys.value.map(id => systemApi.log.delete.post({ id }))
+				await Promise.all(promises)
+				message.success('清空成功')
+				selectedRowKeys.value = []
+				refreshTable()
+			} catch (error) {
+				console.error('清空日志失败:', error)
+				message.error('清空失败')
 			}
-			var res = await this.$API.system.log.delete.post(this.search)
-			if(res.code == 1){
-				this.$message.success("删除成功")
-				this.upsearch()
-			}else{
-				this.$message.error(res.message)
+		},
+	})
+}
+
+// 初始化
+onMounted(() => {
+	refreshTable()
+})
+</script>
+
+<style scoped lang="scss">
+.log-page {
+	display: flex;
+	flex-direction: row;
+	height: 100%;
+	padding: 0;
+
+	.left-box {
+		width: 260px;
+		border-right: 1px solid #f0f0f0;
+		display: flex;
+		flex-direction: column;
+		background: #fff;
+		overflow: hidden;
+
+		:deep(.ant-card) {
+			height: 100%;
+			border: none;
+			border-radius: 0;
+
+			.ant-card-body {
+				height: 100%;
+				overflow-y: auto;
 			}
 		}
 	}
+
+	.right-box {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+
+		.table-content {
+			flex: 1;
+			overflow: hidden;
+			background: #f5f5f5;
+		}
+	}
 }
-</script>
+</style>

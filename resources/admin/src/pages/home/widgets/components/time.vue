@@ -1,40 +1,72 @@
 <template>
-	<el-card shadow="hover" header="时钟" class="item-background">
+	<a-card :bordered="true" title="时钟" class="time-card">
 		<div class="time">
 			<h2>{{ time }}</h2>
 			<p>{{ day }}</p>
 		</div>
-	</el-card>
+	</a-card>
 </template>
 
-<script>
-	export default {
-		title: "时钟",
-		icon: "el-icon-clock",
-		description: "演示部件效果",
-		data() {
-			return {
-				time: '',
-				day: ''
-			}
-		},
-		mounted() {
-			this.showTime()
-			setInterval(()=>{
-				this.showTime()
-			},1000)
-		},
-		methods: {
-			showTime(){
-				this.time = this.$TOOL.dateFormat(new Date(), 'hh:mm:ss')
-				this.day = this.$TOOL.dateFormat(new Date(), 'yyyy年MM月dd日')
-			}
-		}
+<script setup>
+import { ref, onMounted, onUnmounted } from 'vue'
+import tool from '@/utils/tool'
+
+// 定义组件名称
+defineOptions({
+	name: 'TimeWidget',
+})
+
+const time = ref('')
+const day = ref('')
+let timer = null
+
+const showTime = () => {
+	time.value = tool.dateFormat(new Date(), 'hh:mm:ss')
+	day.value = tool.dateFormat(new Date(), 'yyyy年MM月dd日')
+}
+
+onMounted(() => {
+	showTime()
+	timer = setInterval(() => {
+		showTime()
+	}, 1000)
+})
+
+onUnmounted(() => {
+	if (timer) {
+		clearInterval(timer)
 	}
+})
 </script>
 
-<style scoped>
-	.item-background {background: linear-gradient(to right, #8E54E9, #4776E6);color: #fff;}
-	.time h2 {font-size: 40px;}
-	.time p {font-size: 14px;margin-top: 13px;opacity: 0.7;}
+<style scoped lang="scss">
+.time-card {
+	background: linear-gradient(to right, #8e54e9, #4776e6);
+	color: #fff;
+
+	:deep(.ant-card-head-title) {
+		color: #fff;
+	}
+
+	:deep(.ant-card-head) {
+		border-color: rgba(255, 255, 255, 0.2);
+	}
+
+	:deep(.ant-card-body) {
+		background: transparent;
+	}
+}
+
+.time {
+	h2 {
+		font-size: 40px;
+		margin: 0;
+	}
+
+	p {
+		font-size: 14px;
+		margin-top: 13px;
+		opacity: 0.7;
+	}
+}
 </style>

@@ -1,9 +1,9 @@
-import API from "@/api";
+import systemApi from "@/api/system";
 
 //上传配置
 
 export default {
-	apiObj: API.common.upload,			//上传请求API对象
+	apiObj: systemApi.upload.post,			//上传请求API对象
 	filename: "file",					//form请求时文件的key
 	successCode: 1,					//请求完成代码
 	maxSize: 10,						//最大文件大小 默认10MB
@@ -15,6 +15,6 @@ export default {
 			msg: res.message			//分析描述字段结构
 		}
 	},
-	apiObjFile: API.common.upload,	//附件上传请求API对象
+	apiObjFile: systemApi.upload.post,	//附件上传请求API对象
 	maxSizeFile: 10						//最大文件大小 默认10MB
 }
