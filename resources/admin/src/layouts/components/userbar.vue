@@ -1,5 +1,8 @@
 <template>
 	<div class="userbar">
+		<!-- WebSocket 状态指示器 -->
+		<WebSocketStatus v-if="config.WEBSOCKET.ENABLE" />
+
 		<!-- 菜单搜索 -->
 		<a-tooltip :title="$t('common.search')">
 			<a-button type="text" @click="showSearch" class="action-btn">
@@ -99,10 +102,10 @@
 	</div>
 
 	<!-- 菜单搜索弹窗 -->
-	<search v-model:visible="searchVisible" />
+	<Search v-model:visible="searchVisible" />
 
 	<!-- 任务抽屉 -->
-	<task v-model:visible="taskVisible" v-model:tasks="tasks" />
+	<Task v-model:visible="taskVisible" v-model:tasks="tasks" />
 </template>
 
 <script setup>
@@ -113,8 +116,11 @@ import { useUserStore } from '@/stores/modules/user'
 import { useI18nStore } from '@/stores/modules/i18n'
 import { DownOutlined, UserOutlined, LogoutOutlined, FullscreenOutlined, FullscreenExitOutlined, BellOutlined, CheckSquareOutlined, GlobalOutlined, SearchOutlined, SettingOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 import { useI18n } from 'vue-i18n'
-import search from './search.vue'
-import task from './task.vue'
+import Search from './search.vue'
+import Task from './task.vue'
+import WebSocketStatus from '@/components/WebSocketStatus.vue'
+import { useWebSocket } from '@/hooks/useWebSocket'
+import config from '@/config/index'
 
 // 定义组件名称（多词命名）
 defineOptions({
@@ -129,6 +135,9 @@ const i18nStore = useI18nStore()
 const isFullscreen = ref(false)
 const searchVisible = ref(false)
 const taskVisible = ref(false)
+
+// WebSocket
+const { connect, disconnect } = useWebSocket()
 
 // 消息数据
 const messages = ref([
@@ -165,12 +174,24 @@ const handleFullscreenChange = () => {
 	isFullscreen.value = !!document.fullscreenElement
 }
 
-onMounted(() => {
+onMounted(async () => {
 	document.addEventListener('fullscreenchange', handleFullscreenChange)
+
+	// 连接 WebSocket
+	if (config.WEBSOCKET.ENABLE && userStore.isLoggedIn) {
+		try {
+			await connect()
+		} catch (error) {
+			console.error('WebSocket 连接失败:', error)
+		}
+	}
 })
 
 onUnmounted(() => {
 	document.removeEventListener('fullscreenchange', handleFullscreenChange)
+
+	// 断开 WebSocket
+	disconnect()
 })
 
 // 显示搜索功能
@@ -182,11 +203,6 @@ const showSearch = () => {
 const clearMessages = () => {
 	messages.value = []
 	message.success(t('common.cleared'))
-}
-
-// 显示任务抽屉
-const showTasks = () => {
-	taskVisible.value = true
 }
 
 // 切换语言

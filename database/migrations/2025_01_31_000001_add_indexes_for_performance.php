@@ -115,9 +115,6 @@ return new class extends Migration
             // 状态索引（用于筛选）
             $table->index('status', 'idx_status');
 
-            // 响应时间索引（用于慢查询）
-            $table->index('response_time', 'idx_response_time');
-
             // 创建时间索引（用于时间范围查询）
             $table->index('created_at', 'idx_created_at');
 
@@ -126,9 +123,6 @@ return new class extends Migration
 
             // 复合索引：状态 + 创建时间（日志筛选）
             $table->index(['status', 'created_at'], 'idx_status_created_at');
-
-            // 复合索引：响应时间 + 创建时间（慢查询分析）
-            $table->index(['response_time', 'created_at'], 'idx_response_created_at');
         });
 
         // System Configs 表索引
@@ -151,26 +145,16 @@ return new class extends Migration
 
         // Auth Admins Roles 中间表索引
         Schema::table('auth_admins_roles', function (Blueprint $table) {
-            // 用户ID索引
-            $table->index('admin_uid', 'idx_admin_uid');
-
-            // 角色ID索引
-            $table->index('role_id', 'idx_role_id');
-
-            // 唯一索引：用户 + 角色（防止重复）
-            $table->unique(['admin_uid', 'role_id'], 'uniq_admin_role');
+            // 用户ID索引（uid列已有主键，无需单独索引）
+            // 角色ID索引（role_id列已有主键，无需单独索引）
+            // 该表的复合主键 ['role_id', 'uid'] 已包含所有必要索引
         });
 
         // Auth Roles Permissions 中间表索引
         Schema::table('auth_roles_permissions', function (Blueprint $table) {
-            // 角色ID索引
-            $table->index('role_id', 'idx_role_id');
-
-            // 权限ID索引
-            $table->index('permission_id', 'idx_permission_id');
-
-            // 唯一索引：角色 + 权限（防止重复）
-            $table->unique(['role_id', 'permission_id'], 'uniq_role_permission');
+            // 角色ID索引（role_id列已有主键，无需单独索引）
+            // 权限ID索引（permission_id列已有主键，无需单独索引）
+            // 该表的复合主键 ['role_id', 'permission_id'] 已包含所有必要索引
         });
     }
 
@@ -227,11 +211,9 @@ return new class extends Migration
             $table->dropIndex('idx_url');
             $table->dropIndex('idx_client_ip');
             $table->dropIndex('idx_status');
-            $table->dropIndex('idx_response_time');
             $table->dropIndex('idx_created_at');
             $table->dropIndex('idx_user_created_at');
             $table->dropIndex('idx_status_created_at');
-            $table->dropIndex('idx_response_created_at');
         });
 
         // 删除 System Configs 表索引
@@ -243,18 +225,8 @@ return new class extends Migration
             $table->dropIndex('idx_group_status_sort');
         });
 
-        // 删除 Auth Admins Roles 中间表索引
-        Schema::table('auth_admins_roles', function (Blueprint $table) {
-            $table->dropIndex('idx_admin_uid');
-            $table->dropIndex('idx_role_id');
-            $table->dropUnique('uniq_admin_role');
-        });
+        // 删除 Auth Admins Roles 中间表索引（已有主键，无需删除）
 
-        // 删除 Auth Roles Permissions 中间表索引
-        Schema::table('auth_roles_permissions', function (Blueprint $table) {
-            $table->dropIndex('idx_role_id');
-            $table->dropIndex('idx_permission_id');
-            $table->dropUnique('uniq_role_permission');
-        });
+        // 删除 Auth Roles Permissions 中间表索引（已有主键，无需删除）
     }
 };

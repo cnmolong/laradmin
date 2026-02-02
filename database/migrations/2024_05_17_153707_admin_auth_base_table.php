@@ -84,7 +84,7 @@ return new class extends Migration
 			$table->string('type', 20)->default('menu')->comment('类型 menu菜单 button按钮 link外链 iframeIframe');
 			$table->string('color', 20)->nullable()->comment('颜色');
 			$table->tinyInteger('hidden')->default(0)->comment('是否显示 1显示 2不显示');
-			$table->tinyInteger('hiddenBreadcrumb')->default(0)->comment('是否显示面包屑 1显示 2不显示');
+			$table->tinyInteger('hidden_breadcrumb')->default(0)->comment('是否显示面包屑 1显示 2不显示');
 			$table->tinyInteger('affix')->default(0)->comment('是否固定 1固定 2不固定');
 			$table->tinyInteger('fullpage')->default(0)->comment('是否全屏 1全屏 2不全屏');
 			$table->text('apiList')->nullable()->comment('接口列表');

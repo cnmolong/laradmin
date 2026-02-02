@@ -20,6 +20,8 @@ return new class extends Migration {
 			$table->text('data')->nullable()->comment('请求数据');
 			$table->text('remark')->nullable()->comment('备注');
 			$table->text('browser')->nullable()->comment('浏览器');
+            $table->string('user_agent')->nullable()->comment('用户代理')->after('browser');
+            $table->unsignedInteger('response_time')->nullable()->comment('响应时间(ms)')->after('status');
 			$table->tinyInteger('status')->default(1)->comment('状态码');
             $table->timestamp('created_at')->nullable()->comment('创建时间');
 			$table->timestamp('updated_at')->nullable()->comment('更新时间');

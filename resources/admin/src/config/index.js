@@ -11,7 +11,11 @@ export default {
 	CORE_VER: '1.6.6',
 
 	//接口地址
-	API_URL: 'https://www.tensent.cn/admin/',
+	API_URL: 'http://localhost:5200/admin/',
+
+	//WebSocket 地址（如果不设置，会自动从 API_URL 转换）
+	//格式: ws://host:port/ 或 wss://host:port/
+	WS_URL: '',
 
 	//请求超时
 	TIMEOUT: 50000,
@@ -56,4 +60,18 @@ export default {
 
 	//DES加密秘钥，必须是8字节
 	LS_DES_key: '12345678',
+
+	//WebSocket 配置
+	WEBSOCKET: {
+		//是否启用 WebSocket
+		ENABLE: true,
+		//是否自动重连
+		RECONNECT: true,
+		//重连间隔（毫秒）
+		RECONNECT_INTERVAL: 3000,
+		//最大重连次数
+		MAX_RECONNECT_ATTEMPTS: Infinity,
+		//心跳间隔（毫秒）
+		HEARTBEAT_INTERVAL: 30000,
+	},
 }

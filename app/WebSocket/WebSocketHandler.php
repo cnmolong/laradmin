@@ -30,6 +30,13 @@ class WebSocketHandler implements WebSocketHandlerInterface
     protected array $userConnections = [];
 
     /**
+     * 构造函数
+     */
+    public function __construct()
+    {
+    }
+
+    /**
      * 建立连接
      *
      * @param Server $server
@@ -334,11 +341,11 @@ class WebSocketHandler implements WebSocketHandlerInterface
      * 连接关闭
      *
      * @param Server $server
-     * @param int $fd
-     * @param int $reactorId
+     * @param $fd
+     * @param $reactorId
      * @return void
      */
-    public function onClose(Server $server, int $fd, int $reactorId): void
+    public function onClose(Server $server, $fd, $reactorId)
     {
         if (isset($this->clients[$fd])) {
             $userId = $this->clients[$fd];

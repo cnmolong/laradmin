@@ -45,7 +45,6 @@ http.interceptors.response.use(
 		}
 
 		// 其他错误码处理
-		message.error(message || '请求失败')
 		return Promise.reject(new Error(message || '请求失败'))
 	},
 	async (error) => {

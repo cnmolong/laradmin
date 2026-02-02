@@ -20,7 +20,14 @@ class AuthCheckMiddleware {
 		$response = $next($request);
 		if (auth($guard)->check()) {
 			if($guard == 'admin'){
-				app(LogService::class)->createLog($request);
+				app(LogService::class)->recordOperation(
+					title: $request->path(),
+					url: $request->fullUrl(),
+					method: $request->method(),
+					data: $request->all(),
+					status: $response->isSuccessful(),
+					remark: '访问接口: ' . $request->path()
+				);
 			}
 			return $response;
 		}else{
