@@ -26,7 +26,7 @@ class Log extends BaseController
     public function index(Request $request, LogService $service)
     {
         try {
-            $this->data['data'] = $service->getLogList($request);
+            $this->data['data'] = $service->getLogList($request->all());
         } catch (\Exception $e) {
             $this->data['code'] = 0;
             $this->data['message'] = $e->getMessage();
@@ -73,31 +73,31 @@ class Log extends BaseController
         return response()->json($this->data);
     }
 
-    /**
-     * @title 删除日志
-     * @param Request $request
-     * @param LogService $service
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function delete(Request $request, LogService $service)
-    {
-        try {
-            $ids = $request->input('ids', []);
-            if (is_array($ids) && count($ids) > 0) {
-                $count = $service->batchDeleteLogs($ids);
-                $this->data['message'] = "删除成功，共删除{$count}条";
-            } else {
-                $id = $request->input('id');
-                $service->deleteLog($id);
-                $this->data['message'] = '删除成功';
-            }
-        } catch (\Exception $e) {
-            $this->data['code'] = 0;
-            $this->data['message'] = $e->getMessage();
-        }
+	/**
+	 * @title 删除日志
+	 * @param Request $request
+	 * @param LogService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function delete(Request $request, LogService $service)
+	{
+		try {
+			$ids = $request->input('ids', []);
+			if (is_array($ids) && count($ids) > 0) {
+				$count = $service->batchDeleteLogs($ids);
+				$this->data['message'] = "删除成功，共删除{$count}条";
+			} else {
+				$id = $request->input('id');
+				$service->batchDeleteLogs([$id]);
+				$this->data['message'] = '删除成功';
+			}
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
 
-        return response()->json($this->data);
-    }
+		return response()->json($this->data);
+	}
 
     /**
      * @title 清理旧日志
@@ -140,44 +140,43 @@ class Log extends BaseController
         return response()->json($this->data);
     }
 
-    /**
-     * @title 日志趋势分析
-     * @param Request $request
-     * @param LogService $service
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function trend(Request $request, LogService $service)
-    {
-        try {
-            $days = $request->input('days', 7);
-            $this->data['data'] = $service->getTrendData($days);
-        } catch (\Exception $e) {
-            $this->data['code'] = 0;
-            $this->data['message'] = $e->getMessage();
-        }
+	/**
+	 * @title 日志趋势分析
+	 * @param Request $request
+	 * @param LogService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function trend(Request $request, LogService $service)
+	{
+		try {
+			$days = $request->input('days', 7);
+			$this->data['data'] = $service->getLogTrend($days);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
 
-        return response()->json($this->data);
-    }
+		return response()->json($this->data);
+	}
 
-    /**
-     * @title 日志热力图数据
-     * @param Request $request
-     * @param LogService $service
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function heatmap(Request $request, LogService $service)
-    {
-        try {
-            $startDate = $request->input('start_date');
-            $endDate = $request->input('end_date');
-            $this->data['data'] = $service->getHeatmapData($startDate, $endDate);
-        } catch (\Exception $e) {
-            $this->data['code'] = 0;
-            $this->data['message'] = $e->getMessage();
-        }
+	/**
+	 * @title 日志热力图数据
+	 * @param Request $request
+	 * @param LogService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function heatmap(Request $request, LogService $service)
+	{
+		try {
+			$date = $request->input('date');
+			$this->data['data'] = $service->getHeatmapData($date);
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
 
-        return response()->json($this->data);
-    }
+		return response()->json($this->data);
+	}
 
     /**
      * @title 请求方法统计

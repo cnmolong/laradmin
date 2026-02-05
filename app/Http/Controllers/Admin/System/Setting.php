@@ -225,26 +225,26 @@ class Setting extends BaseController
         return response()->json($this->data);
     }
 
-    /**
-     * @title 批量更新排序
-     *
-     * @param Request $request
-     * @param ConfigService $service
-     * @return \Illuminate\Http\JsonResponse
-     */
-    public function batchSort(Request $request, ConfigService $service)
-    {
-        try {
-            $data = $request->input('list', []);
-            $service->batchSortConfigs($data);
-            $this->data['message'] = '排序更新成功';
-        } catch (\Exception $e) {
-            $this->data['code'] = 0;
-            $this->data['message'] = $e->getMessage();
-        }
+	/**
+	 * @title 批量更新排序
+	 *
+	 * @param Request $request
+	 * @param ConfigService $service
+	 * @return \Illuminate\Http\JsonResponse
+	 */
+	public function batchSort(Request $request, ConfigService $service)
+	{
+		try {
+			$data = $request->input('list', []);
+			$service->batchSort($data);
+			$this->data['message'] = '排序更新成功';
+		} catch (\Exception $e) {
+			$this->data['code'] = 0;
+			$this->data['message'] = $e->getMessage();
+		}
 
-        return response()->json($this->data);
-    }
+		return response()->json($this->data);
+	}
 
     /**
      * @title 配置统计

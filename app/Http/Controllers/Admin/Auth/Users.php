@@ -47,7 +47,7 @@ class Users extends BaseController
 	{
 		try {
 			$id = $request->input('id');
-			$this->data['data'] = $service->getUserById($id);
+			$this->data['data'] = $service->getDetail($id);
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -127,9 +127,14 @@ class Users extends BaseController
 	{
 		try {
 			$ids = $request->input('ids', []);
-			$count = $service->batchDeleteUsers($ids);
-			$this->data['data'] = ['count' => $count];
-			$this->data['message'] = "删除成功，共删除{$count}条";
+			$result = [];
+			foreach ($ids as $id) {
+				$request->merge(['id' => $id]);
+				$service->delete($request);
+				$result[] = $id;
+			}
+			$this->data['data'] = ['count' => count($result)];
+			$this->data['message'] = "删除成功，共删除" . count($result) . "条";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();

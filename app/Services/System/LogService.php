@@ -28,7 +28,7 @@ class LogService
      */
     public function getLogList(array $filter = [], int $page = 1, int $pageSize = 20): array
     {
-        $query = Log::with(['user:id,username,nickname,avatar']);
+        $query = Log::with(['user:uid,username,nickname,avatar']);
 
         if (isset($filter['user_id'])) {
             $query->where('user_id', $filter['user_id']);
@@ -68,7 +68,7 @@ class LogService
         $logs = $query->skip(($page - 1) * $pageSize)->take($pageSize)->get();
 
         return [
-            'list' => $logs,
+            'data' => $logs,
             'total' => $total,
             'page' => $page,
             'page_size' => $pageSize,
@@ -84,7 +84,7 @@ class LogService
      */
     public function getLogById(int $id): ?Log
     {
-        return Log::with(['user:id,username,nickname,avatar'])->find($id);
+        return Log::with(['user:uid,username,nickname,avatar'])->find($id);
     }
 
     /**
@@ -301,8 +301,21 @@ class LogService
             ->groupBy('user_id')
             ->orderBy('count', 'desc')
             ->limit(10)
-            ->with('user:id,username,nickname')
             ->get();
+
+        // 批量加载用户信息
+        $userIds = $byUser->pluck('user_id')->toArray();
+        $users = Admin::whereIn('uid', $userIds)->get()->keyBy('uid');
+
+        $byUser = $byUser->map(function ($item) use ($users) {
+            $user = $users->get($item->user_id);
+            $item->user = $user ? [
+                'uid' => $user->uid,
+                'username' => $user->username,
+                'nickname' => $user->nickname,
+            ] : null;
+            return $item;
+        });
 
         // 按IP统计
         $byIp = (clone $query)
@@ -370,7 +383,7 @@ class LogService
      */
     public function getRecentLogs(int $limit = 10): Collection
     {
-        return Log::with('user:id,username,nickname,avatar')
+        return Log::with('user:uid,username,nickname,avatar')
             ->orderBy('id', 'desc')
             ->limit($limit)
             ->get();
@@ -384,7 +397,7 @@ class LogService
      */
     public function exportLogs(array $ids = []): Collection
     {
-        $query = Log::with('user:id,username,nickname');
+        $query = Log::with('user:uid,username,nickname');
 
         if (!empty($ids)) {
             $query->whereIn('id', $ids);
@@ -422,7 +435,7 @@ class LogService
             ->orWhere('name', 'like', '%' . $keyword . '%')
             ->orWhere('url', 'like', '%' . $keyword . '%')
             ->orWhere('remark', 'like', '%' . $keyword . '%')
-            ->with('user:id,username,nickname')
+            ->with('user:uid,username,nickname')
             ->orderBy('id', 'desc')
             ->limit($limit)
             ->get();

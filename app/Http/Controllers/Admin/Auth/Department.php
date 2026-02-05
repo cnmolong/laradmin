@@ -46,7 +46,11 @@ class Department extends BaseController
 	public function tree(Request $request, DepartmentService $service)
 	{
 		try {
-			$this->data['data'] = $service->getDepartmentTree($request);
+			$map = [];
+			if ($request->filled('status')) {
+				$map['status'] = $request->input('status');
+			}
+			$this->data['data'] = $service->getTree($map);
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -66,7 +70,7 @@ class Department extends BaseController
 	{
 		try {
 			$id = $request->input('id');
-			$this->data['data'] = $service->getDepartmentById($id);
+			$this->data['data'] = $service->getDetail($id);
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
@@ -146,9 +150,10 @@ class Department extends BaseController
 	{
 		try {
 			$ids = $request->input('ids', []);
-			$count = $service->batchDeleteDepartments($ids);
-			$this->data['data'] = ['count' => $count];
-			$this->data['message'] = "删除成功，共删除{$count}条";
+			$request->merge(['ids' => $ids]);
+			$service->delete($request);
+			$this->data['data'] = ['count' => count($ids)];
+			$this->data['message'] = "删除成功，共删除" . count($ids) . "条";
 		} catch (\Exception $e) {
 			$this->data['code'] = 0;
 			$this->data['message'] = $e->getMessage();
