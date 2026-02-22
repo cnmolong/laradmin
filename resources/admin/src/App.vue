@@ -1,8 +1,11 @@
 <script setup>
-import { onMounted, computed, watch, nextTick } from 'vue'
+import { onMounted, onUnmounted, computed, watch, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useI18nStore } from './stores/modules/i18n'
 import { useLayoutStore } from './stores/modules/layout'
+import { useUserStore } from './stores/modules/user'
+import { useMessageStore } from './stores/modules/message'
+import { useWebSocket } from './hooks/useWebSocket'
 import { theme } from 'ant-design-vue'
 import i18n from './i18n'
 import zhCN from 'ant-design-vue/es/locale/zh_CN'
@@ -13,7 +16,7 @@ import 'dayjs/locale/en'
 
 // 定义组件名称
 defineOptions({
-	name: 'App'
+	name: 'App',
 })
 
 // i18n store
@@ -21,6 +24,15 @@ const i18nStore = useI18nStore()
 
 // layout store
 const layoutStore = useLayoutStore()
+
+// user store
+const userStore = useUserStore()
+
+// message store
+const messageStore = useMessageStore()
+
+// WebSocket
+const { initWebSocket, closeWebSocket } = useWebSocket()
 
 // 解构 themeColor 以确保响应式
 const { themeColor } = storeToRefs(layoutStore)
@@ -66,11 +78,28 @@ watch(
 			document.documentElement.style.setProperty('--primary-color', newColor)
 		}
 	},
-	{ immediate: true }
+	{ immediate: true },
+)
+
+// 监听用户信息变化，当用户信息完整时初始化 WebSocket
+watch(
+	() => [userStore.token, userStore.userInfo],
+	() => {
+		if (userStore.isUserInfoComplete()) {
+			initWebSocket()
+		} else if (!userStore.isLoggedIn()) {
+			// 用户未登录，关闭 WebSocket
+			closeWebSocket()
+		}
+	},
+	{ deep: true },
 )
 
 onMounted(async () => {
 	await nextTick()
+
+	// 恢复消息数据
+	messageStore.restoreMessages()
 
 	// 从持久化的 store 中读取语言设置并同步到 i18n
 	i18n.global.locale.value = i18nStore.currentLocale
@@ -82,6 +111,16 @@ onMounted(async () => {
 	if (layoutStore.themeColor) {
 		document.documentElement.style.setProperty('--primary-color', layoutStore.themeColor)
 	}
+
+	// 尝试初始化 WebSocket 连接
+	if (userStore.isUserInfoComplete()) {
+		initWebSocket()
+	}
+})
+
+onUnmounted(() => {
+	// 关闭 WebSocket 连接
+	closeWebSocket()
 })
 </script>
 

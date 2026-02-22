@@ -5,16 +5,15 @@
 			<template #icon v-if="item.meta?.icon">
 				<component :is="getIconComponent(item.meta.icon)" />
 			</template>
-			<template #title>{{ item.meta?.title || item.name }}</template>
+			<template #title>{{ item.title || item.name }}</template>
 			<navMenu :menu-items="item.children" :active-path="activePath" :parent-path="item.path" />
 		</a-sub-menu>
 		<!-- 无子菜单的菜单项 -->
-		<a-menu-item v-else :key="item.path" :class="{ 'ant-menu-item-selected': item.path === activePath }"
-			@click="handleMenuClick(item)">
+		<a-menu-item v-else :key="item.path" :class="{ 'ant-menu-item-selected': item.path === activePath }" @click="handleMenuClick(item)">
 			<template #icon v-if="item.meta?.icon">
 				<component :is="getIconComponent(item.meta.icon)" />
 			</template>
-			{{ item.meta?.title || item.name }}
+			{{ item.title || item.name }}
 		</a-menu-item>
 	</template>
 </template>
@@ -26,16 +25,16 @@ import * as icons from '@ant-design/icons-vue'
 defineProps({
 	menuItems: {
 		type: Array,
-		default: () => []
+		default: () => [],
 	},
 	activePath: {
 		type: String,
-		default: ''
+		default: '',
 	},
 	parentPath: {
 		type: String,
-		default: ''
-	}
+		default: '',
+	},
 })
 
 const router = useRouter()

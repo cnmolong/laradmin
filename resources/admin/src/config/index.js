@@ -1,4 +1,5 @@
-export default {
+// 默认配置
+const defaultConfig = {
 	APP_NAME: 'vueadmin',
 	DASHBOARD_URL: '/dashboard',
 
@@ -11,11 +12,8 @@ export default {
 	CORE_VER: '1.6.6',
 
 	//接口地址
-	API_URL: 'http://localhost:5200/admin/',
-
-	//WebSocket 地址（如果不设置，会自动从 API_URL 转换）
-	//格式: ws://host:port/ 或 wss://host:port/
-	WS_URL: '',
+	API_URL: 'http://127.0.0.1:8000/admin/',
+	WS_URL: '127.0.0.1:8000',
 
 	//请求超时
 	TIMEOUT: 50000,
@@ -39,7 +37,7 @@ export default {
 		//默认分栏数量和宽度 例如 [24] [18,6] [8,8,8] [6,12,6]
 		layout: [24, 12, 12],
 		//小组件分布，com取值:pages/home/components 文件名
-		compsList: [["welcome"], ["info"], ["ver"]],
+		compsList: [['welcome'], ['info'], ['ver']],
 	},
 
 	//是否加密localStorage, 为空不加密
@@ -60,18 +58,11 @@ export default {
 
 	//DES加密秘钥，必须是8字节
 	LS_DES_key: '12345678',
-
-	//WebSocket 配置
-	WEBSOCKET: {
-		//是否启用 WebSocket
-		ENABLE: true,
-		//是否自动重连
-		RECONNECT: true,
-		//重连间隔（毫秒）
-		RECONNECT_INTERVAL: 3000,
-		//最大重连次数
-		MAX_RECONNECT_ATTEMPTS: Infinity,
-		//心跳间隔（毫秒）
-		HEARTBEAT_INTERVAL: 30000,
-	},
 }
+
+// 合并 public/config.js 中的覆盖配置
+if (typeof window !== 'undefined' && window.SY_CONFIG) {
+	Object.assign(defaultConfig, window.SY_CONFIG)
+}
+
+export default defaultConfig

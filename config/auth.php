@@ -38,16 +38,18 @@ return [
     'guards' => [
         'web' => [
             'driver' => 'session',
-            'provider' => 'members',
+            'provider' => 'users',
         ],
-		'admin' => [
+
+        'admin' => [
             'driver' => 'jwt',
-            'provider' => 'admins'
-		],
-		'api' => [
+            'provider' => 'admin',
+        ],
+
+        'api' => [
             'driver' => 'jwt',
-            'provider' => 'members',
-		]
+            'provider' => 'users',
+        ],
     ],
 
     /*
@@ -68,13 +70,13 @@ return [
     */
 
     'providers' => [
-		'admins' => [
+        'admin' => [
             'driver' => 'eloquent',
-            'model' => App\Models\Auth\Admin::class,
+            'model' => env('AUTH_MODEL', App\Models\Auth\User::class),
         ],
-		'members' => [
-            'driver' => 'eloquent',
-            'model' => App\Member\Models\Member::class,
+        'users' => [
+            'driver' => 'database',
+            'table' => 'users',
         ],
     ],
 
@@ -99,7 +101,7 @@ return [
 
     'passwords' => [
         'users' => [
-            'provider' => 'members',
+            'provider' => 'users',
             'table' => env('AUTH_PASSWORD_RESET_TOKEN_TABLE', 'password_reset_tokens'),
             'expire' => 60,
             'throttle' => 60,
@@ -111,7 +113,7 @@ return [
     | Password Confirmation Timeout
     |--------------------------------------------------------------------------
     |
-    | Here you may define the amount of seconds before a password confirmation
+    | Here you may define the number of seconds before a password confirmation
     | window expires and users are asked to re-enter their password via the
     | confirmation screen. By default, the timeout lasts for three hours.
     |

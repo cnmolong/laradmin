@@ -9,7 +9,7 @@ import systemRoutes from './systemRoutes'
 NProgress.configure({
 	showSpinner: false,
 	trickleSpeed: 200,
-	minimum: 0.3
+	minimum: 0.3,
 })
 
 /**
@@ -21,14 +21,14 @@ const notFoundRoute = {
 	component: () => import('../layouts/other/404.vue'),
 	meta: {
 		title: '404',
-		hidden: true
-	}
+		hidden: true,
+	},
 }
 
 // 创建路由实例
 const router = createRouter({
 	history: createWebHashHistory(),
-	routes: systemRoutes
+	routes: systemRoutes,
 })
 
 /**
@@ -49,7 +49,11 @@ function loadComponent(componentPath) {
 	}
 
 	// 如果是简单的组件名称，从 pages 目录加载
-	return modules[`../pages/${componentPath}/index.vue`]
+	if (componentPath.endsWith('index')) {
+		return modules[`../pages/${componentPath}.vue`]
+	} else {
+		return modules[`../pages/${componentPath}/index.vue`]
+	}
 }
 
 /**
@@ -63,8 +67,8 @@ function transformMenusToRoutes(menus) {
 	}
 
 	return menus
-		.filter(menu => menu && menu.path)
-		.map(menu => {
+		.filter((menu) => menu && menu.path)
+		.map((menu) => {
 			const route = {
 				path: menu.path,
 				name: menu.name || menu.path.replace(/\//g, '-'),
@@ -74,8 +78,8 @@ function transformMenusToRoutes(menus) {
 					hidden: menu.hidden || menu.meta?.hidden,
 					keepAlive: menu.meta?.keepAlive || false,
 					affix: menu.meta?.affix || 0,
-					role: menu.meta?.role || []
-				}
+					role: menu.meta?.role || [],
+				},
 			}
 
 			// 处理组件
@@ -107,9 +111,7 @@ router.beforeEach(async (to, from, next) => {
 	NProgress.start()
 
 	// 设置页面标题
-	document.title = to.meta.title
-		? `${to.meta.title} - ${config.APP_NAME}`
-		: config.APP_NAME
+	document.title = to.meta.title ? `${to.meta.title} - ${config.APP_NAME}` : config.APP_NAME
 
 	const userStore = useUserStore()
 	const isLoggedIn = userStore.isLoggedIn()
@@ -126,7 +128,7 @@ router.beforeEach(async (to, from, next) => {
 		// 保存目标路由，登录后跳转
 		next({
 			path: '/login',
-			query: { redirect: to.fullPath }
+			query: { redirect: to.fullPath },
 		})
 		return
 	}
@@ -149,7 +151,7 @@ router.beforeEach(async (to, from, next) => {
 				const dynamicRoutes = transformMenusToRoutes(mergedMenus)
 
 				// 添加动态路由到 Layout 的子路由
-				dynamicRoutes.forEach(route => {
+				dynamicRoutes.forEach((route) => {
 					router.addRoute('Layout', route)
 				})
 
@@ -172,7 +174,7 @@ router.beforeEach(async (to, from, next) => {
 			userStore.logout()
 			next({
 				path: '/login',
-				query: { redirect: to.fullPath }
+				query: { redirect: to.fullPath },
 			})
 		}
 	} else {
@@ -196,7 +198,7 @@ export function resetRouter() {
 	// 重置为初始路由
 	const newRouter = createRouter({
 		history: createWebHashHistory(),
-		routes: systemRoutes
+		routes: systemRoutes,
 	})
 
 	router.matcher = newRouter.matcher

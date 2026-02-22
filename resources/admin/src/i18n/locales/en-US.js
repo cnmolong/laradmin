@@ -38,9 +38,22 @@ export default {
 		clearCacheFailed: 'Failed to clear cache',
 		messages: 'Messages',
 		tasks: 'Tasks',
+		notification: 'Notification',
+		task: 'Task',
+		warning: 'Warning',
+		markAllAsRead: 'Mark All as Read',
 		clearAll: 'Clear All',
 		noMessages: 'No Messages',
 		noTasks: 'No Tasks',
+		confirmClear: 'Confirm Clear',
+		confirmClearMessages: 'Are you sure you want to clear all messages?',
+		markedAsRead: 'Marked as Read',
+		realtimeConnected: 'Real-time connection established',
+		realtimeDisconnected: 'Real-time connection disconnected',
+		realtimeError: 'Real-time connection error, reconnecting...',
+		dataUpdated: 'Data Updated',
+		dataCreated: 'Data Created',
+		dataDeleted: 'Data Deleted',
 		fullscreen: 'Fullscreen',
 		personalCenter: 'Personal Center',
 		systemSettings: 'System Settings',
@@ -157,7 +170,7 @@ export default {
 		selectAll: 'Select All',
 		unselectAll: 'Unselect All',
 		retry: 'Retry',
-		fetchDataFailed: 'Failed to fetch data'
+		fetchDataFailed: 'Failed to fetch data',
 	},
 	menu: {
 		dashboard: 'Dashboard',
@@ -165,7 +178,7 @@ export default {
 		roleManagement: 'Role Management',
 		permissionManagement: 'Permission Management',
 		systemSettings: 'System Settings',
-		logManagement: 'Log Management'
+		logManagement: 'Log Management',
 	},
 	login: {
 		title: 'User Login',
@@ -178,7 +191,7 @@ export default {
 		noAccount: "Don't have an account?",
 		registerNow: 'Register Now',
 		forgotPassword: 'Forgot Password?',
-		rememberMe: 'Remember Me'
+		rememberMe: 'Remember Me',
 	},
 	register: {
 		title: 'User Registration',
@@ -197,7 +210,7 @@ export default {
 		agreeTerms: 'I have read and agree to the',
 		terms: 'User Agreement',
 		hasAccount: 'Already have an account?',
-		loginNow: 'Login Now'
+		loginNow: 'Login Now',
 	},
 	resetPassword: {
 		title: 'Reset Password',
@@ -216,13 +229,13 @@ export default {
 		codeSent: 'Verification code has been sent to your email',
 		resendCode: 'Resend in {seconds} seconds',
 		sendCodeFirst: 'Please enter email address first',
-		backToLogin: 'Back to Login'
+		backToLogin: 'Back to Login',
 	},
 	layout: {
 		toggleSidebar: 'Toggle Sidebar',
 		collapse: 'Collapse',
 		expand: 'Expand',
-		logout: 'Logout'
+		logout: 'Logout',
 	},
 	table: {
 		total: 'Total {total} items',
@@ -230,13 +243,13 @@ export default {
 		actions: 'Actions',
 		noData: 'No Data',
 		sort: 'Sort',
-		filter: 'Filter'
+		filter: 'Filter',
 	},
 	pagination: {
 		goTo: 'Go to',
 		page: 'Page',
 		total: 'Total {total} items',
-		itemsPerPage: '{size} items per page'
+		itemsPerPage: '{size} items per page',
 	},
 	form: {
 		required: 'This field is required',
@@ -244,6 +257,6 @@ export default {
 		invalidPhone: 'Please enter a valid phone number',
 		passwordMismatch: 'Passwords do not match',
 		minLength: 'Minimum {min} characters required',
-		maxLength: 'Maximum {max} characters allowed'
-	}
+		maxLength: 'Maximum {max} characters allowed',
+	},
 }

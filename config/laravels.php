@@ -32,7 +32,7 @@ return [
     |
     */
 
-    'listen_port' => env('LARAVELS_LISTEN_PORT', 5200),
+    'listen_port' => env('LARAVELS_LISTEN_PORT', 8000),
 
     /*
     |--------------------------------------------------------------------------
@@ -147,8 +147,8 @@ return [
     */
 
     'websocket' => [
-        'enable' => true,
-        'handler' => \App\WebSocket\WebSocketHandler::class,
+        'enable' => env('LARAVELS_WEBSOCKET', true),
+        'handler' => \App\Services\WebSocket\WebSocketHandler::class,
     ],
 
     /*
@@ -219,7 +219,16 @@ return [
     |
     */
 
-    'swoole_tables' => [],
+    'swoole_tables' => [
+        // WebSocket table for storing user connections
+        'ws' => [
+            'size'   => 102400, // Maximum number of rows
+            'column' => [
+                ['name' => 'value', 'type' => \Swoole\Table::TYPE_STRING, 'size' => 1024],
+                ['name' => 'expiry', 'type' => \Swoole\Table::TYPE_INT, 'size' => 4],
+            ],
+        ],
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -283,7 +292,7 @@ return [
 
     'swoole' => [
         'daemonize'          => env('LARAVELS_DAEMONIZE', false),
-        'dispatch_mode'      => env('LARAVELS_DISPATCH_MODE', 3),
+        'dispatch_mode'      => env('LARAVELS_DISPATCH_MODE', 2),
         'worker_num'         => env('LARAVELS_WORKER_NUM', 30),
         //'task_worker_num'    => env('LARAVELS_TASK_WORKER_NUM', 10),
         'task_ipc_mode'      => 1,

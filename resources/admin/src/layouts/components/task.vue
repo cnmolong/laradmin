@@ -1,11 +1,5 @@
 <template>
-	<a-drawer
-		v-model:open="visible"
-		:title="$t('common.taskCenter')"
-		placement="right"
-		:width="400"
-		:destroyOnClose="true"
-	>
+	<a-drawer v-model:open="visible" :title="$t('common.taskCenter')" placement="right" :width="400" :destroyOnClose="true">
 		<div class="task-drawer">
 			<!-- 任务统计 -->
 			<div class="task-stats">
@@ -15,46 +9,35 @@
 				</div>
 				<div class="stat-item">
 					<div class="stat-number pending">{{ pendingTasks }}</div>
-					<div class="stat-label">{{ $t('common.pendingTasks') }}</div>
+					<div class="stat-label">
+						{{ $t('common.pendingTasks') }}
+					</div>
 				</div>
 				<div class="stat-item">
-					<div class="stat-number completed">{{ completedTasks }}</div>
-					<div class="stat-label">{{ $t('common.completedTasks') }}</div>
+					<div class="stat-number completed">
+						{{ completedTasks }}
+					</div>
+					<div class="stat-label">
+						{{ $t('common.completedTasks') }}
+					</div>
 				</div>
 			</div>
 
 			<!-- 操作栏 -->
 			<div class="task-actions">
-				<a-input
-					v-model:value="searchKeyword"
-					:placeholder="$t('common.searchTasks')"
-					allow-clear
-					@input="handleSearch"
-				>
+				<a-input v-model:value="searchKeyword" :placeholder="$t('common.searchTasks')" allow-clear @input="handleSearch">
 					<template #prefix>
 						<SearchOutlined />
 					</template>
 				</a-input>
 				<div class="filter-buttons">
-					<a-button
-						:type="filterType === 'all' ? 'primary' : 'default'"
-						size="small"
-						@click="setFilter('all')"
-					>
+					<a-button :type="filterType === 'all' ? 'primary' : 'default'" size="small" @click="setFilter('all')">
 						{{ $t('common.all') }}
 					</a-button>
-					<a-button
-						:type="filterType === 'pending' ? 'primary' : 'default'"
-						size="small"
-						@click="setFilter('pending')"
-					>
+					<a-button :type="filterType === 'pending' ? 'primary' : 'default'" size="small" @click="setFilter('pending')">
 						{{ $t('common.pending') }}
 					</a-button>
-					<a-button
-						:type="filterType === 'completed' ? 'primary' : 'default'"
-						size="small"
-						@click="setFilter('completed')"
-					>
+					<a-button :type="filterType === 'completed' ? 'primary' : 'default'" size="small" @click="setFilter('completed')">
 						{{ $t('common.completed') }}
 					</a-button>
 				</div>
@@ -63,17 +46,9 @@
 			<!-- 任务列表 -->
 			<div class="task-list">
 				<div v-if="filteredTasks.length > 0">
-					<div
-						v-for="task in filteredTasks"
-						:key="task.id"
-						class="task-item"
-						:class="{ completed: task.completed }"
-					>
+					<div v-for="task in filteredTasks" :key="task.id" class="task-item" :class="{ completed: task.completed }">
 						<div class="task-checkbox">
-							<a-checkbox
-								:checked="task.completed"
-								@change="toggleTask(task)"
-							/>
+							<a-checkbox :checked="task.completed" @change="toggleTask(task)" />
 						</div>
 						<div class="task-content">
 							<div class="task-title">{{ task.title }}</div>
@@ -85,12 +60,7 @@
 							</div>
 						</div>
 						<div class="task-actions">
-							<a-popconfirm
-								:title="$t('common.confirmDelete')"
-								:ok-text="$t('common.confirm')"
-								:cancel-text="$t('common.cancel')"
-								@confirm="deleteTask(task.id)"
-							>
+							<a-popconfirm :title="$t('common.confirmDelete')" :ok-text="$t('common.confirm')" :cancel-text="$t('common.cancel')" @confirm="deleteTask(task.id)">
 								<DeleteOutlined class="action-icon" />
 							</a-popconfirm>
 						</div>
@@ -112,13 +82,7 @@
 		</div>
 
 		<!-- 添加任务弹窗 -->
-		<a-modal
-			v-model:open="addTaskVisible"
-			:title="$t('common.addTask')"
-			:ok-text="$t('common.confirm')"
-			:cancel-text="$t('common.cancel')"
-			@ok="confirmAddTask"
-		>
+		<a-modal v-model:open="addTaskVisible" :title="$t('common.addTask')" :ok-text="$t('common.confirm')" :cancel-text="$t('common.cancel')" @ok="confirmAddTask">
 			<a-form layout="vertical">
 				<a-form-item :label="$t('common.taskTitle')">
 					<a-input v-model:value="newTask.title" :placeholder="$t('common.enterTaskTitle')" />
@@ -166,8 +130,8 @@ const newTask = ref({
 
 // 统计数据
 const totalTasks = computed(() => tasks.value.length)
-const pendingTasks = computed(() => tasks.value.filter(t => !t.completed).length)
-const completedTasks = computed(() => tasks.value.filter(t => t.completed).length)
+const pendingTasks = computed(() => tasks.value.filter((t) => !t.completed).length)
+const completedTasks = computed(() => tasks.value.filter((t) => t.completed).length)
 
 // 筛选后的任务列表
 const filteredTasks = computed(() => {
@@ -175,17 +139,15 @@ const filteredTasks = computed(() => {
 
 	// 按状态筛选
 	if (filterType.value === 'pending') {
-		result = result.filter(t => !t.completed)
+		result = result.filter((t) => !t.completed)
 	} else if (filterType.value === 'completed') {
-		result = result.filter(t => t.completed)
+		result = result.filter((t) => t.completed)
 	}
 
 	// 按关键词搜索
 	if (searchKeyword.value.trim()) {
 		const keyword = searchKeyword.value.toLowerCase()
-		result = result.filter(t =>
-			t.title.toLowerCase().includes(keyword)
-		)
+		result = result.filter((t) => t.title.toLowerCase().includes(keyword))
 	}
 
 	return result
@@ -198,7 +160,7 @@ const toggleTask = (task) => {
 
 // 删除任务
 const deleteTask = (id) => {
-	const index = tasks.value.findIndex(t => t.id === id)
+	const index = tasks.value.findIndex((t) => t.id === id)
 	if (index > -1) {
 		tasks.value.splice(index, 1)
 		message.success(t('common.deleted'))

@@ -1,302 +1,489 @@
 import request from '@/utils/request'
 
 export default {
-	version: {
-		name: '获取最新版本号',
-		get: async function () {
-			return await request.get('system/index/version')
-		},
-	},
-	clearcache: {
-		name: '清除缓存',
-		post: async function () {
-			return await request.post('system/index/clearcache')
-		},
-	},
-	info: {
-		name: '系统信息',
-		get: function (params) {
-			return request.get('system/index/info', { params })
-		},
-	},
-	setting: {
+	// 系统配置管理
+	config: {
 		list: {
-			name: '获取配置信息',
-			get: function (params) {
-				return request.get('system/setting/index', { params })
-			},
-		},
-		fields: {
-			name: '获取配置字段',
 			get: async function (params) {
-				return await request.get('system/setting/fields', { params })
+				return await request.get('system/setting', { params })
 			},
 		},
-		add: {
-			name: '保存配置信息',
-			post: function (data) {
-				return request.post('system/setting/add', data)
+		groups: {
+			get: async function () {
+				return await request.get('system/setting/groups')
 			},
 		},
-		edit: {
-			name: '编辑配置信息',
-			post: function (data) {
-				return request.put('system/setting/edit', data)
-			},
-		},
-		save: {
-			name: '保存配置信息',
-			post: function (data) {
-				return request.put('system/setting/save', data)
-			},
-		},
-	},
-	dictionary: {
-		category: {
-			name: '获取字典树',
+		all: {
 			get: async function (params) {
-				return await request.get('system/dict/category', { params })
-			},
-		},
-		editcate: {
-			name: '编辑字典树',
-			post: async function (data = {}) {
-				return await request.put('system/dict/editcate', data)
-			},
-		},
-		addcate: {
-			name: '添加字典树',
-			post: async function (data = {}) {
-				return await request.post('system/dict/addcate', data)
-			},
-		},
-		delCate: {
-			name: '删除字典树',
-			post: async function (data = {}) {
-				return await request.delete('system/dict/deletecate', data)
-			},
-		},
-		list: {
-			name: '字典明细',
-			get: async function (params) {
-				return await request.get('system/dict/lists', { params })
-			},
-		},
-		get: {
-			name: '获取字典数据',
-			get: async function (params) {
-				return await request.get('system/dict/detail', { params })
-			},
-		},
-		edit: {
-			name: '编辑字典明细',
-			post: async function (data = {}) {
-				return await request.put('system/dict/edit', data)
-			},
-		},
-		add: {
-			name: '添加字典明细',
-			post: async function (data = {}) {
-				return await request.post('system/dict/add', data)
-			},
-		},
-		delete: {
-			name: '删除字典明细',
-			post: async function (data = {}) {
-				return await request.delete('system/dict/delete', data)
+				return await request.get('system/setting/all', { params })
 			},
 		},
 		detail: {
-			name: '字典明细',
-			get: async function (params) {
-				return await request.get('system/dict/detail', { params })
-			},
-		},
-		alldic: {
-			name: '全部字典',
-			get: async function (params) {
-				return await request.get('system/dict/all', { params })
-			},
-		},
-	},
-	area: {
-		list: {
-			name: '地区列表',
-			get: async function (params) {
-				return await request.get('system/area/index', { params })
+			get: async function (id) {
+				return await request.get(`system/setting/${id}`)
 			},
 		},
 		add: {
-			name: '地区添加',
 			post: async function (params) {
-				return await request.post('system/area/add', params)
+				return await request.post('system/setting', params)
 			},
 		},
 		edit: {
-			name: '地区编辑',
-			post: async function (params) {
-				return await request.put('system/area/edit', params)
-			},
-		},
-	},
-	app: {
-		list: {
-			name: '应用列表',
-			get: async function () {
-				return await request.get('system/app/list')
-			},
-		},
-	},
-	client: {
-		list: {
-			name: '客户端列表',
-			get: async function (params) {
-				return await request.get('system/client/index', { params })
-			},
-		},
-		add: {
-			name: '客户端添加',
-			post: async function (params) {
-				return await request.post('system/client/add', params)
-			},
-		},
-		edit: {
-			name: '客户端编辑',
-			post: async function (params) {
-				return await request.put('system/client/edit', params)
+			put: async function (id, params) {
+				return await request.put(`system/setting/${id}`, params)
 			},
 		},
 		delete: {
-			name: '客户端删除',
-			post: async function (params) {
-				return await request.delete('system/client/delete', params)
+			delete: async function (id) {
+				return await request.delete(`system/setting/${id}`)
 			},
 		},
-		menu: {
-			list: {
-				name: '客户端菜单列表',
-				get: async function (params) {
-					return await request.get('system/menu/index', { params })
-				},
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('system/setting/batch-delete', params)
 			},
-			add: {
-				name: '客户端菜单添加',
-				post: async function (params) {
-					return await request.post('system/menu/add', params)
-				},
-			},
-			edit: {
-				name: '客户端菜单编辑',
-				post: async function (params) {
-					return await request.put('system/menu/edit', params)
-				},
-			},
-			delete: {
-				name: '客户端菜单删除',
-				post: async function (params) {
-					return await request.delete('system/menu/delete', params)
-				},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('system/setting/batch-status', params)
 			},
 		},
 	},
+
+	// 操作日志管理
 	log: {
 		list: {
-			name: '日志列表',
 			get: async function (params) {
-				return await request.get('system/log/index', { params })
+				return await request.get('system/log', { params })
 			},
 		},
-		my: {
-			name: '我的日志',
-			get: async function (params) {
-				return await request.get('system/log/my', { params })
+		detail: {
+			get: async function (id) {
+				return await request.get(`system/log/${id}`)
 			},
 		},
 		delete: {
-			name: '日志删除',
+			delete: async function (id) {
+				return await request.delete(`system/log/${id}`)
+			},
+		},
+		batchDelete: {
 			post: async function (params) {
-				return await request.delete('system/log/delete', params)
+				return await request.post('system/log/batch-delete', params)
+			},
+		},
+		clear: {
+			post: async function (params) {
+				return await request.post('system/log/clear', params)
+			},
+		},
+		export: {
+			get: async function (params) {
+				return await request.get('system/log/export', {
+					params,
+					responseType: 'blob',
+				})
+			},
+		},
+		statistics: {
+			get: async function (params) {
+				return await request.get('system/log/statistics', { params })
 			},
 		},
 	},
-	tasks: {
+
+	// 数据字典管理
+	dictionary: {
 		list: {
-			name: '任务列表',
 			get: async function (params) {
-				return await request.get('system/tasks/index', { params })
+				return await request.get('system/dictionary', { params })
 			},
 		},
-		delete: {
-			name: '任务删除',
-			post: async function (params) {
-				return await request.delete('system/tasks/delete', params)
+		all: {
+			get: async function () {
+				return await request.get('system/dictionary/all')
 			},
 		},
-	},
-	crontab: {
-		list: {
-			name: '定时任务列表',
-			get: async function (params) {
-				return await request.get('system/crontab/index', { params })
+		detail: {
+			get: async function (id) {
+				return await request.get(`system/dictionary/${id}`)
 			},
 		},
 		add: {
-			name: '定时任务添加',
 			post: async function (params) {
-				return await request.post('system/crontab/add', params)
+				return await request.post('system/dictionary', params)
 			},
 		},
 		edit: {
-			name: '定时任务编辑',
-			post: async function (params) {
-				return await request.put('system/crontab/edit', params)
+			put: async function (id, params) {
+				return await request.put(`system/dictionary/${id}`, params)
 			},
 		},
 		delete: {
-			name: '定时任务删除',
-			post: async function (params) {
-				return await request.delete('system/crontab/delete', params)
+			delete: async function (id) {
+				return await request.delete(`system/dictionary/${id}`)
 			},
 		},
-		log: {
-			name: '定时任务日志',
-			get: async function (params) {
-				return await request.get('system/crontab/log', { params })
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('system/dictionary/batch-delete', params)
 			},
 		},
-		reload: {
-			name: '定时任务重载',
+		batchStatus: {
 			post: async function (params) {
-				return await request.put('system/crontab/reload', params)
+				return await request.post('system/dictionary/batch-status', params)
+			},
+		},
+		items: {
+			all: {
+				get: async function (code) {
+					return await request.get(`system/dictionary/code`, {
+						params: { code },
+					})
+				},
 			},
 		},
 	},
-	modules: {
+
+	// 数据字典项管理
+	dictionaryItem: {
 		list: {
-			name: '模块列表',
 			get: async function (params) {
-				return await request.get('system/modules/index', { params })
+				return await request.get('system/dictionary-item', { params })
 			},
 		},
-		update: {
-			name: '更新模块',
+		all: {
+			get: async function () {
+				return await request.get('system/dictionary-item/all')
+			},
+		},
+		detail: {
+			get: async function (id) {
+				return await request.get(`system/dictionary-item/${id}`)
+			},
+		},
+		add: {
 			post: async function (params) {
-				return await request.post('system/modules/update', params)
+				return await request.post('system/dictionary-item', params)
+			},
+		},
+		edit: {
+			put: async function (id, params) {
+				return await request.put(`system/dictionary-item/${id}`, params)
+			},
+		},
+		delete: {
+			delete: async function (id) {
+				return await request.delete(`system/dictionary-item/${id}`)
+			},
+		},
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('system/dictionary-item/batch-delete', params)
+			},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('system/dictionary-item/batch-status', params)
 			},
 		},
 	},
-	sms: {
-		count: {
-			name: '短信发送统计',
+
+	// 任务管理
+	task: {
+		list: {
 			get: async function (params) {
-				return await request.get('system/sms/count', { params })
+				return await request.get('system/task', { params })
+			},
+		},
+		all: {
+			get: async function () {
+				return await request.get('system/task/all')
+			},
+		},
+		detail: {
+			get: async function (id) {
+				return await request.get(`system/task/${id}`)
+			},
+		},
+		add: {
+			post: async function (params) {
+				return await request.post('system/task', params)
+			},
+		},
+		edit: {
+			put: async function (id, params) {
+				return await request.put(`system/task/${id}`, params)
+			},
+		},
+		delete: {
+			delete: async function (id) {
+				return await request.delete(`system/task/${id}`)
+			},
+		},
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('system/task/batch-delete', params)
+			},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('system/task/batch-status', params)
+			},
+		},
+		run: {
+			post: async function (id) {
+				return await request.post(`system/task/${id}/run`)
+			},
+		},
+		statistics: {
+			get: async function () {
+				return await request.get('system/task/statistics')
 			},
 		},
 	},
+
+	// 城市数据管理
+	city: {
+		list: {
+			get: async function (params) {
+				return await request.get('system/city', { params })
+			},
+		},
+		tree: {
+			get: async function () {
+				return await request.get('system/city/tree')
+			},
+		},
+		detail: {
+			get: async function (id) {
+				return await request.get(`system/city/${id}`)
+			},
+		},
+		children: {
+			get: async function (code) {
+				return await request.get(`system/city/code/${code}/children`)
+			},
+		},
+		provinces: {
+			get: async function () {
+				return await request.get('system/city/provinces')
+			},
+		},
+		cities: {
+			get: async function (provinceId) {
+				return await request.get(`system/city/${provinceId}/cities`)
+			},
+		},
+		districts: {
+			get: async function (cityId) {
+				return await request.get(`system/city/${cityId}/districts`)
+			},
+		},
+		add: {
+			post: async function (params) {
+				return await request.post('system/city', params)
+			},
+		},
+		edit: {
+			put: async function (id, params) {
+				return await request.put(`system/city/${id}`, params)
+			},
+		},
+		delete: {
+			delete: async function (id) {
+				return await request.delete(`system/city/${id}`)
+			},
+		},
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('system/city/batch-delete', params)
+			},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('system/city/batch-status', params)
+			},
+		},
+	},
+
+	// 文件上传管理
 	upload: {
-		name: '文件上传',
-		post: async function (params = {}) {
-			return await request.post('system/file/upload', params)
+		single: {
+			post: async function (formData) {
+				return await request.post('system/upload', formData, {
+					headers: { 'Content-Type': 'multipart/form-data' },
+				})
+			},
+		},
+		multiple: {
+			post: async function (formData) {
+				return await request.post('system/upload/multiple', formData, {
+					headers: { 'Content-Type': 'multipart/form-data' },
+				})
+			},
+		},
+		base64: {
+			post: async function (params) {
+				return await request.post('system/upload/base64', params)
+			},
+		},
+		delete: {
+			post: async function (params) {
+				return await request.post('system/upload/delete', params)
+			},
+		},
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('system/upload/batch-delete', params)
+			},
+		},
+	},
+
+	// 通知管理
+	notification: {
+		list: {
+			get: async function (params) {
+				return await request.get('system/notification', { params })
+			},
+		},
+		unread: {
+			get: async function (params) {
+				return await request.get('system/notification/unread', {
+					params,
+				})
+			},
+		},
+		unreadCount: {
+			get: async function () {
+				return await request.get('system/notification/unread-count')
+			},
+		},
+		detail: {
+			get: async function (id) {
+				return await request.get(`system/notification/${id}`)
+			},
+		},
+		markAsRead: {
+			post: async function (id) {
+				return await request.post(`system/notification/${id}/read`)
+			},
+		},
+		batchMarkAsRead: {
+			post: async function (params) {
+				return await request.post('system/notification/batch-read', params)
+			},
+		},
+		markAllAsRead: {
+			post: async function () {
+				return await request.post('system/notification/read-all')
+			},
+		},
+		delete: {
+			delete: async function (id) {
+				return await request.delete(`system/notification/${id}`)
+			},
+		},
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('system/notification/batch-delete', params)
+			},
+		},
+		clearRead: {
+			post: async function () {
+				return await request.post('system/notification/clear-read')
+			},
+		},
+		statistics: {
+			get: async function () {
+				return await request.get('system/notification/statistics')
+			},
+		},
+		send: {
+			post: async function (params) {
+				return await request.post('system/notification/send', params)
+			},
+		},
+		retryUnsent: {
+			post: async function (params) {
+				return await request.post('system/notification/retry-unsent', params)
+			},
+		},
+	},
+
+	// 公共接口 (无需认证)
+	public: {
+		config: {
+			all: {
+				get: async function () {
+					return await request.get('system/config')
+				},
+			},
+			group: {
+				get: async function (params) {
+					return await request.get('system/config/group', {
+						params,
+					})
+				},
+			},
+			key: {
+				get: async function (params) {
+					return await request.get('system/config/key', { params })
+				},
+			},
+		},
+		dictionary: {
+			all: {
+				get: async function () {
+					return await request.get('system/dictionary')
+				},
+			},
+			code: {
+				get: async function (params) {
+					return await request.get('system/dictionary/code', {
+						params,
+					})
+				},
+			},
+			detail: {
+				get: async function (id) {
+					return await request.get(`system/dictionary/${id}`)
+				},
+			},
+		},
+		city: {
+			tree: {
+				get: async function () {
+					return await request.get('system/city/tree')
+				},
+			},
+			provinces: {
+				get: async function () {
+					return await request.get('system/city/provinces')
+				},
+			},
+			cities: {
+				get: async function (provinceId) {
+					return await request.get(`system/city/${provinceId}/cities`)
+				},
+			},
+			districts: {
+				get: async function (cityId) {
+					return await request.get(`system/city/${cityId}/districts`)
+				},
+			},
+			detail: {
+				get: async function (id) {
+					return await request.get(`system/city/${id}`)
+				},
+			},
+		},
+		upload: {
+			post: async function (formData) {
+				return await request.post('system/upload', formData, {
+					headers: { 'Content-Type': 'multipart/form-data' },
+				})
+			},
 		},
 	},
 }

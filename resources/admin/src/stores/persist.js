@@ -34,7 +34,7 @@ export const customStorage = {
 	 */
 	removeItem: (key) => {
 		tool.data.remove(key)
-	}
+	},
 }
 
 /**

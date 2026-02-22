@@ -8,7 +8,10 @@
 			:accept="accept"
 			:max-count="maxCount"
 			:disabled="disabled"
-			:show-upload-list="{ showPreviewIcon: true, showRemoveIcon: !disabled }"
+			:show-upload-list="{
+				showPreviewIcon: true,
+				showRemoveIcon: !disabled,
+			}"
 			@preview="handlePreview"
 			@change="handleChange"
 			@drop="handleDrop"
@@ -20,18 +23,14 @@
 			<div v-if="fileList.length < maxCount && !disabled" class="upload-area">
 				<loading-outlined v-if="uploading" class="upload-icon" />
 				<plus-outlined v-else class="upload-icon" />
-				<div class="ant-upload-text">{{ uploading ? '上传中...' : uploadText }}</div>
+				<div class="ant-upload-text">
+					{{ uploading ? '上传中...' : uploadText }}
+				</div>
 				<div v-if="tip" class="ant-upload-tip">{{ tip }}</div>
 			</div>
 		</a-upload>
-		<a-modal
-			:open="previewVisible"
-			:title="previewTitle"
-			:footer="null"
-			:width="800"
-			@cancel="handleCancel"
-		>
-			<img alt="图片预览" style="width: 100%; max-height: 600px; object-fit: contain;" :src="previewImage" />
+		<a-modal :open="previewVisible" :title="previewTitle" :footer="null" :width="800" @cancel="handleCancel">
+			<img alt="图片预览" style="width: 100%; max-height: 600px; object-fit: contain" :src="previewImage" />
 		</a-modal>
 	</div>
 </template>
@@ -46,68 +45,68 @@ const props = defineProps({
 	// 图片列表
 	modelValue: {
 		type: [Array, String],
-		default: () => []
+		default: () => [],
 	},
 	// 最大上传数量，默认1为单图上传
 	maxCount: {
 		type: Number,
-		default: 1
+		default: 1,
 	},
 	// 接受的文件类型
 	accept: {
 		type: String,
-		default: 'image/*'
+		default: 'image/*',
 	},
 	// 是否禁用
 	disabled: {
 		type: Boolean,
-		default: false
+		default: false,
 	},
 	// 是否返回URL字符串（单图）或URL数组（多图）
 	returnUrl: {
 		type: Boolean,
-		default: true
+		default: true,
 	},
 	// 上传按钮文字
 	uploadText: {
 		type: String,
-		default: '上传图片'
+		default: '上传图片',
 	},
 	// 提示文字
 	tip: {
 		type: String,
-		default: ''
+		default: '',
 	},
 	// 最小宽度（像素）
 	minWidth: {
 		type: Number,
-		default: 0
+		default: 0,
 	},
 	// 最大宽度（像素）
 	maxWidth: {
 		type: Number,
-		default: 0
+		default: 0,
 	},
 	// 最小高度（像素）
 	minHeight: {
 		type: Number,
-		default: 0
+		default: 0,
 	},
 	// 最大高度（像素）
 	maxHeight: {
 		type: Number,
-		default: 0
+		default: 0,
 	},
 	// 是否删除前确认
 	confirmBeforeRemove: {
 		type: Boolean,
-		default: false
+		default: false,
 	},
 	// 自定义上传按钮内容
 	customUploadBtn: {
 		type: Function,
-		default: null
-	}
+		default: null,
+	},
 })
 
 const emit = defineEmits(['update:modelValue', 'change', 'preview', 'remove', 'uploadSuccess', 'uploadError'])
@@ -139,9 +138,9 @@ const initFileList = () => {
 							uid: '-1',
 							name: 'image.png',
 							status: 'done',
-							url: props.modelValue
-						}
-				  ]
+							url: props.modelValue,
+						},
+					]
 				: []
 		} else if (Array.isArray(props.modelValue)) {
 			// 多图上传，数组格式
@@ -149,7 +148,7 @@ const initFileList = () => {
 				uid: `-${index}`,
 				name: `image${index}.png`,
 				status: 'done',
-				url: url
+				url: url,
 			}))
 		}
 	} else {
@@ -163,7 +162,7 @@ watch(
 	() => {
 		initFileList()
 	},
-	{ immediate: true }
+	{ immediate: true },
 )
 
 // 自定义上传
@@ -174,12 +173,13 @@ const customUpload = (options) => {
 
 	uploading.value = true
 
-	uploadConfig.apiObj(formData, {
-		onUploadProgress: (progressEvent) => {
-			const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100)
-			onProgress({ percent }, file)
-		}
-	})
+	uploadConfig
+		.apiObj(formData, {
+			onUploadProgress: (progressEvent) => {
+				const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100)
+				onProgress({ percent }, file)
+			},
+		})
 		.then((res) => {
 			const data = uploadConfig.parseData(res)
 			if (data.code === uploadConfig.successCode) {
@@ -290,7 +290,7 @@ const handleChange = ({ fileList: newFileList }) => {
 		if (file.status === 'done' && file.response?.src && !file.url) {
 			return {
 				...file,
-				url: file.response.src
+				url: file.response.src,
 			}
 		}
 		return file
@@ -302,9 +302,7 @@ const handleChange = ({ fileList: newFileList }) => {
 	const validFileList = updatedFileList.filter((file) => file.status !== 'error')
 
 	// 提取成功的文件URL
-	const successFiles = validFileList
-		.filter((file) => file.status === 'done' && (file.url || file.response?.src))
-		.map((file) => file.url || file.response?.src)
+	const successFiles = validFileList.filter((file) => file.status === 'done' && (file.url || file.response?.src)).map((file) => file.url || file.response?.src)
 
 	// 触发更新事件
 	if (props.returnUrl) {

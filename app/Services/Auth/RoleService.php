@@ -1,339 +1,231 @@
 <?php
-// +----------------------------------------------------------------------
-// | SentCMS [ WE CAN DO IT JUST THINK IT ]
-// +----------------------------------------------------------------------
-// | Copyright (c) 2024 http://www.tensent.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Author: molong <molong@tensent.cn> <http://www.tensent.cn>
-// +----------------------------------------------------------------------
+
 namespace App\Services\Auth;
 
 use App\Models\Auth\Role;
-use App\Support\Tree;
+use App\Models\Auth\Permission;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
-/**
- * 角色服务类
- */
 class RoleService
 {
     /**
      * 获取角色列表
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return array|\Illuminate\Database\Eloquent\Collection
      */
-    public function getDataList($request)
+    public function getList(array $params): array
     {
-        $map = [];
+        $query = Role::query();
 
-        if ($request->filled('title')) {
-            $map[] = ['title', 'like', '%' . $request->input('title') . '%'];
-        }
-        if ($request->filled('name')) {
-            $map[] = ['name', 'like', '%' . $request->input('name') . '%'];
-        }
-        if ($request->filled('status')) {
-            $map[] = ['status', '=', $request->input('status')];
+        // 搜索条件
+        if (!empty($params['keyword'])) {
+            $query->where(function ($q) use ($params) {
+                $q->where('name', 'like', '%' . $params['keyword'] . '%')
+                    ->orWhere('code', 'like', '%' . $params['keyword'] . '%');
+            });
         }
 
-        $query = Role::where($map)->orderBy('sort', 'asc');
-
-        // 是否返回树形结构
-        if ($request->input('is_tree', 0) == 1) {
-            return $query->get();
+        if (isset($params['status']) && $params['status'] !== '') {
+            $query->where('status', $params['status']);
         }
 
-        // 是否分页
-        if ($request->filled('page')) {
-            $limit = $request->input('limit', 10);
-            $page = $request->input('page', 1);
-            $offset = ($page - 1) * $limit;
+        // 排序
+        $orderBy = $params['order_by'] ?? 'sort';
+        $orderDirection = $params['order_direction'] ?? 'asc';
+        $query->orderBy($orderBy, $orderDirection);
 
-            $total = $query->count();
-            $data = $query->offset($offset)->limit($limit)->get();
+        // 分页
+        $page = $params['page'] ?? 1;
+        $pageSize = $params['page_size'] ?? 20;
+        $list = $query->paginate($pageSize, ['*'], 'page', $page);
 
+        return [
+            'list' => $list->items(),
+            'total' => $list->total(),
+            'page' => $page,
+            'page_size' => $pageSize,
+        ];
+    }
+
+    /**
+     * 获取所有角色（不分页）
+     */
+    public function getAll(): array
+    {
+        $roles = Role::where('status', 1)->orderBy('sort', 'asc')->get();
+        return $roles->map(function ($role) {
             return [
-                'total' => $total,
-                'page' => $page,
-                'limit' => $limit,
-                'data' => $data
+                'id' => $role->id,
+                'name' => $role->name,
+                'code' => $role->code,
             ];
+        })->toArray();
+    }
+
+    /**
+     * 获取角色详情
+     */
+    public function getById(int $id): array
+    {
+        $role = Role::with(['permissions'])->find($id);
+
+        if (!$role) {
+            throw ValidationException::withMessages([
+                'id' => ['角色不存在'],
+            ]);
         }
 
-        return $query->with(['permissions'])->get();
+        return [
+            'id' => $role->id,
+            'name' => $role->name,
+            'code' => $role->code,
+            'description' => $role->description,
+            'sort' => $role->sort,
+            'status' => $role->status,
+            'permissions' => $role->permissions->pluck('id')->toArray(),
+            'created_at' => $role->created_at->toDateTimeString(),
+            'updated_at' => $role->updated_at->toDateTimeString(),
+        ];
     }
 
     /**
      * 创建角色
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return Role
-     * @throws \Exception
      */
-    public function create($request): Role
+    public function create(array $data): Role
     {
-        $request->validate([
-            'title' => 'required|unique:auth_roles,title',
-            'name' => 'required|alpha_dash:ascii|unique:auth_roles,name',
-        ]);
+        // 检查角色名称是否已存在
+        if (Role::where('name', $data['name'])->exists()) {
+            throw ValidationException::withMessages([
+                'name' => ['角色名称已存在'],
+            ]);
+        }
 
+        // 检查角色编码是否已存在
+        if (Role::where('code', $data['code'])->exists()) {
+            throw ValidationException::withMessages([
+                'code' => ['角色编码已存在'],
+            ]);
+        }
+
+        DB::beginTransaction();
         try {
-            DB::beginTransaction();
+            $role = Role::create([
+                'name' => $data['name'],
+                'code' => $data['code'],
+                'description' => $data['description'] ?? null,
+                'sort' => $data['sort'] ?? 0,
+                'status' => $data['status'] ?? 1,
+            ]);
 
-            $data = $request->all();
-            $data['status'] = $data['status'] ?? 1;
-            $data['sort'] = $data['sort'] ?? 0;
-
-            $role = Role::create($data);
-
-            // 同步权限
-            if ($request->filled('permissions')) {
-                $role->permissions()->sync($request->input('permissions'));
+            // 关联权限
+            if (!empty($data['permission_ids'])) {
+                $role->permissions()->attach($data['permission_ids']);
             }
 
             DB::commit();
-
-            Log::info('创建角色成功', ['id' => $role->id, 'name' => $role->name]);
-
-            return $role->load(['permissions']);
-        } catch (\Throwable $e) {
+            return $role;
+        } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('创建角色失败', ['error' => $e->getMessage()]);
-            throw new \Exception('创建角色失败: ' . $e->getMessage());
+            throw $e;
         }
     }
 
     /**
      * 更新角色
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return Role
-     * @throws \Exception
      */
-    public function update($request): Role
+    public function update(int $id, array $data): Role
     {
-        $request->validate([
-            'title' => 'required|unique:auth_roles,title,' . $request->input('id'),
-            'name' => 'required|alpha_dash:ascii|unique:auth_roles,name,' . $request->input('id'),
-        ]);
+        $role = Role::find($id);
 
-        try {
-            $role = Role::findOrFail($request->input('id'));
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            throw new \Exception('角色不存在');
+        if (!$role) {
+            throw ValidationException::withMessages([
+                'id' => ['角色不存在'],
+            ]);
         }
 
-        try {
-            DB::beginTransaction();
-
-            // 允许更新的字段
-            $fillable = ['title', 'name', 'data_range', 'sort', 'status', 'description'];
-
-            foreach ($fillable as $field) {
-                if ($request->filled($field)) {
-                    $role->{$field} = $request->input($field);
-                }
+        // 检查角色名称是否已被其他角色使用
+        if (isset($data['name']) && $data['name'] !== $role->name) {
+            if (Role::where('name', $data['name'])->exists()) {
+                throw ValidationException::withMessages([
+                    'name' => ['角色名称已存在'],
+                ]);
             }
+        }
 
-            $role->save();
+        // 检查角色编码是否已被其他角色使用
+        if (isset($data['code']) && $data['code'] !== $role->code) {
+            if (Role::where('code', $data['code'])->exists()) {
+                throw ValidationException::withMessages([
+                    'code' => ['角色编码已存在'],
+                ]);
+            }
+        }
 
-            // 同步权限
-            if ($request->filled('permissions')) {
-                $role->permissions()->sync($request->input('permissions'));
+        DB::beginTransaction();
+        try {
+            $updateData = [
+                'name' => $data['name'] ?? $role->name,
+                'code' => $data['code'] ?? $role->code,
+                'description' => $data['description'] ?? $role->description,
+                'sort' => $data['sort'] ?? $role->sort,
+                'status' => $data['status'] ?? $role->status,
+            ];
+
+            $role->update($updateData);
+
+            // 更新权限关联
+            if (isset($data['permission_ids'])) {
+                $role->permissions()->sync($data['permission_ids']);
             }
 
             DB::commit();
-
-            Log::info('更新角色成功', ['id' => $role->id, 'name' => $role->name]);
-
-            return $role->load(['permissions']);
-        } catch (\Throwable $e) {
+            return $role;
+        } catch (\Exception $e) {
             DB::rollBack();
-            Log::error('更新角色失败', ['id' => $request->input('id'), 'error' => $e->getMessage()]);
-            throw new \Exception('更新角色失败: ' . $e->getMessage());
+            throw $e;
         }
     }
 
     /**
      * 删除角色
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return bool
-     * @throws \Exception
      */
-    public function delete($request): bool
+    public function delete(int $id): void
     {
-        if ($request->filled('id')) {
-            try {
-                $role = Role::findOrFail($request->input('id'));
+        $role = Role::find($id);
 
-                // 检查是否有用户使用该角色
-                if ($role->admins()->count() > 0) {
-                    throw new \Exception('该角色下有用户，无法删除');
-                }
-
-                $role->permissions()->detach();
-                $role->admins()->detach();
-                $role->delete();
-
-                Log::info('删除角色成功', ['id' => $role->id, 'name' => $role->name]);
-
-                return true;
-            } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-                throw new \Exception('角色不存在');
-            }
-        }
-
-        if ($request->filled('ids')) {
-            try {
-                $roles = Role::whereIn('id', $request->input('ids'))->get();
-
-                foreach ($roles as $role) {
-                    // 检查是否有用户使用该角色
-                    if ($role->admins()->count() > 0) {
-                        throw new \Exception("角色「{$role->title}」下有用户，无法删除");
-                    }
-
-                    $role->permissions()->detach();
-                    $role->admins()->detach();
-                    $role->delete();
-
-                    Log::info('删除角色成功', ['id' => $role->id, 'name' => $role->name]);
-                }
-
-                return true;
-            } catch (\Throwable $e) {
-                Log::error('批量删除角色失败', ['ids' => $request->input('ids'), 'error' => $e->getMessage()]);
-                throw new \Exception('批量删除角色失败: ' . $e->getMessage());
-            }
-        }
-
-        throw new \Exception('参数错误');
-    }
-
-    /**
-     * 角色授权
-     *
-     * @param \Illuminate\Http\Request $request
-     * @return Role
-     * @throws \Exception
-     */
-    public function auth($request): Role
-    {
-        try {
-            $role = Role::with(['permissions'])->findOrFail($request->input('id'));
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            throw new \Exception('角色不存在');
-        }
-
-        try {
-            DB::beginTransaction();
-
-            // 更新数据范围
-            if ($request->filled('data_range')) {
-                $role->data_range = $request->input('data_range');
-            }
-
-            // 同步权限
-            if ($request->filled('permissions')) {
-                $role->permissions()->sync($request->input('permissions'));
-            }
-
-            $role->save();
-
-            DB::commit();
-
-            Log::info('角色授权成功', ['id' => $role->id, 'name' => $role->name]);
-
-            return $role->load(['permissions']);
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            Log::error('角色授权失败', ['id' => $request->input('id'), 'error' => $e->getMessage()]);
-            throw new \Exception('角色授权失败: ' . $e->getMessage());
-        }
-    }
-
-    /**
-     * 获取角色详情
-     *
-     * @param int $id
-     * @return Role
-     * @throws \Exception
-     */
-    public function getDetail(int $id): Role
-    {
-        try {
-            return Role::with(['permissions', 'admins'])->findOrFail($id);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            throw new \Exception('角色不存在');
-        }
-    }
-
-    /**
-     * 获取角色权限ID列表
-     *
-     * @param int $id
-     * @return array
-     */
-    public function getPermissionIds(int $id): array
-    {
-        $role = Role::findOrFail($id);
-        return $role->getPermissionIds();
-    }
-
-    /**
-     * 复制角色
-     *
-     * @param int $id
-     * @return Role
-     * @throws \Exception
-     */
-    public function copy(int $id): Role
-    {
-        try {
-            $originalRole = Role::with(['permissions'])->findOrFail($id);
-        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
-            throw new \Exception('角色不存在');
-        }
-
-        try {
-            DB::beginTransaction();
-
-            $newRole = $originalRole->replicate();
-            $newRole->title = $originalRole->title . ' (副本)';
-            $newRole->name = $originalRole->name . '_copy_' . time();
-            $newRole->save();
-
-            // 复制权限
-            $permissionIds = $originalRole->getPermissionIds();
-            if (!empty($permissionIds)) {
-                $newRole->permissions()->sync($permissionIds);
-            }
-
-            DB::commit();
-
-            Log::info('复制角色成功', [
-                'original_id' => $originalRole->id,
-                'new_id' => $newRole->id,
-                'new_name' => $newRole->name
+        if (!$role) {
+            throw ValidationException::withMessages([
+                'id' => ['角色不存在'],
             ]);
-
-            return $newRole->load(['permissions']);
-        } catch (\Throwable $e) {
-            DB::rollBack();
-            Log::error('复制角色失败', ['id' => $id, 'error' => $e->getMessage()]);
-            throw new \Exception('复制角色失败: ' . $e->getMessage());
         }
+
+        // 检查角色下是否有用户
+        if ($role->users()->exists()) {
+            throw ValidationException::withMessages([
+                'id' => ['该角色下还有用户，无法删除'],
+            ]);
+        }
+
+        $role->delete();
+    }
+
+    /**
+     * 批量删除角色
+     */
+    public function batchDelete(array $ids): int
+    {
+        // 检查角色下是否有用户
+        $hasUsers = Role::whereIn('id', $ids)->whereHas('users')->exists();
+        if ($hasUsers) {
+            throw ValidationException::withMessages([
+                'ids' => ['选中的角色中还有用户，无法删除'],
+            ]);
+        }
+
+        return Role::whereIn('id', $ids)->delete();
     }
 
     /**
      * 批量更新角色状态
-     *
-     * @param array $ids
-     * @param int $status
-     * @return int
      */
     public function batchUpdateStatus(array $ids, int $status): int
     {
@@ -341,181 +233,198 @@ class RoleService
     }
 
     /**
-     * 获取角色统计信息
-     *
-     * @return array
+     * 分配权限
      */
-    public function getStatistics(): array
+    public function assignPermissions(int $id, array $permissionIds): void
     {
-        $total = Role::count();
-        $active = Role::where('status', 1)->count();
-        $inactive = Role::where('status', 0)->count();
+        $role = Role::find($id);
 
-        // 获取每个角色的用户数量
-        $byUserCount = Role::withCount('admins')
-            ->orderBy('admins_count', 'desc')
-            ->limit(10)
-            ->get(['id', 'title', 'name', 'admins_count']);
-
-        return [
-            'total' => $total,
-            'active' => $active,
-            'inactive' => $inactive,
-            'top_by_user_count' => $byUserCount,
-        ];
-    }
-
-    /**
-     * 搜索角色
-     *
-     * @param string $keyword
-     * @param int $limit
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    public function searchRoles(string $keyword, int $limit = 10)
-    {
-        return Role::where('title', 'like', '%' . $keyword . '%')
-            ->orWhere('name', 'like', '%' . $keyword . '%')
-            ->where('status', 1)
-            ->limit($limit)
-            ->get(['id', 'title', 'name', 'description']);
-    }
-
-    /**
-     * 获取所有角色（用于下拉选择）
-     *
-     * @param bool $onlyActive
-     * @return \Illuminate\Database\Eloquent\Collection
-     */
-    public function getAllRoles(bool $onlyActive = true)
-    {
-        $query = Role::query();
-
-        if ($onlyActive) {
-            $query->where('status', 1);
+        if (!$role) {
+            throw ValidationException::withMessages([
+                'id' => ['角色不存在'],
+            ]);
         }
 
-        return $query->orderBy('sort', 'asc')->get(['id', 'title', 'name']);
+        $role->permissions()->sync($permissionIds);
     }
 
     /**
-     * 检查角色名称是否唯一
-     *
-     * @param string $name
-     * @param int|null $excludeId
-     * @return bool
+     * 获取角色的权限列表
      */
-    public function isNameUnique(string $name, ?int $excludeId = null): bool
+    public function getPermissions(int $id): array
     {
-        $query = Role::where('name', $name);
+        $role = Role::with(['permissions' => function ($query) {
+            $query->orderBy('sort', 'asc');
+        }])->find($id);
 
-        if ($excludeId) {
-            $query->where('id', '!=', $excludeId);
+        if (!$role) {
+            throw ValidationException::withMessages([
+                'id' => ['角色不存在'],
+            ]);
         }
 
-        return !$query->exists();
+        return $this->buildPermissionTree($role->permissions);
     }
 
     /**
-     * 检查角色标题是否唯一
-     *
-     * @param string $title
-     * @param int|null $excludeId
-     * @return bool
+     * 复制角色
      */
-    public function isTitleUnique(string $title, ?int $excludeId = null): bool
+    public function copy(int $id, array $data): Role
     {
-        $query = Role::where('title', $title);
+        $sourceRole = Role::with(['permissions'])->find($id);
 
-        if ($excludeId) {
-            $query->where('id', '!=', $excludeId);
+        if (!$sourceRole) {
+            throw ValidationException::withMessages([
+                'id' => ['角色不存在'],
+            ]);
         }
 
-        return !$query->exists();
+        // 检查新角色名称是否已存在
+        if (Role::where('name', $data['name'])->exists()) {
+            throw ValidationException::withMessages([
+                'name' => ['角色名称已存在'],
+            ]);
+        }
+
+        // 检查新角色编码是否已存在
+        if (Role::where('code', $data['code'])->exists()) {
+            throw ValidationException::withMessages([
+                'code' => ['角色编码已存在'],
+            ]);
+        }
+
+        DB::beginTransaction();
+        try {
+            // 创建新角色
+            $newRole = Role::create([
+                'name' => $data['name'],
+                'code' => $data['code'],
+                'description' => $data['description'] ?? $sourceRole->description,
+                'sort' => $data['sort'] ?? $sourceRole->sort,
+                'status' => $data['status'] ?? 1,
+            ]);
+
+            // 复制权限
+            $permissionIds = $sourceRole->permissions->pluck('id')->toArray();
+            if (!empty($permissionIds)) {
+                $newRole->permissions()->attach($permissionIds);
+            }
+
+            DB::commit();
+            return $newRole;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     /**
-     * 获取角色的所有用户
-     *
-     * @param int $roleId
-     * @return \Illuminate\Database\Eloquent\Collection
+     * 批量复制角色
      */
-    public function getRoleUsers(int $roleId)
-    {
-        return Role::findOrFail($roleId)
-            ->admins()
-            ->with(['department'])
-            ->get();
-    }
-
-    /**
-     * 批量导入角色
-     *
-     * @param array $roles
-     * @return array
-     */
-    public function importRoles(array $roles): array
+    public function batchCopy(array $roleIds, array $data): array
     {
         $successCount = 0;
-        $failCount = 0;
+        $errorCount = 0;
         $errors = [];
+        $newRoles = [];
 
-        foreach ($roles as $index => $roleData) {
-            try {
-                $roleData['status'] = $roleData['status'] ?? 1;
-                $roleData['sort'] = $roleData['sort'] ?? 0;
+        DB::beginTransaction();
+        try {
+            foreach ($roleIds as $index => $roleId) {
+                try {
+                    $sourceRole = Role::with(['permissions'])->find($roleId);
 
-                $role = Role::create($roleData);
+                    if (!$sourceRole) {
+                        $errors[] = "角色ID {$roleId} 不存在";
+                        $errorCount++;
+                        continue;
+                    }
 
-                if (!empty($roleData['permissions'])) {
-                    $role->permissions()->sync($roleData['permissions']);
+                    // 生成新的名称和编码
+                    $newName = $data['name'] ?? ($sourceRole->name . ' (副本)');
+                    $newCode = $data['code'] ?? ($sourceRole->code . '_copy_' . time());
+
+                    // 检查名称和编码是否已存在
+                    $nameSuffix = '';
+                    $codeSuffix = '';
+                    $counter = 1;
+
+                    while (Role::where('name', $newName . $nameSuffix)->exists()) {
+                        $nameSuffix = ' (' . $counter . ')';
+                        $counter++;
+                    }
+
+                    $counter = 1;
+                    while (Role::where('code', $newCode . $codeSuffix)->exists()) {
+                        $codeSuffix = '_' . $counter;
+                        $counter++;
+                    }
+
+                    // 创建新角色
+                    $newRole = Role::create([
+                        'name' => $newName . $nameSuffix,
+                        'code' => $newCode . $codeSuffix,
+                        'description' => $data['description'] ?? $sourceRole->description,
+                        'sort' => $data['sort'] ?? $sourceRole->sort,
+                        'status' => $data['status'] ?? 1,
+                    ]);
+
+                    // 复制权限
+                    $permissionIds = $sourceRole->permissions->pluck('id')->toArray();
+                    if (!empty($permissionIds)) {
+                        $newRole->permissions()->attach($permissionIds);
+                    }
+
+                    $newRoles[] = [
+                        'id' => $newRole->id,
+                        'name' => $newRole->name,
+                        'code' => $newRole->code,
+                    ];
+
+                    $successCount++;
+                } catch (\Exception $e) {
+                    $errors[] = "复制角色ID {$roleId} 失败：" . $e->getMessage();
+                    $errorCount++;
                 }
-
-                $successCount++;
-            } catch (\Throwable $e) {
-                $failCount++;
-                $errors[] = [
-                    'row' => $index + 1,
-                    'name' => $roleData['name'] ?? '',
-                    'error' => $e->getMessage()
-                ];
             }
-        }
 
-        return [
-            'success_count' => $successCount,
-            'fail_count' => $failCount,
-            'errors' => $errors
-        ];
+            DB::commit();
+
+            return [
+                'success_count' => $successCount,
+                'error_count' => $errorCount,
+                'errors' => $errors,
+                'new_roles' => $newRoles,
+            ];
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 
     /**
-     * 导出角色数据
-     *
-     * @param array $ids
-     * @return \Illuminate\Support\Collection
+     * 构建权限树
      */
-    public function exportRoles(array $ids = [])
+    private function buildPermissionTree($permissions, $parentId = 0): array
     {
-        $query = Role::with(['permissions']);
-
-        if (!empty($ids)) {
-            $query->whereIn('id', $ids);
+        $tree = [];
+        foreach ($permissions as $permission) {
+            if ($permission->parent_id == $parentId) {
+                $node = [
+                    'id' => $permission->id,
+                    'name' => $permission->name,
+                    'code' => $permission->code,
+                    'type' => $permission->type,
+                    'route' => $permission->route,
+                    'component' => $permission->component,
+                    'meta' => $permission->meta,
+                    'sort' => $permission->sort,
+                    'status' => $permission->status,
+                    'children' => $this->buildPermissionTree($permissions, $permission->id),
+                ];
+                $tree[] = $node;
+            }
         }
-
-        return $query->get()->map(function ($role) {
-            return [
-                'id' => $role->id,
-                'title' => $role->title,
-                'name' => $role->name,
-                'data_range' => $role->data_range,
-                'sort' => $role->sort,
-                'status' => $role->status == 1 ? '启用' : '禁用',
-                'description' => $role->description,
-                'permissions' => $role->permissions->pluck('title')->implode(','),
-                'admins_count' => $role->admins()->count(),
-                'created_at' => $role->created_at
-            ];
-        });
+        return $tree;
     }
 }

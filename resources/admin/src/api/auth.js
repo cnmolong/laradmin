@@ -1,149 +1,357 @@
 import request from '@/utils/request'
 
 export default {
+	// 认证相关
 	login: {
-		name: '用户登录',
 		post: async function (params) {
 			return await request.post('auth/login', params)
 		},
 	},
 	logout: {
-		name: '用户登出',
-		get: async function () {
-			return await request.get('auth/logout')
+		post: async function () {
+			return await request.post('auth/logout')
 		},
 	},
+	me: {
+		get: async function () {
+			return await request.get('auth/me')
+		},
+	},
+	changePassword: {
+		post: async function (params) {
+			return await request.post('auth/change-password', params)
+		},
+	},
+
+	// 文件上传
+	upload: {
+		post: async function (file) {
+			const formData = new FormData()
+			formData.append('file', file)
+			return await request.post('system/upload', formData, {
+				headers: { 'Content-Type': 'multipart/form-data' },
+			})
+		},
+	},
+
+	// 用户管理
 	user: {
-		name: '获取用户信息',
-		get: async function () {
-			return await request.get('auth/user')
-		},
-	},
-	users: {
 		list: {
-			name: "获得用户列表",
 			get: async function (params) {
-				return await request.get('auth/users/index', { params });
+				return await request.get('auth/user', { params })
+			},
+		},
+		detail: {
+			get: async function (id) {
+				return await request.get(`auth/user/${id}`)
 			},
 		},
 		add: {
-			name: "添加用户",
 			post: async function (params) {
-				return await request.post('auth/users/add', params);
+				return await request.post('auth/user', params)
 			},
 		},
 		edit: {
-			name: "编辑用户",
-			post: async function (params) {
-				return await request.put('auth/users/edit', params);
-			},
-		},
-		uppasswd: {
-			name: "修改密码",
-			post: async function (params) {
-				return await request.put('auth/users/passwd', params);
-			},
-		},
-		uprole: {
-			name: "设置角色",
-			post: async function (params) {
-				return await request.put('auth/users/uprole', params);
+			put: async function (id, params) {
+				return await request.put(`auth/user/${id}`, params)
 			},
 		},
 		delete: {
-			name: "删除用户",
+			delete: async function (id) {
+				return await request.delete(`auth/user/${id}`)
+			},
+		},
+		batchDelete: {
 			post: async function (params) {
-				return await request.delete('auth/users/delete', params);
+				return await request.post('auth/user/batch-delete', params)
+			},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('auth/user/batch-status', params)
+			},
+		},
+		batchDepartment: {
+			post: async function (params) {
+				return await request.post('auth/user/batch-department', params)
+			},
+		},
+		batchRoles: {
+			post: async function (params) {
+				return await request.post('auth/user/batch-roles', params)
+			},
+		},
+		export: {
+			post: async function (params) {
+				return await request.post('auth/user/export', params, {
+					responseType: 'blob',
+				})
+			},
+		},
+		import: {
+			post: async function (formData) {
+				return await request.post('auth/user/import', formData, {
+					headers: { 'Content-Type': 'multipart/form-data' },
+				})
+			},
+		},
+		downloadTemplate: {
+			get: async function () {
+				return await request.get('auth/user/download-template', {
+					responseType: 'blob',
+				})
 			},
 		},
 	},
+
+	// 在线用户管理
+	onlineUser: {
+		count: {
+			get: async function () {
+				return await request.get('auth/online-user/count')
+			},
+		},
+		list: {
+			get: async function (params) {
+				return await request.get('auth/online-user', { params })
+			},
+		},
+		sessions: {
+			get: async function (userId) {
+				return await request.get(`auth/online-user/${userId}/sessions`)
+			},
+		},
+		offline: {
+			post: async function (userId, params) {
+				return await request.post(`auth/online-user/${userId}/offline`, params)
+			},
+		},
+		offlineAll: {
+			post: async function (userId) {
+				return await request.post(`auth/online-user/${userId}/offline-all`)
+			},
+		},
+	},
+
+	// 角色管理
 	role: {
 		list: {
-			name: "获得角色列表",
 			get: async function (params) {
-				return await request.get('auth/role/index', { params });
+				return await request.get('auth/role', { params })
+			},
+		},
+		all: {
+			get: async function () {
+				return await request.get('auth/role/all')
+			},
+		},
+		detail: {
+			get: async function (id) {
+				return await request.get(`auth/role/${id}`)
 			},
 		},
 		add: {
-			name: "添加角色",
 			post: async function (params) {
-				return await request.post('auth/role/add', params);
+				return await request.post('auth/role', params)
 			},
 		},
 		edit: {
-			name: "编辑角色",
-			post: async function (params) {
-				return await request.put('auth/role/edit', params);
-			},
-		},
-		auth: {
-			name: "角色授权",
-			post: async function (params) {
-				return await request.put('auth/role/auth', params);
+			put: async function (id, params) {
+				return await request.put(`auth/role/${id}`, params)
 			},
 		},
 		delete: {
-			name: "删除角色",
+			delete: async function (id) {
+				return await request.delete(`auth/role/${id}`)
+			},
+		},
+		batchDelete: {
 			post: async function (params) {
-				return await request.delete('auth/role/delete', params);
+				return await request.post('auth/role/batch-delete', params)
+			},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('auth/role/batch-status', params)
+			},
+		},
+		permissions: {
+			get: async function (id) {
+				return await request.get(`auth/role/${id}/permissions`)
+			},
+			post: async function (id, params) {
+				return await request.post(`auth/role/${id}/permissions`, params)
+			},
+		},
+		copy: {
+			post: async function (id, params) {
+				return await request.post(`auth/role/${id}/copy`, params)
+			},
+		},
+		batchCopy: {
+			post: async function (params) {
+				return await request.post('auth/role/batch-copy', params)
+			},
+		},
+		export: {
+			post: async function (params) {
+				return await request.post('auth/role/export', params, {
+					responseType: 'blob',
+				})
+			},
+		},
+		import: {
+			post: async function (formData) {
+				return await request.post('auth/role/import', formData, {
+					headers: { 'Content-Type': 'multipart/form-data' },
+				})
+			},
+		},
+		downloadTemplate: {
+			get: async function () {
+				return await request.get('auth/role/download-template', {
+					responseType: 'blob',
+				})
 			},
 		},
 	},
+
+	// 权限管理
+	permission: {
+		list: {
+			get: async function (params) {
+				return await request.get('auth/permission', { params })
+			},
+		},
+		tree: {
+			get: async function () {
+				return await request.get('auth/permission/tree')
+			},
+		},
+		menu: {
+			get: async function () {
+				return await request.get('auth/permission/menu')
+			},
+		},
+		detail: {
+			get: async function (id) {
+				return await request.get(`auth/permission/${id}`)
+			},
+		},
+		add: {
+			post: async function (params) {
+				return await request.post('auth/permission', params)
+			},
+		},
+		edit: {
+			put: async function (id, params) {
+				return await request.put(`auth/permission/${id}`, params)
+			},
+		},
+		delete: {
+			delete: async function (id) {
+				return await request.delete(`auth/permission/${id}`)
+			},
+		},
+		batchDelete: {
+			post: async function (params) {
+				return await request.post('auth/permission/batch-delete', params)
+			},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('auth/permission/batch-status', params)
+			},
+		},
+		export: {
+			post: async function (params) {
+				return await request.post('auth/permission/export', params, {
+					responseType: 'blob',
+				})
+			},
+		},
+		import: {
+			post: async function (formData) {
+				return await request.post('auth/permission/import', formData, {
+					headers: { 'Content-Type': 'multipart/form-data' },
+				})
+			},
+		},
+		downloadTemplate: {
+			get: async function () {
+				return await request.get('auth/permission/download-template', {
+					responseType: 'blob',
+				})
+			},
+		},
+	},
+
+	// 部门管理
 	department: {
 		list: {
-			name: "获得部门列表",
 			get: async function (params) {
-				return await request.get('auth/department/index', { params });
+				return await request.get('auth/department', { params })
 			},
 		},
-		add: {
-			name: "添加部门",
-			post: async function (params) {
-				return await request.post('auth/department/add', params);
+		tree: {
+			get: async function (params) {
+				return await request.get('auth/department/tree', { params })
 			},
 		},
-		edit: {
-			name: "编辑部门",
-			post: async function (params) {
-				return await request.put('auth/department/edit', params);
-			},
-		},
-		delete: {
-			name: "删除部门",
-			post: async function (params) {
-				return await request.delete('auth/department/delete', params);
-			},
-		},
-	},
-	menu: {
-		my: {
-			name: '获取我的菜单',
+		all: {
 			get: async function () {
-				return await request.get('auth/menu/my')
+				return await request.get('auth/department/all')
 			},
 		},
-		list: {
-			name: "获取菜单",
-			get: async function (params) {
-				return await request.get('auth/menu/index', { params });
+		detail: {
+			get: async function (id) {
+				return await request.get(`auth/department/${id}`)
 			},
 		},
 		add: {
-			name: "添加菜单",
 			post: async function (params) {
-				return await request.post('auth/menu/add', params);
+				return await request.post('auth/department', params)
 			},
 		},
 		edit: {
-			name: "编辑菜单",
-			post: async function (params) {
-				return await request.put('auth/menu/edit', params);
+			put: async function (id, params) {
+				return await request.put(`auth/department/${id}`, params)
 			},
 		},
 		delete: {
-			name: "删除菜单",
+			delete: async function (id) {
+				return await request.delete(`auth/department/${id}`)
+			},
+		},
+		batchDelete: {
 			post: async function (params) {
-				return await request.delete('auth/menu/delete', params);
+				return await request.post('auth/department/batch-delete', params)
+			},
+		},
+		batchStatus: {
+			post: async function (params) {
+				return await request.post('auth/department/batch-status', params)
+			},
+		},
+		export: {
+			post: async function (params) {
+				return await request.post('auth/department/export', params, {
+					responseType: 'blob',
+				})
+			},
+		},
+		import: {
+			post: async function (formData) {
+				return await request.post('auth/department/import', formData, {
+					headers: { 'Content-Type': 'multipart/form-data' },
+				})
+			},
+		},
+		downloadTemplate: {
+			get: async function () {
+				return await request.get('auth/department/download-template', {
+					responseType: 'blob',
+				})
 			},
 		},
 	},

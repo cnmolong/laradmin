@@ -1,526 +1,457 @@
 <template>
-	<div class="pages system-setting">
+	<div class="setting-page">
+		<!-- 主内容区域 -->
+		<div class="content-wrapper">
+			<a-tabs v-model:activeKey="activeGroup" class="config-tabs">
+				<template #rightExtra>
+					<a-button type="primary" size="small" @click="handleAddConfig"> <PlusOutlined /> 新增配置项 </a-button>
+				</template>
+				<a-tab-pane v-for="group in groups" :key="group.value" :tab="group.label">
+					<a-form :model="formData" :label-col="{ span: 4 }" :wrapper-col="{ span: 20 }">
+						<a-form-item :label="config.name" v-for="config in configs[group.value]" :key="config.id" :span="getColumnSpan(config.type)">
+							<div class="config-input-wrapper">
+								<!-- 不同类型的配置项 -->
+								<!-- string/text 类型 -->
+								<a-input v-if="['string', 'text'].includes(config.type)" v-model:value="formData[config.key]" :placeholder="config.description" :rows="config.type === 'text' ? 3 : 1" :type="config.type === 'text' ? 'textarea' : 'text'" />
 
-		<!-- 主要内容区域 -->
-		<div class="page-content">
-			<a-card>
-				<a-tabs v-model:activeKey="activeTab" @change="handleTabChange" class="setting-tabs">
-					<template #rightExtra>
-						<a-button type="primary" @click="handleAddConfig">
-							<template #icon>
-								<PlusOutlined />
-							</template>
-							新增配置
-						</a-button>
-					</template>
-					<a-tab-pane v-for="category in categories" :key="category.name" :tab="category.title">
-						<a-form :label-col="{ span: 4 }" :wrapper-col="{ span: 16 }" class="setting-form">
-							<a-form-item v-for="field in fields.filter(f => f.category === category.name)"
-								:key="field.name" :label="field.title" :required="field.required">
-								<div class="form-item-content">
-									<div class="form-input-wrapper">
-										<!-- 文本输入 -->
-										<a-input v-if="field.type === 'text'" v-model:value="formData[field.name]"
-											:placeholder="field.placeholder || '请输入'" allow-clear />
-										<!-- 文本域 -->
-										<a-textarea v-else-if="field.type === 'textarea'"
-											v-model:value="formData[field.name]"
-											:placeholder="field.placeholder || '请输入'" :rows="4"
-											:maxlength="field.maxLength" :show-count="field.maxLength > 0"
-											allow-clear />
-										<!-- 数字输入 -->
-										<a-input-number v-else-if="field.type === 'number'"
-											v-model:value="formData[field.name]"
-											:placeholder="field.placeholder || '请输入'" :min="field.min" :max="field.max"
-											:precision="field.precision || 0" style="width: 100%" />
-										<!-- 开关 -->
-										<a-switch v-else-if="field.type === 'switch'"
-											v-model:checked="formData[field.name]" :checked-children="启用"
-											:un-checked-children="禁用" />
-										<!-- 下拉选择 -->
-										<a-select v-else-if="field.type === 'select'"
-											v-model:value="formData[field.name]"
-											:placeholder="field.placeholder || '请选择'" style="width: 100%" allow-clear>
-											<a-select-option v-for="option in field.options" :key="option.value"
-												:value="option.value">
-												{{ option.label }}
-											</a-select-option>
-										</a-select>
-										<!-- 多选 -->
-										<a-select v-else-if="field.type === 'multiselect'"
-											v-model:value="formData[field.name]"
-											:placeholder="field.placeholder || '请选择'" mode="multiple"
-											style="width: 100%" allow-clear>
-											<a-select-option v-for="option in field.options" :key="option.value"
-												:value="option.value">
-												{{ option.label }}
-											</a-select-option>
-										</a-select>
-										<!-- 日期时间 -->
-										<a-date-picker v-else-if="field.type === 'datetime'"
-											v-model:value="formData[field.name]"
-											:placeholder="field.placeholder || '请选择'" style="width: 100%" show-time
-											format="YYYY-MM-DD HH:mm:ss" allow-clear />
-										<!-- 颜色选择器 -->
-										<div v-else-if="field.type === 'color'" class="color-picker-wrapper">
-											<div class="color-preview"
-												:style="{ backgroundColor: formData[field.name] }"></div>
-											<a-input v-model:value="formData[field.name]"
-												placeholder="请输入颜色值（如：#ff0000）" allow-clear class="color-text" />
-										</div>
-										<!-- 图片上传 -->
-										<div v-else-if="field.type === 'image'" class="image-uploader-wrapper">
-											<sc-upload v-model="formData[field.name]" :max-count="1" :tip="field.tip"
-												upload-text="上传图片" />
-										</div>
-										<!-- 默认文本输入 -->
-										<a-input v-else v-model:value="formData[field.name]"
-											:placeholder="field.placeholder || '请输入'" allow-clear />
-									</div>
-									<div class="form-actions">
-										<a-tooltip title="编辑配置项">
-											<EditOutlined class="action-icon edit-icon"
-												@click="handleEditField(field)" />
-										</a-tooltip>
-									</div>
-								</div>
-								<div v-if="field.tip" class="field-tip">
-									<InfoCircleOutlined class="tip-icon" />
-									{{ field.tip }}
-								</div>
-							</a-form-item>
-							<a-form-item :wrapper-col="{ offset: 4, span: 16 }">
-								<div style="display: flex; gap: 10px;">
-									<a-button type="primary" size="large" :loading="saving" @click="handleSave">
-										<template #icon>
-											<SaveOutlined />
-										</template>
-										保存配置
-									</a-button>
-									<a-button size="large" @click="handleReset">
-										<template #icon>
-											<RedoOutlined />
-										</template>
-										重置
-									</a-button>
-								</div>
-							</a-form-item>
-						</a-form>
+								<!-- number 类型 -->
+								<a-input-number v-else-if="config.type === 'number'" v-model:value="formData[config.key]" :placeholder="config.description" :style="{ width: '100%' }" />
 
-						<!-- 空状态 -->
-						<a-empty v-if="fields.filter(f => f.category === category.name).length === 0"
-							description="暂无配置项">
-							<a-button type="primary" @click="handleAddConfig">
-								<template #icon>
+								<!-- boolean 类型 -->
+								<a-switch v-else-if="config.type === 'boolean'" v-model:checked="formData[config.key]" />
+
+								<!-- select 类型 -->
+								<a-select v-else-if="config.type === 'select'" v-model:value="formData[config.key]" :placeholder="config.description" :options="config.options" :style="{ width: '100%' }" allow-clear />
+
+								<!-- radio 类型 -->
+								<a-radio-group v-else-if="config.type === 'radio'" v-model:value="formData[config.key]">
+									<a-radio v-for="opt in config.options" :key="opt.value" :value="opt.value">
+										{{ opt.label }}
+									</a-radio>
+								</a-radio-group>
+
+								<!-- checkbox 类型 -->
+								<a-checkbox-group v-else-if="config.type === 'checkbox'" v-model:value="formData[config.key]">
+									<a-checkbox v-for="opt in config.options" :key="opt.value" :value="opt.value">
+										{{ opt.label }}
+									</a-checkbox>
+								</a-checkbox-group>
+
+								<!-- file 类型 -->
+								<a-upload v-else-if="config.type === 'file'" v-model:file-list="formData[config.key]" :max-count="1" list-type="picture-card" class="config-upload" :before-upload="() => false">
 									<PlusOutlined />
-								</template>
-								添加配置
-							</a-button>
-						</a-empty>
-					</a-tab-pane>
-				</a-tabs>
-			</a-card>
+								</a-upload>
+
+								<!-- json 类型 -->
+								<div v-else-if="config.type === 'json'" class="json-editor-wrapper">
+									<a-textarea v-model:value="jsonStrings[config.key]" placeholder='{"key": "value"}' :rows="4" />
+									<div v-if="jsonErrors[config.key]" class="json-error">
+										{{ jsonErrors[config.key] }}
+									</div>
+								</div>
+
+								<!-- 编辑图标 -->
+								<a-button type="link" size="small" class="edit-btn" @click="handleEditConfig(config)">
+									<EditOutlined />
+									编辑
+								</a-button>
+							</div>
+						</a-form-item>
+					</a-form>
+				</a-tab-pane>
+			</a-tabs>
 		</div>
 
-		<!-- 配置弹窗 -->
-		<ConfigModal v-model:visible="modalVisible" :is-edit="isEditMode" :categories="categories" :initial-data="currentEditData" @confirm="handleModalConfirm" />
+		<!-- 底部操作栏 -->
+		<div class="footer-bar">
+			<a-space>
+				<a-button @click="handleReset">重置</a-button>
+				<a-button type="primary" :loading="saving" @click="handleSave">
+					<SaveOutlined />
+					保存配置
+				</a-button>
+			</a-space>
+		</div>
 	</div>
+
+	<!-- 保存配置项弹窗 -->
+	<SaveConfigDialog v-if="dialog.save" v-model:visible="dialog.save" :record="currentConfig" :default-group="activeGroup" :groups="groups" @success="handleSaveSuccess" />
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { message } from 'ant-design-vue'
-import scUpload from '@/components/scUpload/index.vue'
+import { message, Modal } from 'ant-design-vue'
+import { PlusOutlined, EditOutlined, SaveOutlined } from '@ant-design/icons-vue'
 import systemApi from '@/api/system'
-import ConfigModal from './components/ConfigModal.vue'
+import SaveConfigDialog from './components/SaveConfigDialog.vue'
+import { useDictionaryStore } from '@/stores/modules/dictionary'
 
-defineOptions({
-	name: 'SystemSetting'
+// ===== 数据定义 =====
+const loading = ref(false)
+const saving = ref(false)
+const activeGroup = ref('')
+const groups = ref([])
+const configs = ref({})
+const formData = reactive({})
+const jsonStrings = reactive({})
+const jsonErrors = reactive({})
+
+// 是否可以编辑系统配置
+const canEditSystem = ref(false)
+
+// 弹窗状态
+const dialog = reactive({
+	save: false,
 })
 
-const activeTab = ref('basic')
-const saving = ref(false)
+// 当前编辑的配置项
+const currentConfig = ref(null)
 
-// 配置分类
-const categories = ref([])
+// 字典 store
+const dictionaryStore = useDictionaryStore()
 
-// 配置字段
-const fields = ref([])
+// ===== 获取列跨度 =====
+const getColumnSpan = (type) => {
+	if (['text', 'json', 'file'].includes(type)) {
+		return 24
+	}
+	if (['radio', 'checkbox'].includes(type)) {
+		return 12
+	}
+	return 8
+}
 
-// 表单数据
-const formData = reactive({})
-
-// 弹窗相关
-const modalVisible = ref(false)
-const isEditMode = ref(false)
-const currentEditData = ref({})
-
-// 获取配置字段
-const fetchFields = async () => {
+// ===== 加载配置分组 =====
+const loadGroups = async () => {
 	try {
-		const res = await systemApi.setting.fields.get()
-		if (res.code === 1) {
-			const configData = res.data || []
+		loading.value = true
+		const res = await systemApi.config.groups.get()
+		if (res.code === 200) {
+			const groupList = res.data || []
 
-			// 根据 group 字段提取分类
-			const groupMap = new Map()
-			configData.forEach((item) => {
-				if (item.group && !groupMap.has(item.group)) {
-					const groupTitles = {
-						base: '基础设置',
-						upload: '上传设置',
-						email: '邮件设置',
-						sms: '短信设置',
-						security: '安全设置'
-					}
-					groupMap.set(item.group, {
-						name: item.group,
-						title: groupTitles[item.group] || item.group
-					})
-				}
-			})
-			categories.value = Array.from(groupMap.values())
+			// 从字典获取分组标题
+			const dictConfig = await dictionaryStore.getDictionary('config_group')
 
-			// 将配置项转换为前端需要的格式
-			fields.value = configData.map((item) => ({
-				id: item.id,
-				name: item.name,
-				title: item.title || item.label,
-				value: item.values,
-				type: mapFieldType(item.type),
-				category: item.group,
-				placeholder: item.options?.placeholder || item.remark,
-				tip: item.remark,
-				required: item.required || false,
-				options: mapFieldOptions(item.type, item.options?.options || []),
-				sort: item.sort,
-				min: item.options?.min,
-				max: item.options?.max,
-				precision: item.options?.precision,
-				maxLength: item.options?.maxLength
+			// 确保 dictConfig 是数组
+			const dictItems = Array.isArray(dictConfig) ? dictConfig : []
+			const dictMap = dictItems.reduce((acc, item) => {
+				acc[item.value] = item.label
+				return acc
+			}, {})
+
+			// 构建分组列表
+			groups.value = groupList.map((group) => ({
+				value: group,
+				label: dictMap[group] || group,
 			}))
 
-			// 初始化表单数据
-			fields.value.forEach((field) => {
-				if (field.type === 'number') {
-					formData[field.name] = field.value ? Number(field.value) : 0
-				} else if (field.type === 'switch') {
-					formData[field.name] = field.value === '1' || field.value === true
-				} else if (field.type === 'multiselect') {
-					formData[field.name] = field.value ? (Array.isArray(field.value) ? field.value : field.value.split(',')) : []
-				} else {
-					formData[field.name] = field.value || ''
-				}
-			})
-
-			// 设置第一个 tab 为默认激活
-			if (categories.value.length > 0) {
-				activeTab.value = categories.value[0].name
-			}
-		}
-	} catch (error) {
-		message.error('获取配置字段失败')
-		console.error('获取配置字段失败:', error)
-	}
-}
-
-// 映射字段类型
-const mapFieldType = (backendType) => {
-	const typeMap = {
-		string: 'text',
-		text: 'text',
-		textarea: 'textarea',
-		number: 'number',
-		boolean: 'switch',
-		switch: 'switch',
-		select: 'select',
-		radio: 'select',
-		multiselect: 'multiselect',
-		checkbox: 'multiselect',
-		datetime: 'datetime',
-		date: 'datetime',
-		color: 'color',
-		image: 'image',
-		file: 'file'
-	}
-	return typeMap[backendType] || 'text'
-}
-
-// 映射字段选项
-const mapFieldOptions = (type, options) => {
-	if (options && options.length > 0) {
-		return options.map((opt) => ({
-			label: opt.label || opt.name || opt,
-			value: opt.value || opt.key || opt
-		}))
-	}
-	return []
-}
-
-// 切换 Tab
-const handleTabChange = (key) => {
-	activeTab.value = key
-}
-
-// 添加配置
-const handleAddConfig = () => {
-	isEditMode.value = false
-	currentEditData.value = {
-		category: activeTab.value,
-		name: '',
-		title: '',
-		type: 'text',
-		value: '',
-		tip: '',
-		required: false
-	}
-	modalVisible.value = true
-}
-
-// 编辑字段
-const handleEditField = (field) => {
-	isEditMode.value = true
-	currentEditData.value = {
-		id: field.id,
-		category: field.category,
-		name: field.name,
-		title: field.title,
-		type: field.type,
-		value: formData[field.name],
-		tip: field.tip || '',
-		remark: field.tip || '',
-		placeholder: field.placeholder,
-		options: field.options || [],
-		required: field.required || false
-	}
-	modalVisible.value = true
-}
-
-// 弹窗确认处理
-const handleModalConfirm = async (values) => {
-	try {
-		let res
-		if (isEditMode.value) {
-			// 编辑模式
-			res = await systemApi.setting.edit.post({
-				id: currentEditData.value.id,
-				...values,
-				name: currentEditData.value.name
-			})
-			if (res.code === 1) {
-				message.success('编辑成功')
-				modalVisible.value = false
-
-				// 更新表单数据
-				formData[currentEditData.value.name] = values.value
-
-				// 更新字段信息
-				const fieldIndex = fields.value.findIndex((f) => f.name === currentEditData.value.name)
-				if (fieldIndex > -1) {
-					fields.value[fieldIndex].title = values.title
-					fields.value[fieldIndex].value = values.value
-					fields.value[fieldIndex].tip = values.tip || values.remark
-					fields.value[fieldIndex].placeholder = values.placeholder
-				}
+			// 设置默认选中第一个分组
+			if (groups.value.length > 0 && !activeGroup.value) {
+				activeGroup.value = groups.value[0].value
 			}
 		} else {
-			// 添加模式
-			res = await systemApi.setting.add.post(values)
-			if (res.code === 1) {
-				message.success('添加成功')
-				modalVisible.value = false
-				// 重新获取配置字段
-				await fetchFields()
-			}
+			message.error(res.message || '加载配置分组失败')
 		}
 	} catch (error) {
-		if (error.errorFields) {
-			return // 表单验证错误
-		}
-		message.error(isEditMode.value ? '编辑失败' : '添加失败')
-		console.error(isEditMode.value ? '编辑配置失败:' : '添加配置失败:', error)
+		console.error('加载配置分组失败:', error)
+		message.error('加载配置分组失败')
+	} finally {
+		loading.value = false
 	}
 }
 
-// 保存配置
-const handleSave = async () => {
+// ===== 加载配置项 =====
+const loadConfigs = async () => {
 	try {
-		saving.value = true
-		// 处理多选和开关类型的值
-		const saveData = {}
-		Object.keys(formData).forEach((key) => {
-			const field = fields.value.find((f) => f.name === key)
-			if (field) {
-				if (field.type === 'multiselect') {
-					saveData[key] = Array.isArray(formData[key]) ? formData[key].join(',') : formData[key]
-				} else if (field.type === 'switch') {
-					saveData[key] = formData[key] ? '1' : '0'
-				} else {
-					saveData[key] = formData[key]
-				}
-			}
-		})
+		loading.value = true
+		const res = await systemApi.config.all.get()
+		if (res.code === 200) {
+			const configList = res.data || []
 
-		const res = await systemApi.setting.save.post(saveData)
-		if (res.code === 1) {
-			message.success('保存成功')
+			// 按分组整理配置项
+			configs.value = configList.reduce((acc, config) => {
+				if (!acc[config.group]) {
+					acc[config.group] = []
+				}
+				acc[config.group].push(config)
+				return acc
+			}, {})
+
+			// 初始化表单数据
+			configList.forEach((config) => {
+				const value = config.value ?? config.default_value ?? ''
+
+				// 根据类型转换值
+				if (config.type === 'boolean') {
+					formData[config.key] = value === true || value === '1'
+				} else if (config.type === 'checkbox') {
+					formData[config.key] = typeof value === 'string' ? JSON.parse(value) : value
+				} else if (config.type === 'json') {
+					jsonStrings[config.key] = typeof value === 'string' ? value : JSON.stringify(value)
+					delete jsonErrors[config.key]
+				} else if (config.type === 'file') {
+					// file 类型：将字符串转换为文件列表格式
+					if (typeof value === 'string' && value) {
+						try {
+							const fileInfo = JSON.parse(value)
+							formData[config.key] = Array.isArray(fileInfo) ? fileInfo : [fileInfo]
+						} catch {
+							formData[config.key] = []
+						}
+					} else {
+						formData[config.key] = []
+					}
+				} else {
+					formData[config.key] = value
+				}
+			})
+		} else {
+			message.error(res.message || '加载配置项失败')
 		}
 	} catch (error) {
-		message.error('保存失败')
+		console.error('加载配置项失败:', error)
+		message.error('加载配置项失败')
+	} finally {
+		loading.value = false
+	}
+}
+
+// ===== 验证 JSON 格式 =====
+const validateJson = (key) => {
+	const jsonStr = jsonStrings[key]
+	if (!jsonStr || jsonStr.trim() === '') {
+		delete jsonErrors[key]
+		return true
+	}
+
+	try {
+		const parsed = JSON.parse(jsonStr)
+		formData[key] = parsed
+		delete jsonErrors[key]
+		return true
+	} catch (e) {
+		jsonErrors[key] = 'JSON 格式错误: ' + e.message
+		return false
+	}
+}
+
+// ===== 保存配置 =====
+const handleSave = async () => {
+	// 验证 JSON 类型
+	const hasJsonError = Object.keys(jsonErrors).some((key) => jsonErrors[key])
+	if (hasJsonError) {
+		message.error('请先修正 JSON 格式错误')
+		return
+	}
+
+	// 验证所有 JSON 字段
+	const allJsonValid = Object.keys(jsonStrings).every((key) => validateJson(key))
+	if (!allJsonValid) {
+		message.error('JSON 格式错误')
+		return
+	}
+
+	// 检查是否有需要保存的配置
+	const configList = Object.values(configs.value).flat()
+	if (configList.length === 0) {
+		message.warning('暂无配置项可保存')
+		return
+	}
+
+	// 构建更新数据
+	const updates = []
+	Object.keys(formData).forEach((key) => {
+		const config = configList.find((c) => c.key === key)
+		if (config) {
+			let value = formData[key]
+			// 转换 checkbox 类型为数组字符串
+			if (config.type === 'checkbox') {
+				value = JSON.stringify(value)
+			}
+			// 转换 file 类型为 JSON 字符串
+			else if (config.type === 'file' && Array.isArray(value) && value.length > 0) {
+				value = JSON.stringify(value)
+			}
+			updates.push({ id: config.id, value })
+		}
+	})
+
+	if (updates.length === 0) {
+		message.warning('暂无配置项需要保存')
+		return
+	}
+
+	// 批量更新
+	try {
+		saving.value = true
+		const promises = updates.map((update) => systemApi.config.edit.put(update.id, { value: update.value }))
+		await Promise.all(promises)
+		message.success('保存成功')
+		// 重新加载配置
+		await loadConfigs()
+	} catch (error) {
 		console.error('保存配置失败:', error)
+		message.error('保存配置失败')
 	} finally {
 		saving.value = false
 	}
 }
 
-// 重置配置
+// ===== 重置配置 =====
 const handleReset = () => {
-	fields.value.forEach((field) => {
-		if (field.type === 'number') {
-			formData[field.name] = field.value ? Number(field.value) : 0
-		} else if (field.type === 'switch') {
-			formData[field.name] = field.value === '1' || field.value === true
-		} else if (field.type === 'multiselect') {
-			formData[field.name] = field.value ? (Array.isArray(field.value) ? field.value : field.value.split(',')) : []
-		} else {
-			formData[field.name] = field.value || ''
-		}
+	Modal.confirm({
+		title: '确认重置',
+		content: '确定要重置当前分组的所有配置项吗？',
+		okText: '确定',
+		cancelText: '取消',
+		onOk: async () => {
+			// 重新加载配置
+			await loadConfigs()
+			message.success('已重置')
+		},
 	})
-	message.info('已重置')
 }
 
-onMounted(() => {
-	fetchFields()
+// ===== 编辑配置项 =====
+const handleEditConfig = (config) => {
+	currentConfig.value = config
+	dialog.save = true
+}
+
+// ===== 新增配置项 =====
+const handleAddConfig = () => {
+	currentConfig.value = null
+	dialog.save = true
+}
+
+// ===== 保存成功回调 =====
+const handleSaveSuccess = () => {
+	dialog.save = false
+	// 刷新分组列表
+	loadGroups()
+	// 刷新配置项
+	loadConfigs()
+}
+
+// ===== 生命周期 =====
+onMounted(async () => {
+	// 先加载字典缓存
+	await dictionaryStore.getDictionary('config_group')
+	// 加载配置分组
+	await loadGroups()
+	// 加载配置项
+	await loadConfigs()
 })
 </script>
 
 <style scoped lang="scss">
-.system-setting {
+.setting-page {
 	display: flex;
 	flex-direction: column;
 	height: 100%;
-	overflow: hidden;
+	padding: 0;
 	background: #f5f5f5;
 
-	.page-content {
+	.content-wrapper {
 		flex: 1;
 		overflow: hidden;
-		padding: 16px;
+		display: flex;
+		background: #fff;
+		margin: 16px;
+		border-radius: 8px;
+		box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
 
-		.setting-tabs {
-			height: 100%;
+		.config-tabs {
+			width: 100%;
 			display: flex;
 			flex-direction: column;
-			background: #ffffff;
-			border-radius: 10px;
-
-			:deep(.ant-tabs-tab-btn) {
-				padding: 0 15px;
-			}
 
 			:deep(.ant-tabs-nav) {
-				margin-bottom: 24px;
+				margin-bottom: 0;
+				padding: 0 8px;
+				background: #fafafa;
+				border-bottom: 1px solid #f0f0f0;
+				border-radius: 8px 8px 0 0;
+			}
+
+			:deep(.ant-tabs-tab) {
+				padding: 12px 20px;
+				font-size: 14px;
+				font-weight: 500;
+				transition: all 0.3s;
+
+				&:hover {
+					color: #1890ff;
+				}
+
+				&.ant-tabs-tab-active {
+					color: #1890ff;
+					background: #fff;
+					border-top: 2px solid #1890ff;
+				}
+			}
+
+			:deep(.ant-tabs-ink-bar) {
+				display: none;
 			}
 
 			:deep(.ant-tabs-content) {
 				flex: 1;
-				overflow-y: auto;
-				padding-right: 8px;
-
-				&::-webkit-scrollbar {
-					width: 6px;
-				}
-
-				&::-webkit-scrollbar-thumb {
-					background: #d9d9d9;
-					border-radius: 3px;
-
-					&:hover {
-						background: #bfbfbf;
-					}
-				}
-
-				&::-webkit-scrollbar-track {
-					background: transparent;
-				}
+				overflow: hidden;
+				display: flex;
 			}
 
 			:deep(.ant-tabs-tabpane) {
 				height: 100%;
+				overflow: hidden;
+				display: flex;
+			}
+
+			:deep(.ant-tabs-content-holder) {
+				flex: 1;
 				overflow-y: auto;
-			}
-		}
-
-		.setting-form {
-			.form-item-content {
-				display: flex;
-				align-items: flex-start;
-				gap: 12px;
-
-				.form-input-wrapper {
-					flex: 1;
-				}
-
-				.form-actions {
-					display: flex;
-					align-items: center;
-					padding-top: 4px;
-
-					.action-icon {
-						font-size: 16px;
-						color: #8c8c8c;
-						cursor: pointer;
-						transition: color 0.2s;
-
-						&:hover {
-							color: #1890ff;
-						}
-					}
-				}
+				padding: 16px;
 			}
 
-			.field-tip {
-				display: flex;
-				align-items: flex-start;
-				gap: 4px;
-				margin-top: 6px;
-				font-size: 12px;
-				color: #8c8c8c;
-				line-height: 1.5;
-
-				.tip-icon {
-					margin-top: 2px;
-					flex-shrink: 0;
-				}
-			}
-
-			.image-uploader-wrapper {
+			:deep(.ant-form) {
 				width: 100%;
 			}
-
-			.color-picker-wrapper {
-				display: flex;
-				align-items: center;
-				gap: 12px;
-
-				.color-preview {
-					width: 40px;
-					height: 32px;
-					border: 1px solid #d9d9d9;
-					border-radius: 4px;
-					cursor: pointer;
-					padding: 2px;
-
-					&:hover {
-						border-color: #409eff;
-					}
-				}
-
-				.color-text {
-					flex: 1;
-				}
-			}
 		}
+
+		.config-content {
+			padding: 24px;
+		}
+	}
+
+	.footer-bar {
+		padding: 16px 24px;
+		border-top: 1px solid #f0f0f0;
+		background: #fff;
+		display: flex;
+		justify-content: flex-end;
+		align-items: center;
+		box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.04);
+		z-index: 10;
+
+		.ant-btn {
+			border-radius: 6px;
+			height: 36px;
+			padding: 0 24px;
+			font-weight: 500;
+		}
+	}
+}
+
+.config-input-wrapper {
+	display: flex;
+	align-items: center;
+	justify-items: center;
+
+	.edit-btn {
+		padding: 4px 8px;
+		font-size: 12px;
+		background: rgba(255, 255, 255, 0.95);
+		border-radius: 4px;
 	}
 }
 </style>

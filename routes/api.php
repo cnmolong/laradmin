@@ -1,22 +1,27 @@
 <?php
-// +----------------------------------------------------------------------
-// | SentCMS [ WE CAN DO IT JUST THINK IT ]
-// +----------------------------------------------------------------------
-// | Copyright (c) 2024 http://www.tensent.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Author: molong <molong@tensent.cn> <http://www.tensent.cn>
-// +----------------------------------------------------------------------
-use Illuminate\Support\Facades\Route;
 
-Route::name('system.')->prefix('system')->middleware(['auth.check:api', 'api.rate.limiter'])->group(function () {
-	Route::controller(Modules\System\Controllers\Api\Area::class)->prefix('area')->name('area.')->group(function () {
-		Route::get('/', 'index')->name('lists');
-	});
-	Route::controller(Modules\System\Controllers\Api\Index::class)->prefix('index')->name('index.')->group(function () {
-		Route::get('/qrcode', 'qrcode')->name('qrcode');
-	});
-	Route::controller(Modules\System\Controllers\Api\Wechat::class)->prefix('wechat')->name('wechat.')->group(function () {
-		Route::get('/serve', 'serve')->name('serve');
-		Route::post('/jssdk', 'jssdk')->name('jssdk');
-	});
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\System\Api\Dictionary;
+
+// 公开路由（不需要认证）
+Route::prefix('system')->group(function () {
+    // 获取所有系统配置
+    Route::get('/setting', [\App\Http\Controllers\System\Api\Config::class, 'all']);
+    Route::get('/setting/group', [\App\Http\Controllers\System\Api\Config::class, 'getByGroup']);
+    Route::get('/setting/key', [\App\Http\Controllers\System\Api\Config::class, 'getByKey']);
+
+    // 获取所有字典数据（用于前端缓存）
+    Route::get('/dictionary', [Dictionary::class, 'all']);
+    Route::get('/dictionary/code', [Dictionary::class, 'getByCode']);
+    Route::get('/dictionary/{id}', [Dictionary::class, 'show']);
+
+    // 获取城市数据
+    Route::get('/city/tree', [\App\Http\Controllers\System\Api\City::class, 'tree']);
+    Route::get('/city/provinces', [\App\Http\Controllers\System\Api\City::class, 'provinces']);
+    Route::get('/city/{provinceId}/cities', [\App\Http\Controllers\System\Api\City::class, 'cities']);
+    Route::get('/city/{cityId}/districts', [\App\Http\Controllers\System\Api\City::class, 'districts']);
+    Route::get('/city/{id}', [\App\Http\Controllers\System\Api\City::class, 'show']);
+
+    // 文件上传
+    Route::post('/upload', [\App\Http\Controllers\System\Api\Upload::class, 'upload']);
 });

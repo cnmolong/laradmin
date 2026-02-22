@@ -8,26 +8,27 @@
 					<img src="@/assets/images/logo.png" alt="logo" class="logo-image" />
 				</div>
 				<ul class="left-nav">
-					<li v-for="(item, index) in menuList" :key="index"
-						:class="{ active: selectedParentMenu?.path === item.path }"
-						@click="handleParentMenuClick(item)">
+					<li
+						v-for="(item, index) in menuList"
+						:key="index"
+						:class="{
+							active: selectedParentMenu?.path === item.path,
+						}"
+						@click="handleParentMenuClick(item)"
+					>
 						<component :is="getIconComponent(item.meta?.icon)" />
-						<span>{{ item.meta?.title }}</span>
+						<span>{{ item.title }}</span>
 					</li>
 				</ul>
 			</a-layout-sider>
 
 			<!-- 第二个侧边栏：显示选中的父菜单的子菜单 -->
-			<a-layout-sider
-				v-if="selectedParentMenu && selectedParentMenu.children && selectedParentMenu.children.length > 0"
-				theme="light" :collapsed="sidebarCollapsed" :collapsible="true" @collapse="handleCollapse" width="200"
-				:collapsed-width="64" class="right-sidebar">
+			<a-layout-sider v-if="selectedParentMenu && selectedParentMenu.children && selectedParentMenu.children.length > 0" theme="light" :collapsed="sidebarCollapsed" :collapsible="true" @collapse="handleCollapse" width="200" :collapsed-width="64" class="right-sidebar">
 				<div class="parent-title">
 					<component :is="getIconComponent(selectedParentMenu.meta?.icon)" />
-					<span v-if="!sidebarCollapsed">{{ selectedParentMenu.meta?.title }}</span>
+					<span v-if="!sidebarCollapsed">{{ selectedParentMenu.title }}</span>
 				</div>
-				<a-menu v-model:openKeys="openKeys" v-model:selectedKeys="selectedKeys" mode="inline"
-					:selected-keys="[route.path]">
+				<a-menu v-model:openKeys="openKeys" v-model:selectedKeys="selectedKeys" mode="inline" :selected-keys="[route.path]">
 					<navMenu :menu-items="selectedParentMenu.children" :active-path="route.path" />
 				</a-menu>
 			</a-layout-sider>
@@ -52,15 +53,12 @@
 
 		<!-- Menu布局：左侧菜单栏布局 -->
 		<template v-else-if="layoutMode === 'menu'">
-			<a-layout-sider theme="light" style="border-right: 1px solid #f0f0f0" :collapsed="sidebarCollapsed"
-				:collapsible="true" @collapse="handleCollapse" class="full-menu-sidebar" width="200"
-				:collapsed-width="64">
+			<a-layout-sider theme="light" style="border-right: 1px solid #f0f0f0" :collapsed="sidebarCollapsed" :collapsible="true" @collapse="handleCollapse" class="full-menu-sidebar" width="200" :collapsed-width="64">
 				<div class="logo-box-full">
 					<img src="@/assets/images/logo.png" alt="logo" class="logo-image" />
 					<span v-if="!sidebarCollapsed" class="app-name">{{ config.APP_NAME }}</span>
 				</div>
-				<a-menu v-model:openKeys="openKeys" v-model:selectedKeys="selectedKeys" mode="inline"
-					:selected-keys="[route.path]">
+				<a-menu v-model:openKeys="openKeys" v-model:selectedKeys="selectedKeys" mode="inline" :selected-keys="[route.path]">
 					<navMenu :menu-items="menuList" :active-path="route.path" />
 				</a-menu>
 			</a-layout-sider>
@@ -90,8 +88,7 @@
 						<img src="@/assets/images/logo.png" alt="logo" class="logo-image" />
 						<span class="app-name">{{ config.APP_NAME }}</span>
 					</div>
-					<a-menu v-model:selectedKeys="selectedKeys" mode="horizontal" :selected-keys="[route.path]"
-						style="line-height: 60px">
+					<a-menu v-model:selectedKeys="selectedKeys" mode="horizontal" :selected-keys="[route.path]" style="line-height: 60px">
 						<navMenu :menu-items="menuList" :active-path="route.path" />
 					</a-menu>
 				</div>
@@ -467,14 +464,14 @@ onMounted(() => {
 				}
 
 				.ant-menu-submenu {
-					>.ant-menu-submenu-title {
+					> .ant-menu-submenu-title {
 						&:hover {
 							color: #1890ff;
 						}
 					}
 
 					&.ant-menu-submenu-open {
-						>.ant-menu-submenu-title {
+						> .ant-menu-submenu-title {
 							color: #1890ff;
 						}
 					}
@@ -569,7 +566,7 @@ onMounted(() => {
 				}
 
 				.ant-menu-submenu {
-					>.ant-menu-submenu-title {
+					> .ant-menu-submenu-title {
 						height: 44px;
 						line-height: 44px;
 						margin: 0;
@@ -581,7 +578,7 @@ onMounted(() => {
 					}
 
 					&.ant-menu-submenu-open {
-						>.ant-menu-submenu-title {
+						> .ant-menu-submenu-title {
 							color: #1890ff;
 						}
 					}

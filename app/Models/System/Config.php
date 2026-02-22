@@ -1,79 +1,48 @@
 <?php
-// +----------------------------------------------------------------------
-// | SentCMS [ WE CAN DO IT JUST THINK IT ]
-// +----------------------------------------------------------------------
-// | Copyright (c) 2024 http://www.tensent.cn All rights reserved.
-// +----------------------------------------------------------------------
-// | Author: molong <molong@tensent.cn> <http://www.tensent.cn>
-// +----------------------------------------------------------------------
+
 namespace App\Models\System;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Casts\Attribute;
-use Illuminate\Support\Facades\Cache;
+use App\Traits\ModelTrait;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
-/**
- * 系统配置模型
- */
-class Config extends \App\Models\BaseModel
+class Config extends Model
 {
-    use HasFactory;
+    use ModelTrait, SoftDeletes;
 
-    protected $table = 'system_configs';
+    protected $table = 'system_setting';
+
     protected $fillable = [
-        'values',
-        'name',
-        'title',
         'group',
-        'remark',
+        'key',
+        'name',
         'type',
-        'status',
+        'options',
+        'value',
+        'default_value',
+        'description',
+        'validation',
         'sort',
-        'option'
+        'is_system',
+        'status',
     ];
-    protected $hidden = ['deleted_at'];
 
-    protected function casts(): array
+    protected $casts = [
+        'options' => 'array',
+        'is_system' => 'boolean',
+        'status' => 'boolean',
+    ];
+
+    public function getOptionsAttribute($value)
     {
-        return [
-            'option' => 'json',
-            'values' => 'json',
-            'sort' => 'integer',
-            'status' => 'integer',
-        ];
+        if (is_string($value)) {
+            return json_decode($value, true) ?? [];
+        }
+        return $value;
     }
 
-    /**
-     * 选项属性
-     */
-    protected function options(): Attribute
+    public function setOptionsAttribute($value)
     {
-        return Attribute::make(
-            get: fn (mixed $value, array $data) => [
-                'placeholder' => $data['title'],
-                'options' => $data['option'] ?? [],
-            ],
-        );
+        $this->attributes['options'] = is_array($value) ? json_encode($value) : $value;
     }
-
-    /**
-     * 标签属性
-     */
-    protected function label(): Attribute
-    {
-        return Attribute::make(
-            get: fn (mixed $value, array $data) => $data['title'],
-        );
-    }
-
-    /**
-     * 属性名称
-     */
-    protected function prop(): Attribute
-    {
-        return Attribute::make(
-            get: fn (mixed $value, array $data) => $data['name'],
-        );
-    }
-
 }

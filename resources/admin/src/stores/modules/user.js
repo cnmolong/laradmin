@@ -8,7 +8,6 @@ export const useUserStore = defineStore(
 	'user',
 	() => {
 		const token = ref('')
-		const refreshToken = ref('')
 		const userInfo = ref(null)
 		const menu = ref([])
 		const permissions = ref([])
@@ -16,11 +15,6 @@ export const useUserStore = defineStore(
 		// 设置 token
 		function setToken(newToken) {
 			token.value = newToken
-		}
-
-		// 设置 refresh token
-		function setRefreshToken(newRefreshToken) {
-			refreshToken.value = newRefreshToken
 		}
 
 		// 设置用户信息
@@ -42,14 +36,14 @@ export const useUserStore = defineStore(
 				const menuMap = new Map()
 
 				// 先添加静态菜单
-				staticMenus.forEach(menu => {
+				staticMenus.forEach((menu) => {
 					if (menu.path) {
 						menuMap.set(menu.path, menu)
 					}
 				})
 
 				// 添加后端菜单，如果路径重复则覆盖
-				newMenu.forEach(menu => {
+				newMenu.forEach((menu) => {
 					if (menu.path) {
 						menuMap.set(menu.path, menu)
 					}
@@ -72,14 +66,13 @@ export const useUserStore = defineStore(
 		}
 
 		// 设置权限
-		function setPermissions(data){
+		function setPermissions(data) {
 			permissions.value = data
 		}
 
 		// 登出
 		function logout() {
 			token.value = ''
-			refreshToken.value = ''
 			userInfo.value = null
 			menu.value = []
 
@@ -92,13 +85,16 @@ export const useUserStore = defineStore(
 			return !!token.value
 		}
 
+		// 检查用户信息是否完整（用于 WebSocket 初始化）
+		function isUserInfoComplete() {
+			return !!(token.value && userInfo.value && userInfo.value.id)
+		}
+
 		return {
 			token,
-			refreshToken,
 			userInfo,
 			menu,
 			setToken,
-			setRefreshToken,
 			setUserInfo,
 			setMenu,
 			getMenu,
@@ -106,13 +102,14 @@ export const useUserStore = defineStore(
 			setPermissions,
 			logout,
 			isLoggedIn,
+			isUserInfoComplete,
 		}
 	},
 	{
 		persist: {
 			key: 'user-store',
 			storage: customStorage,
-			pick: ['token', 'refreshToken', 'userInfo', 'menu']
-		}
-	}
+			pick: ['token', 'userInfo', 'menu'],
+		},
+	},
 )

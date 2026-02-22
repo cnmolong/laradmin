@@ -2,10 +2,24 @@
 	<div class="sc-table" ref="tableWrapper">
 		<!-- 表格内容 -->
 		<div class="sc-table-content" ref="tableContent">
-			<a-table :columns="tableColumns" :data-source="dataSource" :loading="loading" :pagination="false"
-				:row-key="rowKey" :row-selection="rowSelection" :scroll="scroll" :bordered="tableSettings.bordered"
-				:size="tableSettings.size" :show-header="showHeader" :locale="locale" @change="handleTableChange"
-				@resizeColumn="handleResizeColumn">
+			<a-table
+				v-if="dataSource.length > 0"
+				:columns="tableColumns"
+				:data-source="dataSource"
+				:loading="loading"
+				:pagination="false"
+				:row-key="rowKey"
+				:row-selection="rowSelection"
+				:scroll="scroll"
+				:bordered="tableSettings.bordered"
+				:size="tableSettings.size"
+				:show-header="showHeader"
+				:locale="locale"
+				:expanded-row-keys="expandedRowKeys"
+				:expand-row-by-click="expandRowByClick"
+				@change="handleTableChange"
+				@resizeColumn="handleResizeColumn"
+			>
 				<!-- 自定义单元格内容 -->
 				<template #bodyCell="{ text, record, index, column }">
 					<!-- 序号列 -->
@@ -14,8 +28,7 @@
 					</template>
 					<!-- 自定义插槽 -->
 					<template v-else-if="column.slot">
-						<slot :name="column.slot || column.dataIndex" :text="text" :record="record" :index="index"
-							:column="column"></slot>
+						<slot :name="column.slot || column.dataIndex" :text="text" :record="record" :index="index" :column="column"></slot>
 					</template>
 				</template>
 
@@ -29,8 +42,7 @@
 		<!-- 工具栏 -->
 		<div v-if="showToolbar" class="sc-table-tool">
 			<div class="tool-left">
-				<a-pagination v-bind="pagination" @change="handlePaginationChange"
-					@showSizeChange="handlePaginationChange" />
+				<a-pagination v-bind="pagination" @change="handlePaginationChange" @showSizeChange="handlePaginationChange" />
 			</div>
 			<div class="tool-right">
 				<!-- 右侧工具栏插槽 -->
@@ -61,8 +73,7 @@
 									<!-- 表格大小 -->
 									<div class="setting-item">
 										<span class="setting-label">表格大小</span>
-										<a-radio-group v-model:value="tableSettings.size" size="small"
-											button-style="solid">
+										<a-radio-group v-model:value="tableSettings.size" size="small" button-style="solid">
 											<a-radio-button value="small">小</a-radio-button>
 											<a-radio-button value="middle">中</a-radio-button>
 											<a-radio-button value="large">大</a-radio-button>
@@ -88,14 +99,21 @@
 									<span>显示与排序</span>
 								</div>
 								<div class="column-setting-list">
-									<div v-for="(colKey, index) in sortedColumns" :key="colKey"
-										class="column-setting-item" :class="{ dragging: draggingIndex === index }"
-										draggable="true" @dragstart="handleDragStart(index, $event)"
-										@dragover="handleDragOver(index, $event)" @dragend="handleDragEnd"
-										@drop="handleDrop(index)">
+									<div
+										v-for="(colKey, index) in sortedColumns"
+										:key="colKey"
+										class="column-setting-item"
+										:class="{
+											dragging: draggingIndex === index,
+										}"
+										draggable="true"
+										@dragstart="handleDragStart(index, $event)"
+										@dragover="handleDragOver(index, $event)"
+										@dragend="handleDragEnd"
+										@drop="handleDrop(index)"
+									>
 										<HolderOutlined class="drag-handle" />
-										<a-checkbox :checked="visibleColumns.includes(colKey)"
-											@change="(e) => toggleColumn(colKey, e.target.checked)">
+										<a-checkbox :checked="visibleColumns.includes(colKey)" @change="(e) => toggleColumn(colKey, e.target.checked)">
 											{{ getColumnTitle(colKey) }}
 										</a-checkbox>
 									</div>
@@ -216,7 +234,19 @@ const props = defineProps({
 		type: String,
 		default: '暂无数据',
 	},
+	// 树形表格配置
+	defaultExpandAll: {
+		type: Boolean,
+		default: false,
+	},
+	expandRowByClick: {
+		type: Boolean,
+		default: false,
+	},
 })
+
+// 展开的行keys
+const expandedRowKeys = ref([])
 
 const tableContent = useTemplateRef('tableContent')
 const tableWrapper = useTemplateRef('tableWrapper')
@@ -225,6 +255,36 @@ let scroll = ref({
 	x: 'max-content',
 	y: true,
 })
+
+// 递归获取所有节点的key
+const getAllNodeKeys = (nodes) => {
+	const keys = []
+	const traverse = (list) => {
+		list.forEach((node) => {
+			// 如果节点有children且不为空，则该节点需要展开
+			if (node.children && node.children.length > 0) {
+				const key = typeof props.rowKey === 'function' ? props.rowKey(node) : node[props.rowKey]
+				keys.push(key)
+				traverse(node.children)
+			}
+		})
+	}
+	traverse(nodes)
+	return keys
+}
+
+// 监听数据变化，自动展开所有节点
+watch(
+	() => props.dataSource,
+	(newData) => {
+		if (props.defaultExpandAll && newData && newData.length > 0) {
+			expandedRowKeys.value = getAllNodeKeys(newData)
+		} else {
+			expandedRowKeys.value = []
+		}
+	},
+	{ immediate: true, deep: true },
+)
 
 onMounted(() => {
 	updateTableHeight()
@@ -386,7 +446,6 @@ const getTableIndex = (index) => {
 	const { current = 1, pageSize = 10 } = props.pagination || {}
 	return (current - 1) * pageSize + index + 1
 }
-
 
 // 表格列配置
 const tableColumns = computed(() => {

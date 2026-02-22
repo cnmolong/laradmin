@@ -1,42 +1,22 @@
 <template>
-	<a-modal
-		v-model:open="visible"
-		:title="$t('common.searchMenu')"
-		:footer="null"
-		:width="600"
-		:destroyOnClose="true"
-		@cancel="handleClose"
-	>
+	<a-modal v-model:open="visible" :title="$t('common.searchMenu')" :footer="null" :width="600" :destroyOnClose="true" @cancel="handleClose">
 		<div class="menu-search">
-			<a-input
-				v-model:value="searchKeyword"
-				:placeholder="$t('common.searchPlaceholder')"
-				size="large"
-				allow-clear
-				@input="handleSearch"
-				@keydown="handleKeydown"
-				ref="searchInputRef"
-			>
+			<a-input v-model:value="searchKeyword" :placeholder="$t('common.searchPlaceholder')" size="large" allow-clear @input="handleSearch" @keydown="handleKeydown" ref="searchInputRef">
 				<template #prefix>
 					<SearchOutlined />
 				</template>
 			</a-input>
 
 			<div v-if="searchResults.length > 0" class="search-results">
-				<div
-					v-for="(item, index) in searchResults"
-					:key="item.path"
-					class="result-item"
-					:class="{ active: selectedIndex === index }"
-					@click="handleSelect(item)"
-					@mouseenter="selectedIndex = index"
-				>
+				<div v-for="(item, index) in searchResults" :key="item.path" class="result-item" :class="{ active: selectedIndex === index }" @click="handleSelect(item)" @mouseenter="selectedIndex = index">
 					<div class="result-icon">
 						<component :is="item.icon || 'MenuOutlined'" />
 					</div>
 					<div class="result-content">
 						<div class="result-title">{{ item.title }}</div>
-						<div v-if="item.breadcrumbs" class="result-path">{{ item.breadcrumbs }}</div>
+						<div v-if="item.breadcrumbs" class="result-path">
+							{{ item.breadcrumbs }}
+						</div>
 					</div>
 				</div>
 			</div>
@@ -134,8 +114,7 @@ function handleSearch() {
 
 	const keyword = searchKeyword.value.toLowerCase().trim()
 	searchResults.value = allMenus.value.filter((menu) => {
-		return menu.title.toLowerCase().includes(keyword) ||
-			menu.breadcrumbs.toLowerCase().includes(keyword)
+		return menu.title.toLowerCase().includes(keyword) || menu.breadcrumbs.toLowerCase().includes(keyword)
 	})
 
 	selectedIndex.value = 0
@@ -148,15 +127,11 @@ function handleKeydown(e) {
 	switch (e.key) {
 		case 'ArrowUp':
 			e.preventDefault()
-			selectedIndex.value = selectedIndex.value > 0
-				? selectedIndex.value - 1
-				: searchResults.value.length - 1
+			selectedIndex.value = selectedIndex.value > 0 ? selectedIndex.value - 1 : searchResults.value.length - 1
 			break
 		case 'ArrowDown':
 			e.preventDefault()
-			selectedIndex.value = selectedIndex.value < searchResults.value.length - 1
-				? selectedIndex.value + 1
-				: 0
+			selectedIndex.value = selectedIndex.value < searchResults.value.length - 1 ? selectedIndex.value + 1 : 0
 			break
 		case 'Enter':
 			e.preventDefault()

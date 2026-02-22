@@ -21,8 +21,7 @@
 				</a-col>
 				<a-col :span="18">
 					<div class="content-wrapper">
-						<BasicInfo v-if="selectedKeys[0] === 'basic'" :user-info="userInfo"
-							@update="handleUpdateUserInfo" />
+						<BasicInfo v-if="selectedKeys[0] === 'basic'" :user-info="userInfo" @update="handleUpdateUserInfo" />
 						<Password v-else-if="selectedKeys[0] === 'password'" @success="handlePasswordSuccess" />
 						<Security v-else-if="selectedKeys[0] === 'security'" @change-password="handleChangePassword" />
 					</div>
@@ -31,11 +30,9 @@
 		</a-card>
 
 		<!-- 头像上传弹窗 -->
-		<a-modal v-model:open="showAvatarModal" title="更换头像" :confirm-loading="loading" @ok="handleAvatarUpload"
-			@cancel="showAvatarModal = false">
+		<a-modal v-model:open="showAvatarModal" title="更换头像" :confirm-loading="loading" @ok="handleAvatarUpload" @cancel="showAvatarModal = false">
 			<div class="avatar-upload">
-				<a-upload list-type="picture-card" :max-count="1" :before-upload="beforeUpload"
-					@change="handleAvatarChange" :file-list="avatarFileList">
+				<a-upload list-type="picture-card" :max-count="1" :before-upload="beforeUpload" @change="handleAvatarChange" :file-list="avatarFileList">
 					<div v-if="avatarFileList.length === 0">
 						<PlusOutlined />
 						<div class="ant-upload-text">上传头像</div>
@@ -87,7 +84,7 @@ const initUserInfo = async () => {
 			userInfo.value = storeUserInfo
 		} else {
 			// 如果 store 中没有用户信息，则从接口获取
-			const response = await api.user.get()
+			const response = await api.me.get()
 			if (response && response.data) {
 				userStore.setUserInfo(response.data)
 				userInfo.value = response.data
@@ -140,21 +137,52 @@ const handleAvatarChange = ({ fileList }) => {
 }
 
 // 上传头像
-const handleAvatarUpload = () => {
+const handleAvatarUpload = async () => {
 	if (avatarFileList.value.length === 0) {
 		message.warning('请先选择头像')
 		return
 	}
-	loading.value = true
-	// 模拟上传
-	setTimeout(() => {
-		const file = avatarFileList.value[0]
-		userInfo.value.avatar = URL.createObjectURL(file.originFileObj)
+
+	try {
+		loading.value = true
+		const file = avatarFileList.value[0].originFileObj
+
+		// 调用上传接口
+		const uploadRes = await api.upload.post(file)
+		if (!uploadRes || uploadRes.code !== 200) {
+			throw new Error(uploadRes.message || '头像上传失败')
+		}
+
+		// 获取当前用户ID
+		const userId = userStore.userInfo?.id
+		if (!userId) {
+			throw new Error('用户信息不存在，请重新登录')
+		}
+
+		// 更新用户头像
+		const updateRes = await api.user.edit.put(userId, {
+			avatar: uploadRes.data.url,
+		})
+
+		if (!updateRes || updateRes.code !== 200) {
+			throw new Error(updateRes.message || '头像更新失败')
+		}
+
+		// 重新获取用户信息
+		const response = await api.me.get()
+		if (response && response.data) {
+			userStore.setUserInfo(response.data)
+			userInfo.value = response.data
+		}
+
 		message.success('头像更新成功')
 		showAvatarModal.value = false
 		avatarFileList.value = []
+	} catch (error) {
+		message.error(error.message || '头像上传失败，请重试')
+	} finally {
 		loading.value = false
-	}, 1000)
+	}
 }
 
 onMounted(() => {

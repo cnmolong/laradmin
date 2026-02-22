@@ -1,16 +1,6 @@
 <template>
 	<div class="file-upload">
-		<a-upload
-			v-model:file-list="fileList"
-			:custom-request="customUpload"
-			:before-upload="beforeUpload"
-			:accept="accept"
-			:max-count="maxCount"
-			:disabled="disabled"
-			:multiple="multiple"
-			@change="handleChange"
-			@remove="handleRemove"
-		>
+		<a-upload v-model:file-list="fileList" :custom-request="customUpload" :before-upload="beforeUpload" :accept="accept" :max-count="maxCount" :disabled="disabled" :multiple="multiple" @change="handleChange" @remove="handleRemove">
 			<a-button v-if="!disabled">
 				<upload-outlined />
 				上传文件
@@ -29,33 +19,33 @@ const props = defineProps({
 	// 文件列表
 	modelValue: {
 		type: [Array, String],
-		default: () => []
+		default: () => [],
 	},
 	// 最大上传数量，默认1为单文件上传
 	maxCount: {
 		type: Number,
-		default: 1
+		default: 1,
 	},
 	// 接受的文件类型，例如 '.pdf,.doc,.docx' 或 '*'
 	accept: {
 		type: String,
-		default: '*'
+		default: '*',
 	},
 	// 是否禁用
 	disabled: {
 		type: Boolean,
-		default: false
+		default: false,
 	},
 	// 是否支持多选
 	multiple: {
 		type: Boolean,
-		default: false
+		default: false,
 	},
 	// 是否返回URL字符串（单文件）或URL数组（多文件）
 	returnUrl: {
 		type: Boolean,
-		default: true
-	}
+		default: true,
+	},
 })
 
 const emit = defineEmits(['update:modelValue', 'change', 'remove'])
@@ -76,10 +66,10 @@ const initFileList = () => {
 							status: 'done',
 							url: props.modelValue,
 							response: {
-								src: props.modelValue
-							}
-						}
-				  ]
+								src: props.modelValue,
+							},
+						},
+					]
 				: []
 		} else if (Array.isArray(props.modelValue)) {
 			// 多文件上传，数组格式
@@ -89,8 +79,8 @@ const initFileList = () => {
 				status: 'done',
 				url: url,
 				response: {
-					src: url
-				}
+					src: url,
+				},
 			}))
 		}
 	} else {
@@ -104,7 +94,7 @@ watch(
 	() => {
 		initFileList()
 	},
-	{ immediate: true }
+	{ immediate: true },
 )
 
 // 自定义上传
@@ -120,7 +110,7 @@ const customUpload = (options) => {
 		onUploadProgress: (progressEvent) => {
 			const percent = Math.round((progressEvent.loaded / progressEvent.total) * 100)
 			onProgress({ percent }, file)
-		}
+		},
 	})
 		.then((res) => {
 			const data = uploadConfig.parseData(res)
@@ -155,9 +145,7 @@ const handleChange = ({ fileList: newFileList }) => {
 	fileList.value = newFileList
 
 	// 提取成功的文件URL
-	const successFiles = newFileList
-		.filter((file) => file.status === 'done' && (file.url || file.response?.src))
-		.map((file) => file.url || file.response?.src)
+	const successFiles = newFileList.filter((file) => file.status === 'done' && (file.url || file.response?.src)).map((file) => file.url || file.response?.src)
 
 	// 触发更新事件
 	if (props.returnUrl) {

@@ -7,10 +7,14 @@
 					:key="tag.fullPath"
 					:closable="!tag.meta?.affix"
 					class="tag-item"
-					:class="{ active: isActive(tag), 'tag-affix': tag.meta?.affix }"
+					:class="{
+						active: isActive(tag),
+						'tag-affix': tag.meta?.affix,
+					}"
 					@click="clickTag(tag)"
 					@close="closeSelectedTag(tag)"
-					@contextmenu.prevent="handleContextMenu($event, tag)">
+					@contextmenu.prevent="handleContextMenu($event, tag)"
+				>
 					<template #icon v-if="tag.meta?.affix">
 						<PushpinFilled />
 					</template>
@@ -59,10 +63,11 @@
 					position: 'fixed',
 					left: contextMenu.x + 'px',
 					top: contextMenu.y + 'px',
-					zIndex: 9999
+					zIndex: 9999,
 				}"
 				class="context-menu"
-				@click="closeContextMenu">
+				@click="closeContextMenu"
+			>
 				<a-menu @click="handleMenuClick">
 					<a-menu-item key="refresh">
 						<ReloadOutlined />
@@ -103,11 +108,12 @@ const layoutStore = useLayoutStore()
 const showTags = ref(true)
 const selectedTag = ref(null)
 const visitedViews = computed(() => layoutStore.viewTags)
+console.log(layoutStore.viewTags)
 // 右键菜单状态
 const contextMenu = ref({
 	visible: false,
 	x: 0,
-	y: 0
+	y: 0,
 })
 // 顶部操作菜单状态
 const actionMenuVisible = ref(false)
@@ -127,7 +133,7 @@ const addTags = () => {
 			name: name,
 			query: route.query,
 			params: route.params,
-			meta: route.meta
+			meta: route.meta,
 		})
 	}
 }
@@ -160,9 +166,7 @@ const closeOthersTags = () => {
 	}
 
 	// 保留固定标签和当前选中的标签
-	const tagsToKeep = visitedViews.value.filter(
-		(tag) => tag.meta?.affix || tag.fullPath === selectedTag.value.fullPath
-	)
+	const tagsToKeep = visitedViews.value.filter((tag) => tag.meta?.affix || tag.fullPath === selectedTag.value.fullPath)
 
 	// 更新标签列表
 	layoutStore.viewTags = tagsToKeep
@@ -257,7 +261,7 @@ const handleContextMenu = (event, tag) => {
 	contextMenu.value = {
 		visible: true,
 		x: event.clientX,
-		y: event.clientY
+		y: event.clientY,
 	}
 }
 
@@ -329,7 +333,7 @@ watch(
 		// 更新当前选中的标签
 		selectedTag.value = visitedViews.value.find((tag) => isActive(tag)) || null
 	},
-	{ immediate: true }
+	{ immediate: true },
 )
 
 onMounted(() => {
@@ -460,7 +464,9 @@ onBeforeUnmount(() => {
 .context-menu {
 	background: #ffffff;
 	border-radius: 2px;
-	box-shadow: 0 3px 6px -4px rgba(0, 0, 0, 0.12), 0 6px 16px 0 rgba(0, 0, 0, 0.08),
+	box-shadow:
+		0 3px 6px -4px rgba(0, 0, 0, 0.12),
+		0 6px 16px 0 rgba(0, 0, 0, 0.08),
 		0 9px 28px 8px rgba(0, 0, 0, 0.05);
 	border: 1px solid #f0f0f0;
 	padding: 4px 0;

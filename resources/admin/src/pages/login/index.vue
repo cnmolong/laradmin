@@ -57,9 +57,9 @@ import { useRouter, useRoute } from 'vue-router'
 import { message } from 'ant-design-vue'
 import { UserOutlined, LockOutlined } from '@ant-design/icons-vue'
 import { useUserStore } from '@/stores/modules/user'
+import { useDictionaryStore } from '@/stores/modules/dictionary'
 import auth from '@/api/auth'
 import config from '@/config'
-import system from '@/api/system'
 import '@/assets/style/auth.scss'
 
 defineOptions({
@@ -72,6 +72,7 @@ const loginFormRef = ref(null)
 const loading = ref(false)
 
 const userStore = useUserStore()
+const dictionaryStore = useDictionaryStore()
 
 // Login form data
 const loginForm = reactive({
@@ -108,71 +109,41 @@ const handleLogin = async () => {
 		})
 
 		// Check if login was successful
-		if (loginResponse.code !== 1) {
-			throw new Error(loginResponse.msg || '登录失败')
+		if (loginResponse.code !== 200) {
+			throw new Error(loginResponse.message || '登录失败')
 		}
 
 		const loginData = loginResponse.data
 
-		// 2. Store access_token persistently
-		if (loginData.access_token) {
-			userStore.setToken(loginData.access_token)
+		// 2. Store token persistently (接口返回的是 token 字段)
+		if (loginData.token) {
+			userStore.setToken(loginData.token)
 		}
 
-		// Store refresh token if available
-		if (loginData.refresh_token) {
-			userStore.setRefreshToken(loginData.refresh_token)
+		// Store user information if available (登录接口已返回用户信息)
+		if (loginData.user) {
+			userStore.setUserInfo(loginData.user)
 		}
 
-		// 3. Get user information after login
-		const userResponse = await auth.user.get()
-
-		if (userResponse.code === 1 && userResponse.data) {
-			userStore.setUserInfo(userResponse.data)
+		// 3. Store menu and permissions from login response
+		// 根据接口文档，登录接口已返回 menu 和 permissions 数据
+		if (loginData.menu) {
+			userStore.setMenu(loginData.menu)
 		}
 
-		// 4. Get authorized menu information
-		const menuResponse = await auth.menu.my.get()
-
-		if (menuResponse.code === 1 && menuResponse.data) {
-			userStore.setMenu(menuResponse.data.menu)
-			userStore.setPermissions(menuResponse.data.permissions)
+		if (loginData.permissions) {
+			userStore.setPermissions(loginData.permissions)
 		}
 
-		// // 5. Cache system configuration data
-		// try {
-		// 	const settingResponse = await system.setting.list.get()
-		// 	if (settingResponse && settingResponse.data) {
-		// 		tool.data.set('system_setting', settingResponse.data)
-		// 	}
-		// } catch (error) {
-		// 	console.error('Failed to cache system settings:', error)
-		// }
-
-		// // 6. Cache dictionary data
-		// try {
-		// 	const dictResponse = await system.dictionary.list.get()
-		// 	if (dictResponse && dictResponse.data) {
-		// 		tool.data.set('system_dictionary', dictResponse.data)
-		// 	}
-		// } catch (error) {
-		// 	console.error('Failed to cache dictionary data:', error)
-		// }
-
-		// // 7. Cache area data
-		// try {
-		// 	const areaResponse = await system.area.list.get()
-		// 	if (areaResponse && areaResponse.data) {
-		// 		tool.data.set('system_area', areaResponse.data)
-		// 	}
-		// } catch (error) {
-		// 	console.error('Failed to cache area data:', error)
-		// }
+		// 4. Load dictionary data (缓存字典数据)
+		dictionaryStore.loadAllDictionaries().catch((error) => {
+			console.error('加载字典数据失败:', error)
+		})
 
 		// Success message
 		message.success('登录成功！')
 
-		// 5. Redirect to dashboard or redirect parameter
+		// Redirect to dashboard or redirect parameter
 		setTimeout(() => {
 			// Get redirect from query parameter
 			const redirect = route.query.redirect
@@ -186,8 +157,6 @@ const handleLogin = async () => {
 			}
 		}, 500)
 	} catch (error) {
-		console.error('Login failed:', error)
-
 		// Clear user data on login failure
 		userStore.logout()
 

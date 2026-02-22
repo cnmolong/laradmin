@@ -11,6 +11,6 @@ export function useI18n() {
 		availableLocales,
 		setLocale: i18nStore.setLocale,
 		currentLocale: i18nStore.currentLocale,
-		localeLabel: i18nStore.localeLabel
+		localeLabel: i18nStore.localeLabel,
 	}
 }

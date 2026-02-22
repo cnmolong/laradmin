@@ -1,8 +1,5 @@
 <template>
 	<div class="userbar">
-		<!-- WebSocket 状态指示器 -->
-		<WebSocketStatus v-if="config.WEBSOCKET.ENABLE" />
-
 		<!-- 菜单搜索 -->
 		<a-tooltip :title="$t('common.search')">
 			<a-button type="text" @click="showSearch" class="action-btn">
@@ -11,30 +8,13 @@
 		</a-tooltip>
 
 		<!-- 消息通知 -->
-		<a-dropdown :trigger="['click']" placement="bottomRight">
+		<a-tooltip :title="$t('common.messages')">
 			<a-badge :count="messageCount" :offset="[-5, 5]">
-				<a-button type="text" class="action-btn">
+				<a-button type="text" class="action-btn" @click="messageVisible = true">
 					<BellOutlined />
 				</a-button>
 			</a-badge>
-			<template #overlay>
-				<a-card class="dropdown-card" :title="$t('common.messages')" :bordered="false">
-					<template #extra>
-						<a @click="clearMessages">{{ $t('common.clearAll') }}</a>
-					</template>
-					<div class="message-list">
-						<div v-for="msg in messages" :key="msg.id" class="message-item" :class="{ unread: !msg.read }">
-							<div class="message-content">
-								<div class="message-title">{{ msg.title }}</div>
-								<div class="message-time">{{ msg.time }}</div>
-							</div>
-							<a-badge v-if="!msg.read" dot />
-						</div>
-						<a-empty v-if="messages.length === 0" :description="$t('common.noMessages')" />
-					</div>
-				</a-card>
-			</template>
-		</a-dropdown>
+		</a-tooltip>
 
 		<!-- 任务列表 -->
 		<a-tooltip :title="$t('common.taskCenter')">
@@ -52,8 +32,7 @@
 			</a-button>
 			<template #overlay>
 				<a-menu @click="handleLanguageChange">
-					<a-menu-item v-for="locale in i18nStore.availableLocales" :key="locale.value"
-						:disabled="i18nStore.currentLocale === locale.value">
+					<a-menu-item v-for="locale in i18nStore.availableLocales" :key="locale.value" :disabled="i18nStore.currentLocale === locale.value">
 						<span>{{ locale.label }}</span>
 					</a-menu-item>
 				</a-menu>
@@ -102,10 +81,13 @@
 	</div>
 
 	<!-- 菜单搜索弹窗 -->
-	<Search v-model:visible="searchVisible" />
+	<search v-model:visible="searchVisible" />
+
+	<!-- 消息抽屉 -->
+	<message-drawer v-model:visible="messageVisible" />
 
 	<!-- 任务抽屉 -->
-	<Task v-model:visible="taskVisible" v-model:tasks="tasks" />
+	<task v-model:visible="taskVisible" v-model:tasks="tasks" />
 </template>
 
 <script setup>
@@ -114,13 +96,12 @@ import { useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import { useUserStore } from '@/stores/modules/user'
 import { useI18nStore } from '@/stores/modules/i18n'
+import { useNotificationStore } from '@/stores/modules/notification'
 import { DownOutlined, UserOutlined, LogoutOutlined, FullscreenOutlined, FullscreenExitOutlined, BellOutlined, CheckSquareOutlined, GlobalOutlined, SearchOutlined, SettingOutlined, DeleteOutlined } from '@ant-design/icons-vue'
 import { useI18n } from 'vue-i18n'
-import Search from './search.vue'
-import Task from './task.vue'
-import WebSocketStatus from '@/components/WebSocketStatus.vue'
-import { useWebSocket } from '@/hooks/useWebSocket'
-import config from '@/config/index'
+import search from './search.vue'
+import task from './task.vue'
+import messageDrawer from './message.vue'
 
 // 定义组件名称（多词命名）
 defineOptions({
@@ -131,32 +112,42 @@ const { t } = useI18n()
 const router = useRouter()
 const userStore = useUserStore()
 const i18nStore = useI18nStore()
+const notificationStore = useNotificationStore()
 
 const isFullscreen = ref(false)
 const searchVisible = ref(false)
 const taskVisible = ref(false)
-
-// WebSocket
-const { connect, disconnect } = useWebSocket()
-
-// 消息数据
-const messages = ref([
-	{ id: 1, title: '系统通知：新版本已发布', time: '10分钟前', read: false },
-	{ id: 2, title: '任务提醒：请完成待审核的用户', time: '30分钟前', read: false },
-	{ id: 3, title: '安全警告：检测到异常登录', time: '1小时前', read: true },
-	{ id: 4, title: '数据备份已完成', time: '2小时前', read: true },
-])
-
-const messageCount = computed(() => messages.value.filter((m) => !m.read).length)
+const messageVisible = ref(false)
 
 // 任务数据
 const tasks = ref([
-	{ id: 1, title: '完成用户审核', priority: 'high', completed: false, time: '今天' },
-	{ id: 2, title: '更新系统文档', priority: 'medium', completed: false, time: '明天' },
-	{ id: 3, title: '优化数据库查询', priority: 'low', completed: true, time: '昨天' },
+	{
+		id: 1,
+		title: '完成用户审核',
+		priority: 'high',
+		completed: false,
+		time: '今天',
+	},
+	{
+		id: 2,
+		title: '更新系统文档',
+		priority: 'medium',
+		completed: false,
+		time: '明天',
+	},
+	{
+		id: 3,
+		title: '优化数据库查询',
+		priority: 'low',
+		completed: true,
+		time: '昨天',
+	},
 ])
 
 const taskCount = computed(() => tasks.value.filter((t) => !t.completed).length)
+
+// 未读消息数量
+const messageCount = computed(() => notificationStore.unreadCount)
 
 // 切换全屏
 const toggleFullscreen = () => {
@@ -174,24 +165,16 @@ const handleFullscreenChange = () => {
 	isFullscreen.value = !!document.fullscreenElement
 }
 
-onMounted(async () => {
+
+onMounted(() => {
 	document.addEventListener('fullscreenchange', handleFullscreenChange)
 
-	// 连接 WebSocket
-	if (config.WEBSOCKET.ENABLE && userStore.isLoggedIn) {
-		try {
-			await connect()
-		} catch (error) {
-			console.error('WebSocket 连接失败:', error)
-		}
-	}
+	// 注意：WebSocket 已在 App.vue 中统一初始化，这里不需要重复调用
+	// 只需要处理消息即可，消息处理已经在 useWebSocket 中注册
 })
 
 onUnmounted(() => {
 	document.removeEventListener('fullscreenchange', handleFullscreenChange)
-
-	// 断开 WebSocket
-	disconnect()
 })
 
 // 显示搜索功能
@@ -199,10 +182,10 @@ const showSearch = () => {
 	searchVisible.value = true
 }
 
-// 清除消息
-const clearMessages = () => {
-	messages.value = []
-	message.success(t('common.cleared'))
+
+// 显示任务抽屉
+const showTasks = () => {
+	taskVisible.value = true
 }
 
 // 切换语言
@@ -244,8 +227,8 @@ const handleClearCache = () => {
 				sessionStorage.clear()
 				// 清除所有缓存
 				if ('caches' in window) {
-					caches.keys().then(names => {
-						names.forEach(name => {
+					caches.keys().then((names) => {
+						names.forEach((name) => {
 							caches.delete(name)
 						})
 					})
@@ -333,27 +316,7 @@ const handleLogout = () => {
 		}
 	}
 
-	.dropdown-card {
-		width: 320px;
-		max-height: 400px;
-		overflow: auto;
-
-		:deep(.ant-card-head) {
-			padding: 12px 16px;
-			min-height: auto;
-		}
-
-		:deep(.ant-card-body) {
-			padding: 12px 16px;
-			max-height: 320px;
-			overflow-y: auto;
-		}
-	}
-
-	.message-list,
 	.task-list {
-
-		.message-item,
 		.task-item {
 			padding: 10px 0;
 			border-bottom: 1px solid #f0f0f0;
@@ -363,34 +326,12 @@ const handleLogout = () => {
 				border-bottom: none;
 			}
 
-			&.unread {
-				background-color: rgba(24, 144, 255, 0.04);
-				padding: 10px;
-				margin: 0 -10px;
-				border-radius: 4px;
-			}
-		}
-
-		.message-content {
-			.message-title {
-				font-size: 14px;
-				color: #333;
-				margin-bottom: 4px;
-				line-height: 1.4;
-			}
-
-			.message-time {
-				font-size: 12px;
-				color: #999;
-			}
-		}
-
-		.task-item {
-			.completed {
+			&.completed {
 				text-decoration: line-through;
 				color: #999;
 			}
 		}
 	}
 }
+
 </style>

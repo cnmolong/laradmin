@@ -20,7 +20,7 @@ import config from '@/config'
 
 // 定义组件名称（多词命名）
 defineOptions({
-	name: 'LayoutBreadcrumb'
+	name: 'LayoutBreadcrumb',
 })
 
 const route = useRoute()
@@ -28,12 +28,17 @@ const breadcrumbList = ref([])
 
 // 获取面包屑列表
 const getBreadcrumb = () => {
-	let matched = route.matched.filter(item => item.meta && item.meta.title)
+	let matched = route.matched.filter((item) => item.meta && item.meta.title)
 
 	// 如果第一个不是首页，添加首页
 	const first = matched[0]
 	if (first && first.path !== config.DASHBOARD_URL) {
-		matched = [{ path: config.DASHBOARD_URL, meta: { title: '', icon: 'HomeOutlined' } }].concat(matched)
+		matched = [
+			{
+				path: config.DASHBOARD_URL,
+				meta: { title: '', icon: 'HomeOutlined' },
+			},
+		].concat(matched)
 	}
 
 	breadcrumbList.value = matched
@@ -50,6 +55,6 @@ watch(
 	() => {
 		getBreadcrumb()
 	},
-	{ immediate: true }
+	{ immediate: true },
 )
 </script>

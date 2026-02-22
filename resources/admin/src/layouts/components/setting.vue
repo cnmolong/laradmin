@@ -4,9 +4,15 @@
 			<div class="setting-item">
 				<div class="setting-title">布局模式</div>
 				<div class="layout-mode-list">
-					<div v-for="mode in layoutModes" :key="mode.value" class="layout-mode-item"
-						:class="{ active: layoutStore.layoutMode === mode.value }"
-						@click="handleLayoutChange(mode.value)">
+					<div
+						v-for="mode in layoutModes"
+						:key="mode.value"
+						class="layout-mode-item"
+						:class="{
+							active: layoutStore.layoutMode === mode.value,
+						}"
+						@click="handleLayoutChange(mode.value)"
+					>
 						<div class="layout-preview" :class="`preview-${mode.value}`">
 							<div class="preview-sidebar"></div>
 							<div v-if="mode.value === 'default'" class="preview-sidebar-2"></div>
@@ -24,9 +30,7 @@
 			<div class="setting-item">
 				<div class="setting-title">主题颜色</div>
 				<div class="color-list">
-					<div v-for="color in themeColors" :key="color" class="color-item"
-						:class="{ active: themeColor === color }" :style="{ backgroundColor: color }"
-						@click="changeThemeColor(color)">
+					<div v-for="color in themeColors" :key="color" class="color-item" :class="{ active: themeColor === color }" :style="{ backgroundColor: color }" @click="changeThemeColor(color)">
 						<CheckOutlined v-if="themeColor === color" />
 					</div>
 				</div>

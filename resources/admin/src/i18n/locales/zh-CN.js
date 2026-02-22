@@ -38,9 +38,22 @@ export default {
 		clearCacheFailed: '清除缓存失败',
 		messages: '消息',
 		tasks: '任务',
+		notification: '通知',
+		task: '任务',
+		warning: '警告',
+		markAllAsRead: '全部标为已读',
 		clearAll: '清空全部',
 		noMessages: '暂无消息',
 		noTasks: '暂无任务',
+		confirmClear: '确认清空',
+		confirmClearMessages: '确定要清空所有消息吗？',
+		markedAsRead: '已标记为已读',
+		realtimeConnected: '实时连接已建立',
+		realtimeDisconnected: '实时连接已断开',
+		realtimeError: '实时连接出现错误，正在重连...',
+		dataUpdated: '数据已更新',
+		dataCreated: '数据已创建',
+		dataDeleted: '数据已删除',
 		fullscreen: '全屏',
 		personalCenter: '个人中心',
 		systemSettings: '系统设置',
@@ -156,7 +169,7 @@ export default {
 		columnSettings: '列显示设置',
 		selectAll: '全选',
 		unselectAll: '取消全选',
-		retry: '重试'
+		retry: '重试',
 	},
 	menu: {
 		dashboard: '仪表板',
@@ -164,7 +177,7 @@ export default {
 		roleManagement: '角色管理',
 		permissionManagement: '权限管理',
 		systemSettings: '系统设置',
-		logManagement: '日志管理'
+		logManagement: '日志管理',
 	},
 	login: {
 		title: '用户登录',
@@ -177,7 +190,7 @@ export default {
 		noAccount: '还没有账户？',
 		registerNow: '立即注册',
 		forgotPassword: '忘记密码？',
-		rememberMe: '记住我'
+		rememberMe: '记住我',
 	},
 	register: {
 		title: '用户注册',
@@ -196,7 +209,7 @@ export default {
 		agreeTerms: '我已阅读并同意',
 		terms: '用户协议',
 		hasAccount: '已有账户？',
-		loginNow: '立即登录'
+		loginNow: '立即登录',
 	},
 	resetPassword: {
 		title: '重置密码',
@@ -215,13 +228,13 @@ export default {
 		codeSent: '验证码已发送到您的邮箱',
 		resendCode: '{seconds}秒后重新发送',
 		sendCodeFirst: '请先输入邮箱地址',
-		backToLogin: '返回登录'
+		backToLogin: '返回登录',
 	},
 	layout: {
 		toggleSidebar: '切换侧边栏',
 		collapse: '折叠',
 		expand: '展开',
-		logout: '退出登录'
+		logout: '退出登录',
 	},
 	table: {
 		total: '共 {total} 条',
@@ -229,13 +242,13 @@ export default {
 		actions: '操作',
 		noData: '暂无数据',
 		sort: '排序',
-		filter: '筛选'
+		filter: '筛选',
 	},
 	pagination: {
 		goTo: '前往',
 		page: '页',
 		total: '共 {total} 条',
-		itemsPerPage: '每页 {size} 条'
+		itemsPerPage: '每页 {size} 条',
 	},
 	form: {
 		required: '此项为必填项',
@@ -243,6 +256,6 @@ export default {
 		invalidPhone: '请输入有效的手机号',
 		passwordMismatch: '两次输入的密码不一致',
 		minLength: '最少需要 {min} 个字符',
-		maxLength: '最多允许 {max} 个字符'
-	}
+		maxLength: '最多允许 {max} 个字符',
+	},
 }

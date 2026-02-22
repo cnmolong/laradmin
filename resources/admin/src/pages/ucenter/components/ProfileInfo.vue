@@ -5,7 +5,9 @@
 				{{ userInfo.nickname?.charAt(0) }}
 			</a-avatar>
 		</div>
-		<div class="user-name">{{ userInfo.nickname || userInfo.username }}</div>
+		<div class="user-name">
+			{{ userInfo.nickname || userInfo.username }}
+		</div>
 		<a-tag :color="userInfo.status === 1 ? 'green' : 'red'">
 			{{ userInfo.status === 1 ? '正常' : '禁用' }}
 		</a-tag>

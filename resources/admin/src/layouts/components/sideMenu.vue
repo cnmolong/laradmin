@@ -1,6 +1,5 @@
 <template>
-	<a-menu mode="inline" :theme="theme" :collapsed="collapsed" :selected-keys="selectedKeys" :open-keys="openKeys"
-		@select="handleSelect" @open-change="handleOpenChange" class="side-menu">
+	<a-menu mode="inline" :theme="theme" :collapsed="collapsed" :selected-keys="selectedKeys" :open-keys="openKeys" @select="handleSelect" @open-change="handleOpenChange" class="side-menu">
 		<template v-for="item in menuList">
 			<!-- 有子菜单 -->
 			<a-sub-menu v-if="item.children && item.children.length > 0" :key="item.path + '-submenu'">
@@ -8,15 +7,13 @@
 					<component :is="item.meta?.icon || 'MenuOutlined'" />
 				</template>
 				<template #title>{{ item.meta?.title || item.name }}</template>
-				<a-menu-item v-for="child in item.children.filter(sub => !sub.children || sub.children.length === 0)"
-					:key="child.path">
+				<a-menu-item v-for="child in item.children.filter((sub) => !sub.children || sub.children.length === 0)" :key="child.path">
 					<template #icon>
 						<component :is="child.meta?.icon || 'FileOutlined'" />
 					</template>
 					{{ child.meta?.title || child.name }}
 				</a-menu-item>
-				<a-sub-menu v-for="child in item.children.filter(sub => sub.children && sub.children.length > 0)"
-					:key="child.path">
+				<a-sub-menu v-for="child in item.children.filter((sub) => sub.children && sub.children.length > 0)" :key="child.path">
 					<template #icon>
 						<component :is="child.meta?.icon || 'AppstoreOutlined'" />
 					</template>
@@ -48,12 +45,12 @@ import { getUserMenu } from '@/api/menu'
 const props = defineProps({
 	collapsed: {
 		type: Boolean,
-		default: false
+		default: false,
 	},
 	theme: {
 		type: String,
-		default: 'light'
-	}
+		default: 'light',
+	},
 })
 
 const route = useRoute()
@@ -77,7 +74,7 @@ const getMenuList = async () => {
 			{
 				path: '/home',
 				name: 'Home',
-				meta: { title: '首页', icon: 'HomeOutlined' }
+				meta: { title: '首页', icon: 'HomeOutlined' },
 			},
 			{
 				path: '/system',
@@ -87,20 +84,20 @@ const getMenuList = async () => {
 					{
 						path: '/system/user',
 						name: 'User',
-						meta: { title: '用户管理', icon: 'UserOutlined' }
+						meta: { title: '用户管理', icon: 'UserOutlined' },
 					},
 					{
 						path: '/system/role',
 						name: 'Role',
-						meta: { title: '角色管理', icon: 'TeamOutlined' }
+						meta: { title: '角色管理', icon: 'TeamOutlined' },
 					},
 					{
 						path: '/system/menu',
 						name: 'Menu',
-						meta: { title: '菜单管理', icon: 'MenuOutlined' }
-					}
-				]
-			}
+						meta: { title: '菜单管理', icon: 'MenuOutlined' },
+					},
+				],
+			},
 		]
 	}
 }
@@ -110,9 +107,7 @@ const updateSelectedKeys = () => {
 	selectedKeys.value = [route.path]
 
 	// 获取父级菜单路径
-	const matched = route.matched
-		.filter(item => item.path !== '/' && item.path !== route.path)
-		.map(item => item.path)
+	const matched = route.matched.filter((item) => item.path !== '/' && item.path !== route.path).map((item) => item.path)
 
 	// 折叠时不自动展开
 	if (!props.collapsed) {
@@ -131,18 +126,25 @@ const handleOpenChange = (keys) => {
 }
 
 // 监听路由变化
-watch(() => route.path, () => {
-	updateSelectedKeys()
-}, { immediate: true })
+watch(
+	() => route.path,
+	() => {
+		updateSelectedKeys()
+	},
+	{ immediate: true },
+)
 
 // 监听折叠状态
-watch(() => props.collapsed, (val) => {
-	if (val) {
-		openKeys.value = []
-	} else {
-		updateSelectedKeys()
-	}
-})
+watch(
+	() => props.collapsed,
+	(val) => {
+		if (val) {
+			openKeys.value = []
+		} else {
+			updateSelectedKeys()
+		}
+	},
+)
 
 onMounted(() => {
 	getMenuList()

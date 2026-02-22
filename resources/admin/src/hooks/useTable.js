@@ -15,16 +15,7 @@ import { message } from 'ant-design-vue'
  * @returns {Object} 返回表格相关的状态和方法
  */
 export function useTable(options = {}) {
-	const {
-		api,
-		searchForm: initialSearchForm = {},
-		columns = [],
-		rowKey = 'id',
-		needPagination = true,
-		paginationConfig = {},
-		needSelection = false,
-		immediateLoad = true
-	} = options
+	const { api, searchForm: initialSearchForm = {}, columns = [], rowKey = 'id', needPagination = true, paginationConfig = {}, needSelection = false, immediateLoad = true } = options
 
 	// 表格引用
 	const tableRef = ref(null)
@@ -42,7 +33,7 @@ export function useTable(options = {}) {
 	const selectedRows = ref([])
 
 	// 选中的行keys
-	const selectedRowKeys = computed(() => selectedRows.value.map(item => item[rowKey]))
+	const selectedRowKeys = computed(() => selectedRows.value.map((item) => item[rowKey]))
 
 	// 分页配置
 	const defaultPaginationConfig = {
@@ -51,12 +42,12 @@ export function useTable(options = {}) {
 		total: 0,
 		showSizeChanger: true,
 		showTotal: (total) => `共 ${total} 条`,
-		pageSizeOptions: ['20', '50', '100', '200']
+		pageSizeOptions: ['20', '50', '100', '200'],
 	}
 
 	const pagination = reactive({
 		...defaultPaginationConfig,
-		...paginationConfig
+		...paginationConfig,
 	})
 
 	// 行选择配置
@@ -66,7 +57,7 @@ export function useTable(options = {}) {
 			selectedRowKeys: selectedRowKeys.value,
 			onChange: (keys, rows) => {
 				selectedRows.value = rows
-			}
+			},
 		}
 	})
 
@@ -76,7 +67,7 @@ export function useTable(options = {}) {
 		if (selected) {
 			selectedRows.value.push(record)
 		} else {
-			const index = selectedRows.value.findIndex(item => item[rowKey] === record[rowKey])
+			const index = selectedRows.value.findIndex((item) => item[rowKey] === record[rowKey])
 			if (index > -1) {
 				selectedRows.value.splice(index, 1)
 			}
@@ -87,14 +78,14 @@ export function useTable(options = {}) {
 	const handleSelectAll = (selected, selectedRows, changeRows) => {
 		if (!needSelection) return
 		if (selected) {
-			changeRows.forEach(record => {
-				if (!selectedRows.value.find(item => item[rowKey] === record[rowKey])) {
+			changeRows.forEach((record) => {
+				if (!selectedRows.value.find((item) => item[rowKey] === record[rowKey])) {
 					selectedRows.value.push(record)
 				}
 			})
 		} else {
-			changeRows.forEach(record => {
-				const index = selectedRows.value.findIndex(item => item[rowKey] === record[rowKey])
+			changeRows.forEach((record) => {
+				const index = selectedRows.value.findIndex((item) => item[rowKey] === record[rowKey])
 				if (index > -1) {
 					selectedRows.value.splice(index, 1)
 				}
@@ -113,7 +104,7 @@ export function useTable(options = {}) {
 		try {
 			const requestParams = {
 				...searchForm,
-				...params
+				...params,
 			}
 
 			// 如果需要分页，添加分页参数
@@ -125,10 +116,10 @@ export function useTable(options = {}) {
 			// 调用API函数，确保this上下文正确
 			const res = await api(requestParams)
 
-			if (res.code === 1) {
+			if (res.code === 200) {
 				// 如果是分页数据
 				if (needPagination) {
-					tableData.value = res.data?.data || []
+					tableData.value = res.data?.list || []
 					pagination.total = res.data?.total || 0
 				} else {
 					// 非分页数据（如树形数据）
@@ -173,7 +164,7 @@ export function useTable(options = {}) {
 	// 重置
 	const handleReset = () => {
 		// 重置搜索表单为初始值
-		Object.keys(searchForm).forEach(key => {
+		Object.keys(searchForm).forEach((key) => {
 			searchForm[key] = initialSearchForm[key]
 		})
 		// 清空选择
@@ -243,6 +234,6 @@ export function useTable(options = {}) {
 		clearSelection,
 		setSelectedRows,
 		setSearchForm,
-		setTableData
+		setTableData,
 	}
 }

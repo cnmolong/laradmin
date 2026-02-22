@@ -1,366 +1,381 @@
 /**
- * WebSocket 工具类
- * 封装 WebSocket 连接管理、消息收发、自动重连等功能
+ * WebSocket Client Helper
+ *
+ * Provides a simple interface for WebSocket connections
  */
 
 class WebSocketClient {
-	constructor(config = {}) {
-		this.url = config.url || ''
-		this.userId = config.userId || null
-		this.token = config.token || null
-		this.reconnect = config.reconnect !== false
-		this.reconnectInterval = config.reconnectInterval || 3000
-		this.maxReconnectAttempts = config.maxReconnectAttempts || Infinity
-		this.heartbeatInterval = config.heartbeatInterval || 30000
-
+	constructor(url, options = {}) {
+		this.url = url
 		this.ws = null
 		this.reconnectAttempts = 0
-		this.reconnectTimer = null
-		heartbeatTimer = null
-		this.isConnected = false
-		this.isReconnecting = false
-		this.messageQueue = [] // 消息队列，连接时发送
+		this.maxReconnectAttempts = options.maxReconnectAttempts || 5
+		this.reconnectInterval = options.reconnectInterval || 3000
+		this.reconnectDelay = options.reconnectDelay || 1000
+		this.heartbeatInterval = options.heartbeatInterval || 30000
+		this.heartbeatTimer = null
+		this.isManualClose = false
+		this.isConnecting = false
 
-		// 事件监听器
-		this.listeners = {
-			onOpen: [],
-			onMessage: [],
-			onError: [],
-			onClose: [],
-			onReconnect: [],
-		}
+		// Event handlers
+		this.onOpen = options.onOpen || null
+		this.onMessage = options.onMessage || null
+		this.onError = options.onError || null
+		this.onClose = options.onClose || null
 
-		// 绑定方法
-		this.onOpen = this.onOpen.bind(this)
-		this.onMessage = this.onMessage.bind(this)
-		this.onError = this.onError.bind(this)
-		this.onClose = this.onClose.bind(this)
+		// Message handlers
+		this.messageHandlers = new Map()
 	}
 
 	/**
-	 * 连接 WebSocket
-	 * @returns {Promise<void>}
+	 * Get connection state description
+	 */
+	getConnectionState() {
+		if (!this.ws) return 'CLOSED'
+		switch (this.ws.readyState) {
+			case WebSocket.CONNECTING:
+				return 'CONNECTING'
+			case WebSocket.OPEN:
+				return 'OPEN'
+			case WebSocket.CLOSING:
+				return 'CLOSING'
+			case WebSocket.CLOSED:
+				return 'CLOSED'
+			default:
+				return 'UNKNOWN'
+		}
+	}
+
+	/**
+	 * Connect to WebSocket server
 	 */
 	connect() {
-		return new Promise((resolve, reject) => {
-			if (this.ws && (this.ws.readyState === WebSocket.OPEN || this.ws.readyState === WebSocket.CONNECTING)) {
-				resolve()
-				return
-			}
+		if (this.isConnecting || (this.ws && this.ws.readyState === WebSocket.OPEN)) {
+			return
+		}
 
-			// 构建 WebSocket URL
-			let wsUrl = this.url
-			if (this.userId) {
-				wsUrl += `?user_id=${this.userId}`
-			}
-			if (this.token) {
-				wsUrl += `${this.userId ? '&' : '?'}token=${this.token}`
-			}
+		this.isConnecting = true
+		this.isManualClose = false
 
-			try {
-				this.ws = new WebSocket(wsUrl)
-				this.ws.onopen = (event) => {
+		try {
+			this.ws = new WebSocket(this.url)
+
+			this.ws.onopen = (event) => {
+				console.log('WebSocket connected', event)
+				this.isConnecting = false
+				this.reconnectAttempts = 0
+
+				// Start heartbeat
+				this.startHeartbeat()
+
+				// Call onOpen handler
+				if (this.onOpen) {
 					this.onOpen(event)
-					resolve()
 				}
-				this.ws.onmessage = (event) => this.onMessage(event)
-				this.ws.onerror = (event) => {
-					this.onError(event)
-					reject(event)
-				}
-				this.ws.onclose = (event) => this.onClose(event)
-			} catch (error) {
-				reject(error)
 			}
-		})
+
+			this.ws.onmessage = (event) => {
+				try {
+					const message = JSON.parse(event.data)
+					console.log('WebSocket message received', message)
+
+					// Handle different message types
+					this.handleMessage(message)
+
+					// Call onMessage handler
+					if (this.onMessage) {
+						this.onMessage(message, event)
+					}
+				} catch (error) {
+					console.error('Failed to parse WebSocket message', error)
+				}
+			}
+
+			this.ws.onerror = (error) => {
+				console.error('WebSocket error', error)
+				this.isConnecting = false
+
+				// Stop heartbeat
+				this.stopHeartbeat()
+
+				// Call onError handler
+				if (this.onError) {
+					this.onError(error)
+				}
+			}
+
+			this.ws.onclose = (event) => {
+				console.log('WebSocket closed', event)
+				this.isConnecting = false
+
+				// Stop heartbeat
+				this.stopHeartbeat()
+
+				// Call onClose handler
+				if (this.onClose) {
+					this.onClose(event)
+				}
+
+				// Attempt to reconnect if not manually closed
+				if (!this.isManualClose && this.reconnectAttempts < this.maxReconnectAttempts) {
+					this.reconnect()
+				}
+			}
+		} catch (error) {
+			console.error('Failed to create WebSocket connection', error)
+			this.isConnecting = false
+
+			// Call onError handler
+			if (this.onError) {
+				this.onError(error)
+			}
+		}
 	}
 
 	/**
-	 * 断开连接
+	 * Reconnect to WebSocket server
+	 */
+	reconnect() {
+		if (this.isConnecting || this.reconnectAttempts >= this.maxReconnectAttempts) {
+			console.log('Max reconnection attempts reached')
+			return
+		}
+
+		this.reconnectAttempts++
+		const delay = this.reconnectDelay * Math.pow(2, this.reconnectAttempts - 1)
+
+		console.log(`Reconnecting attempt ${this.reconnectAttempts}/${this.maxReconnectAttempts} in ${delay}ms`)
+
+		setTimeout(() => {
+			this.connect()
+		}, delay)
+	}
+
+	/**
+	 * Disconnect from WebSocket server
 	 */
 	disconnect() {
-		this.reconnect = false
-		this.clearReconnectTimer()
-		this.clearHeartbeatTimer()
+		this.isManualClose = true
+		this.stopHeartbeat()
 
 		if (this.ws) {
 			this.ws.close()
 			this.ws = null
 		}
-
-		this.isConnected = false
-		this.reconnectAttempts = 0
-		this.isReconnecting = false
 	}
 
 	/**
-	 * 发送消息
-	 * @param {string} event 事件类型
-	 * @param {object} data 数据
-	 * @returns {boolean}
+	 * Send message to server
 	 */
-	send(event, data = {}) {
-		if (!this.isConnected) {
-			console.warn('WebSocket 未连接，消息已加入队列')
-			this.messageQueue.push({ event, data })
-			return false
-		}
-
-		try {
-			const message = JSON.stringify({ event, data })
-			this.ws.send(message)
-			return true
-		} catch (error) {
-			console.error('发送消息失败:', error)
-			return false
-		}
-	}
-
-	/**
-	 * 发送心跳
-	 */
-	sendPing() {
-		this.send('ping')
-	}
-
-	/**
-	 * 广播消息
-	 * @param {string} message 消息内容
-	 */
-	broadcast(message) {
-		this.send('broadcast', { message })
-	}
-
-	/**
-	 * 发送消息给指定用户
-	 * @param {number} userId 用户ID
-	 * @param {string} message 消息内容
-	 */
-	sendToUser(userId, message) {
-		this.send('send_to_user', { user_id: userId, message })
-	}
-
-	/**
-	 * 发送消息给多个用户
-	 * @param {number[]} userIds 用户ID数组
-	 * @param {string} message 消息内容
-	 */
-	sendToUsers(userIds, message) {
-		this.send('send_to_users', { user_ids: userIds, message })
-	}
-
-	/**
-	 * 添加事件监听器
-	 * @param {string} event 事件名称
-	 * @param {function} callback 回调函数
-	 */
-	on(event, callback) {
-		if (this.listeners[event]) {
-			this.listeners[event].push(callback)
-		}
-	}
-
-	/**
-	 * 移除事件监听器
-	 * @param {string} event 事件名称
-	 * @param {function} callback 回调函数
-	 */
-	off(event, callback) {
-		if (this.listeners[event]) {
-			const index = this.listeners[event].indexOf(callback)
-			if (index > -1) {
-				this.listeners[event].splice(index, 1)
-			}
-		}
-	}
-
-	/**
-	 * 触发事件
-	 * @param {string} event 事件名称
-	 * @param {any} data 数据
-	 */
-	emit(event, data) {
-		if (this.listeners[event]) {
-			this.listeners[event].forEach((callback) => {
-				try {
-					callback(data)
-				} catch (error) {
-					console.error(`执行事件 ${event} 回调失败:`, error)
-				}
+	send(type, data = {}) {
+		if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+			const message = JSON.stringify({
+				type,
+				data,
 			})
+			this.ws.send(message)
+			console.log('WebSocket message sent', { type, data })
+		} else {
+			console.warn('WebSocket is not connected')
 		}
 	}
 
 	/**
-	 * WebSocket 连接打开事件
-	 * @param {Event} event
+	 * Handle incoming messages
 	 */
-	onOpen(event) {
-		console.log('WebSocket 连接已建立')
-		this.isConnected = true
-		this.isReconnecting = false
-		this.reconnectAttempts = 0
+	handleMessage(message) {
+		const { type, data } = message
 
-		// 发送队列中的消息
-		this.flushMessageQueue()
-
-		// 启动心跳
-		this.startHeartbeat()
-
-		// 触发事件
-		this.emit('onOpen', event)
-	}
-
-	/**
-	 * WebSocket 收到消息事件
-	 * @param {MessageEvent} event
-	 */
-	onMessage(event) {
-		try {
-			const data = JSON.parse(event.data)
-			console.log('WebSocket 收到消息:', data)
-
-			// 处理心跳响应
-			if (data.event === 'pong') {
-				return
-			}
-
-			// 触发通用消息事件
-			this.emit('onMessage', data)
-
-			// 触发特定事件
-			if (data.event) {
-				this.emit(data.event, data.data)
-			}
-		} catch (error) {
-			console.error('解析消息失败:', error)
+		// Get handler for this message type
+		const handler = this.messageHandlers.get(type)
+		if (handler) {
+			handler(data)
 		}
 	}
 
 	/**
-	 * WebSocket 错误事件
-	 * @param {Event} event
+	 * Register message handler
 	 */
-	onError(event) {
-		console.error('WebSocket 错误:', event)
-		this.emit('onError', event)
+	on(messageType, handler) {
+		this.messageHandlers.set(messageType, handler)
 	}
 
 	/**
-	 * WebSocket 连接关闭事件
-	 * @param {CloseEvent} event
+	 * Unregister message handler
 	 */
-	onClose(event) {
-		console.log('WebSocket 连接已关闭', event)
-		this.isConnected = false
-		this.clearHeartbeatTimer()
-		this.emit('onClose', event)
-
-		// 自动重连
-		if (this.reconnect && !this.isReconnecting) {
-			this.startReconnect()
-		}
+	off(messageType) {
+		this.messageHandlers.delete(messageType)
 	}
 
 	/**
-	 * 启动重连
-	 */
-	startReconnect() {
-		if (this.reconnectAttempts >= this.maxReconnectAttempts) {
-			console.error('WebSocket 重连次数超过最大限制')
-			return
-		}
-
-		this.isReconnecting = true
-		this.reconnectAttempts++
-
-		console.log(`WebSocket 正在尝试重连 (${this.reconnectAttempts}/${this.maxReconnectAttempts})...`)
-
-		this.reconnectTimer = setTimeout(() => {
-			this.connect()
-				.then(() => {
-					console.log('WebSocket 重连成功')
-					this.emit('onReconnect', { attempts: this.reconnectAttempts })
-				})
-				.catch((error) => {
-					console.error('WebSocket 重连失败:', error)
-					this.startReconnect()
-				})
-		}, this.reconnectInterval)
-	}
-
-	/**
-	 * 清除重连定时器
-	 */
-	clearReconnectTimer() {
-		if (this.reconnectTimer) {
-			clearTimeout(this.reconnectTimer)
-			this.reconnectTimer = null
-		}
-	}
-
-	/**
-	 * 启动心跳
+	 * Start heartbeat
 	 */
 	startHeartbeat() {
-		this.clearHeartbeatTimer()
-		heartbeatTimer = setInterval(() => {
-			this.sendPing()
+		this.stopHeartbeat()
+		this.heartbeatTimer = setInterval(() => {
+			this.send('heartbeat', { timestamp: Date.now() })
 		}, this.heartbeatInterval)
 	}
 
 	/**
-	 * 清除心跳定时器
+	 * Stop heartbeat
 	 */
-	clearHeartbeatTimer() {
-		if (heartbeatTimer) {
-			clearInterval(heartbeatTimer)
-			heartbeatTimer = null
+	stopHeartbeat() {
+		if (this.heartbeatTimer) {
+			clearInterval(this.heartbeatTimer)
+			this.heartbeatTimer = null
 		}
 	}
 
 	/**
-	 * 清空消息队列
+	 * Get connection state
 	 */
-	flushMessageQueue() {
-		while (this.messageQueue.length > 0) {
-			const { event, data } = this.messageQueue.shift()
-			this.send(event, data)
-		}
+	get readyState() {
+		if (!this.ws) return WebSocket.CLOSED
+		return this.ws.readyState
 	}
 
 	/**
-	 * 获取连接状态
-	 * @returns {boolean}
+	 * Check if connected
 	 */
-	getConnectionState() {
-		return this.isConnected
-	}
-
-	/**
-	 * 获取 WebSocket 就绪状态
-	 * @returns {number}
-	 */
-	getReadyState() {
-		return this.ws ? this.ws.readyState : WebSocket.CLOSED
-	}
-
-	/**
-	 * 销毁实例
-	 */
-	destroy() {
-		this.disconnect()
-		this.listeners = {
-			onOpen: [],
-			onMessage: [],
-			onError: [],
-			onClose: [],
-			onReconnect: [],
-		}
-		this.messageQueue = []
+	get isConnected() {
+		return this.ws && this.ws.readyState === WebSocket.OPEN
 	}
 }
 
-let heartbeatTimer = null
+/**
+ * Create WebSocket connection
+ */
+export function createWebSocket(userId, token, options = {}) {
+	const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+
+	// 优先使用配置的 WS_URL，否则使用当前域名
+	const host = options.wsUrl || window.location.host
+	const url = `${protocol}//${host}/ws?user_id=${userId}&token=${token}`
+
+	return new WebSocketClient(url, options)
+}
+
+/**
+ * WebSocket singleton instance with connection management
+ */
+let wsClient = null
+let currentUserId = null
+let currentToken = null
+let pendingConnection = null
+
+export function getWebSocket(userId, token, options = {}) {
+	// Check if we have a connection for the same user
+	if (wsClient) {
+		// If connection exists and user/token matches
+		if (currentUserId === userId && currentToken === token) {
+			const state = wsClient.getConnectionState()
+
+			// If already connected or connecting, return existing instance
+			if (state === 'OPEN' || state === 'CONNECTING') {
+				console.log('WebSocket: Reusing existing connection', {
+					state,
+					userId: currentUserId,
+				})
+				return wsClient
+			}
+
+			// If connection is closed or closing, clean up
+			if (state === 'CLOSED' || state === 'CLOSING') {
+				console.log('WebSocket: Cleaning up closed connection')
+				if (wsClient.ws) {
+					wsClient.ws.onopen = null
+					wsClient.ws.onmessage = null
+					wsClient.ws.onerror = null
+					wsClient.ws.onclose = null
+					wsClient.ws = null
+				}
+			}
+		}
+
+		// Different user/token, disconnect old connection
+		if (currentUserId !== userId || currentToken !== token) {
+			console.log('WebSocket: User changed, disconnecting old connection')
+			if (wsClient) {
+				wsClient.disconnect()
+			}
+			wsClient = null
+		}
+	}
+
+	// Check if there's a pending connection
+	if (pendingConnection) {
+		return new Promise((resolve) => {
+			const checkPending = setInterval(() => {
+				if (!pendingConnection) {
+					clearInterval(checkPending)
+					console.log('WebSocket: Pending connection completed')
+					resolve(getWebSocket(userId, token, options))
+				}
+			}, 100)
+		})
+	}
+
+	// Create new connection
+	console.log('WebSocket: Creating new connection', {
+		userId,
+		token: token ? '***' : null,
+	})
+	currentUserId = userId
+	currentToken = token
+
+	pendingConnection = true
+	wsClient = createWebSocket(userId, token, options)
+
+	// Mark connection as no longer pending when connected or failed
+	const originalOnOpen = wsClient.onOpen
+	const originalOnError = wsClient.onError
+	const originalOnClose = wsClient.onClose
+
+	wsClient.onOpen = (event) => {
+		pendingConnection = null
+		console.log('WebSocket: Connection established', { userId })
+		if (originalOnOpen) originalOnOpen(event)
+	}
+
+	wsClient.onError = (error) => {
+		pendingConnection = null
+		console.error('WebSocket: Connection error', { userId, error })
+		if (originalOnError) originalOnError(error)
+	}
+
+	wsClient.onClose = (event) => {
+		pendingConnection = null
+		console.log('WebSocket: Connection closed', {
+			userId,
+			code: event.code,
+			reason: event.reason,
+		})
+		if (originalOnClose) originalOnClose(event)
+	}
+
+	return wsClient
+}
+
+export function closeWebSocket() {
+	if (wsClient) {
+		console.log('WebSocket: Closing connection manually')
+		wsClient.disconnect()
+
+		// Clean up event handlers
+		if (wsClient.ws) {
+			wsClient.ws.onopen = null
+			wsClient.ws.onmessage = null
+			wsClient.ws.onerror = null
+			wsClient.ws.onclose = null
+			wsClient.ws = null
+		}
+
+		wsClient = null
+		currentUserId = null
+		currentToken = null
+		pendingConnection = null
+	}
+}
 
 export default WebSocketClient
