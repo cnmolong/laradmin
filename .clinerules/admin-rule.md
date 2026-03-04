@@ -1159,6 +1159,314 @@ const handleSubmit = async () => {
 - `info-circle`: 信息
 - `warning`: 警告
 
+### 10. 组件通信规范
+
+#### 父子组件通信
+
+**父传子（Props）**:
+
+```vue
+<!-- 父组件 Parent.vue -->
+<template>
+  <ChildComponent 
+    :title="pageTitle" 
+    :data="tableData" 
+    @update="handleUpdate" 
+  />
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import ChildComponent from './ChildComponent.vue'
+
+const pageTitle = ref('用户列表')
+const tableData = ref([])
+
+const handleUpdate = (newData) => {
+  tableData.value = newData
+}
+</script>
+
+<!-- 子组件 ChildComponent.vue -->
+<template>
+  <div>
+    <h2>{{ title }}</h2>
+    <a-button @click="notifyParent">通知父组件</a-button>
+  </div>
+</template>
+
+<script setup>
+const props = defineProps({
+  title: {
+    type: String,
+    required: true
+  },
+  data: {
+    type: Array,
+    default: () => []
+  }
+})
+
+const emit = defineEmits(['update'])
+
+const notifyParent = () => {
+  emit('update', ['新数据1', '新数据2'])
+}
+</script>
+```
+
+#### 跨组件通信（Provide/Inject）
+
+```vue
+<!-- 祖先组件 Root.vue -->
+<template>
+  <router-view />
+</template>
+
+<script setup>
+import { provide, ref } from 'vue'
+
+const globalData = ref('全局数据')
+const updateGlobalData = (newValue) => {
+  globalData.value = newValue
+}
+
+provide('globalData', {
+  data: globalData,
+  update: updateGlobalData
+})
+</script>
+
+<!-- 后代组件 Descendant.vue -->
+<template>
+  <div>
+    <p>全局数据: {{ globalData.data }}</p>
+    <a-button @click="globalData.update('更新后的数据')">更新全局数据</a-button>
+  </div>
+</template>
+
+<script setup>
+import { inject } from 'vue'
+
+const globalData = inject('globalData')
+</script>
+```
+
+#### 事件总线（使用 Pinia Store 推荐）
+
+对于复杂状态管理，推荐使用 Pinia Store：
+
+```javascript
+// src/stores/modules/eventBus.js
+import { ref } from 'vue'
+import { defineStore } from 'pinia'
+
+export const useEventBusStore = defineStore('eventBus', () => {
+  const listeners = new Map()
+
+  function on(event, callback) {
+    if (!listeners.has(event)) {
+      listeners.set(event, [])
+    }
+    listeners.get(event).push(callback)
+  }
+
+  function emit(event, data) {
+    if (listeners.has(event)) {
+      listeners.get(event).forEach(callback => callback(data))
+    }
+  }
+
+  function off(event, callback) {
+    if (listeners.has(event)) {
+      const index = listeners.get(event).indexOf(callback)
+      if (index > -1) {
+        listeners.get(event).splice(index, 1)
+      }
+    }
+  }
+
+  return {
+    on,
+    emit,
+    off
+  }
+})
+```
+
+### 11. 错误处理规范
+
+#### API 请求错误处理
+
+```javascript
+import { message } from 'ant-design-vue'
+
+const fetchData = async () => {
+  try {
+    const res = await api.users.list.get()
+    // 处理成功响应
+  } catch (error) {
+    // 处理不同类型的错误
+    if (error.response) {
+      // 服务器返回了错误状态码
+      const { status, data } = error.response
+      switch (status) {
+        case 401:
+          message.error('登录已过期，请重新登录')
+          // 跳转到登录页
+          router.push('/login')
+          break
+        case 403:
+          message.error('权限不足')
+          break
+        case 404:
+          message.error('请求的资源不存在')
+          break
+        case 422:
+          message.error(data.message || '参数验证失败')
+          break
+        case 500:
+          message.error('服务器错误，请稍后重试')
+          break
+        default:
+          message.error(data.message || '请求失败')
+      }
+    } else if (error.request) {
+      // 请求已发送但没有收到响应
+      message.error('网络错误，请检查网络连接')
+    } else {
+      // 设置请求时发生了错误
+      message.error('请求配置错误')
+    }
+  }
+}
+```
+
+#### 表单验证错误处理
+
+```vue
+<template>
+  <a-form 
+    ref="formRef" 
+    :model="formData" 
+    :rules="formRules"
+    @finish="handleFinish"
+  >
+    <a-form-item label="用户名" name="username">
+      <a-input v-model:value="formData.username" />
+    </a-form-item>
+    <a-form-item label="邮箱" name="email">
+      <a-input v-model:value="formData.email" />
+    </a-form-item>
+    <a-button type="primary" html-type="submit">提交</a-button>
+  </a-form>
+</template>
+
+<script setup>
+import { ref, reactive } from 'vue'
+import { message } from 'ant-design-vue'
+
+const formRef = ref(null)
+const formData = reactive({
+  username: '',
+  email: ''
+})
+
+const formRules = {
+  username: [
+    { required: true, message: '请输入用户名', trigger: 'blur' },
+    { min: 3, max: 20, message: '用户名长度在3-20个字符', trigger: 'blur' }
+  ],
+  email: [
+    { required: true, message: '请输入邮箱', trigger: 'blur' },
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ]
+}
+
+const handleFinish = async (values) => {
+  try {
+    await api.users.create.post(values)
+    message.success('创建成功')
+  } catch (error) {
+    // API 错误在 request.js 中统一处理，这里可以补充处理
+    message.error('创建失败')
+  }
+}
+</script>
+```
+
+#### 组件错误边界
+
+```vue
+<!-- ErrorBoundary.vue -->
+<template>
+  <div v-if="hasError" class="error-boundary">
+    <a-result
+      status="error"
+      title="组件加载失败"
+      :sub-title="errorMessage"
+    >
+      <template #extra>
+        <a-button type="primary" @click="retry">重试</a-button>
+      </template>
+    </a-result>
+  </div>
+  <slot v-else />
+</template>
+
+<script setup>
+import { ref, onErrorCaptured } from 'vue'
+
+const hasError = ref(false)
+const errorMessage = ref('')
+
+onErrorCaptured((error) => {
+  hasError.value = true
+  errorMessage.value = error.message
+  console.error('组件错误:', error)
+  // 阻止错误继续向上传播
+  return false
+})
+
+const retry = () => {
+  hasError.value = false
+  errorMessage.value = ''
+  // 触发组件重新加载
+  location.reload()
+}
+</script>
+```
+
+### 12. 国际化 (i18n) 规范
+
+#### Ant Design Vue Icons
+
+```vue
+<!-- 直接使用，无需导入 -->
+<template>
+  <a-icon type="user" />
+  <a-icon type="setting" />
+</template>
+```
+
+#### 常用图标
+
+- `user`: 用户
+- `setting`: 设置
+- `delete`: 删除
+- `edit`: 编辑
+- `plus`: 添加
+- `search`: 搜索
+- `reload`: 刷新
+- `download`: 下载
+- `upload`: 上传
+- `eye`: 查看
+- `eye-invisible`: 隐藏
+- `check-circle`: 成功
+- `close-circle`: 失败
+- `info-circle`: 信息
+- `warning`: 警告
+
 ### 10. 国际化 (i18n) 规范
 
 #### 使用 i18n
@@ -1398,6 +1706,25 @@ request.put('/api/users/1', { name: 'updated' })
 
 // DELETE 请求
 request.delete('/api/users/1')
+
+// 文件上传
+request.post('/api/upload', formData, {
+  headers: {
+    'Content-Type': 'multipart/form-data'
+  }
+})
+
+// 下载文件
+request.get('/api/download', {
+  responseType: 'blob'
+}).then(response => {
+  const url = window.URL.createObjectURL(new Blob([response.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', 'file.pdf')
+  document.body.appendChild(link)
+  link.click()
+})
 ```
 
 #### tool.js (工具函数)
@@ -1407,9 +1734,218 @@ import { formatDate, deepClone } from '@/utils/tool'
 
 // 格式化日期
 formatDate(new Date(), 'YYYY-MM-DD HH:mm:ss')
+// 输出: 2024-01-01 12:00:00
 
 // 深拷贝
 deepClone(originalObject)
+
+// 其他常用工具函数
+import { debounce, throttle } from '@/utils/tool'
+
+// 防抖
+const debouncedSearch = debounce((value) => {
+  console.log('搜索:', value)
+}, 300)
+
+// 节流
+const throttledScroll = throttle(() => {
+  console.log('滚动')
+}, 200)
+
+// 生成随机ID
+import { generateId } from '@/utils/tool'
+const id = generateId() // 生成唯一ID
+
+// 树形数据处理
+import { listToTree, treeToList } from '@/utils/tool'
+const treeData = listToTree(listData)
+const listData = treeToList(treeData)
+```
+
+### 15. 实用技巧
+
+#### 日期时间处理
+
+```javascript
+import { dayjs } from '@/utils/tool'
+
+// 获取当前时间
+const now = dayjs()
+
+// 格式化
+const formatted = dayjs('2024-01-01').format('YYYY-MM-DD HH:mm:ss')
+
+// 相对时间
+const relative = dayjs('2024-01-01').fromNow() // "1个月前"
+
+// 时间计算
+const nextWeek = dayjs().add(7, 'day')
+const lastMonth = dayjs().subtract(1, 'month')
+
+// 时间比较
+const isAfter = dayjs('2024-01-02').isAfter('2024-01-01')
+const isBefore = dayjs('2024-01-01').isBefore('2024-01-02')
+```
+
+#### 数字格式化
+
+```javascript
+// 千分位分隔
+const formatNumber = (num) => {
+  return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+}
+formatNumber(1234567) // "1,234,567"
+
+// 货币格式
+const formatCurrency = (amount) => {
+  return new Intl.NumberFormat('zh-CN', {
+    style: 'currency',
+    currency: 'CNY'
+  }).format(amount)
+}
+formatCurrency(1234.56) // "¥1,234.56"
+
+// 百分比
+const formatPercent = (value) => {
+  return (value * 100).toFixed(2) + '%'
+}
+formatPercent(0.5678) // "56.78%"
+```
+
+#### 字符串处理
+
+```javascript
+// 截断文本
+const truncate = (str, length) => {
+  return str.length > length ? str.slice(0, length) + '...' : str
+}
+truncate('这是一段很长的文本', 10) // "这是一段很长的..."
+
+// 首字母大写
+const capitalize = (str) => {
+  return str.charAt(0).toUpperCase() + str.slice(1)
+}
+capitalize('hello') // "Hello"
+
+// 驼峰转下划线
+const camelToSnake = (str) => {
+  return str.replace(/([A-Z])/g, '_$1').toLowerCase()
+}
+camelToSnake('userName') // "user_name"
+```
+
+#### 数组操作
+
+```javascript
+// 数组去重
+const unique = (arr) => [...new Set(arr)]
+
+// 数组分组
+const groupBy = (arr, key) => {
+  return arr.reduce((result, item) => {
+    (result[item[key]] = result[item[key]] || []).push(item)
+    return result
+  }, {})
+}
+
+// 数组排序
+const sortBy = (arr, key, order = 'asc') => {
+  return [...arr].sort((a, b) => {
+    if (order === 'asc') {
+      return a[key] > b[key] ? 1 : -1
+    } else {
+      return a[key] < b[key] ? 1 : -1
+    }
+  })
+}
+
+// 数组求和
+const sumBy = (arr, key) => {
+  return arr.reduce((sum, item) => sum + item[key], 0)
+}
+
+// 数组查找最大值
+const maxBy = (arr, key) => {
+  return arr.reduce((max, item) => (item[key] > max[key] ? item : max))
+}
+```
+
+### 16. 本地存储
+
+#### localStorage 封装
+
+```javascript
+// utils/storage.js
+class Storage {
+  constructor(prefix = 'laradmin_') {
+    this.prefix = prefix
+  }
+
+  set(key, value) {
+    try {
+      localStorage.setItem(this.prefix + key, JSON.stringify(value))
+      return true
+    } catch (e) {
+      console.error('Storage set error:', e)
+      return false
+    }
+  }
+
+  get(key, defaultValue = null) {
+    try {
+      const item = localStorage.getItem(this.prefix + key)
+      return item ? JSON.parse(item) : defaultValue
+    } catch (e) {
+      console.error('Storage get error:', e)
+      return defaultValue
+    }
+  }
+
+  remove(key) {
+    localStorage.removeItem(this.prefix + key)
+  }
+
+  clear() {
+    Object.keys(localStorage)
+      .filter(key => key.startsWith(this.prefix))
+      .forEach(key => localStorage.removeItem(key))
+  }
+}
+
+export default new Storage()
+
+// 使用示例
+import storage from '@/utils/storage'
+
+storage.set('userToken', 'abc123')
+const token = storage.get('userToken')
+storage.remove('userToken')
+```
+
+#### sessionStorage 封装
+
+```javascript
+// utils/sessionStorage.js
+class SessionStorage {
+  set(key, value) {
+    sessionStorage.setItem(key, JSON.stringify(value))
+  }
+
+  get(key, defaultValue = null) {
+    const item = sessionStorage.getItem(key)
+    return item ? JSON.parse(item) : defaultValue
+  }
+
+  remove(key) {
+    sessionStorage.removeItem(key)
+  }
+
+  clear() {
+    sessionStorage.clear()
+  }
+}
+
+export default new SessionStorage()
 ```
 
 ### 15. 开发流程
@@ -1504,6 +2040,558 @@ npm run lint
 7. **不要编写 demo**: 开发过程中不编写示例代码
 8. **测试提示**: 如需测试，提示用户是否运行测试，不主动运行
 
+### 21. 常见问题解决方案
+
+#### 1. 跨域问题
+
+```javascript
+// vite.config.js
+export default defineConfig({
+  server: {
+    proxy: {
+      '/api': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, '')
+      }
+    }
+  }
+})
+```
+
+#### 2. 页面白屏问题
+
+**排查步骤**:
+1. 检查控制台是否有错误信息
+2. 检查路由配置是否正确
+3. 检查组件是否正确导入
+4. 检查依赖是否正确安装
+
+**解决方案**:
+```javascript
+// 添加全局错误处理
+app.config.errorHandler = (err, instance, info) => {
+  console.error('全局错误:', err)
+  console.error('组件:', instance)
+  console.error('信息:', info)
+}
+```
+
+#### 3. 状态丢失问题
+
+**问题**: 刷新页面后 Pinia Store 状态丢失
+
+**解决方案**: 使用持久化插件
+```javascript
+// stores/index.js
+import { createPersistedState } from 'pinia-plugin-persistedstate'
+
+const pinia = createPinia()
+pinia.use(createPersistedState({
+  key: id => `laradmin_${id}`,
+  storage: localStorage,
+  paths: ['token', 'userInfo', 'menu']
+}))
+```
+
+#### 4. 大数据渲染卡顿
+
+**解决方案**: 使用虚拟滚动
+```vue
+<template>
+  <a-list
+    :data-source="largeList"
+    :virtual-list-props="{ height: 500 }"
+  >
+    <template #renderItem="{ item }">
+      <a-list-item>{{ item.name }}</a-list-item>
+    </template>
+  </a-list>
+</template>
+```
+
+#### 5. 防止重复提交
+
+```javascript
+// 在按钮组件中添加防抖
+<script setup>
+import { ref } from 'vue'
+
+const isSubmitting = ref(false)
+
+const handleSubmit = async () => {
+  if (isSubmitting.value) return
+  
+  isSubmitting.value = true
+  try {
+    await api.submit.post(data)
+    message.success('提交成功')
+  } catch (error) {
+    message.error('提交失败')
+  } finally {
+    isSubmitting.value = false
+  }
+}
+</script>
+
+<template>
+  <a-button 
+    type="primary" 
+    :loading="isSubmitting"
+    @click="handleSubmit"
+  >
+    提交
+  </a-button>
+</template>
+```
+
+#### 6. 滚动条样式优化
+
+```css
+/* 全局滚动条样式 */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* 隐藏滚动条但保留滚动功能 */
+.scroll-hidden::-webkit-scrollbar {
+  display: none;
+}
+
+.scroll-hidden {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+```
+
+#### 7. 权限控制最佳实践
+
+```javascript
+// 权限指令优化
+// directives/permission.js
+import { useUserStore } from '@/stores/modules/user'
+
+export default {
+  mounted(el, binding) {
+    const userStore = useUserStore()
+    const { value } = binding
+    
+    if (value && value instanceof Array && value.length > 0) {
+      const hasPermission = value.some(permission => 
+        userStore.hasPermission(permission)
+      )
+      
+      if (!hasPermission) {
+        el.parentNode && el.parentNode.removeChild(el)
+      }
+    }
+  }
+}
+
+// 使用方式
+<a-button v-permission="['user.create', 'user.edit']">
+  新增/编辑
+</a-button>
+```
+
+#### 8. 表单验证优化
+
+```javascript
+// 动态表单验证
+const validateField = async (field) => {
+  try {
+    await formRef.value.validateFields([field])
+    return true
+  } catch (error) {
+    return false
+  }
+}
+
+// 批量验证
+const validateAll = async () => {
+  try {
+    const values = await formRef.value.validateFields()
+    return { valid: true, values }
+  } catch (error) {
+    const errorFields = error.errorFields
+    console.error('验证失败:', errorFields)
+    return { valid: false, errors: errorFields }
+  }
+}
+```
+
+### 22. 开发工作流
+
+#### 功能开发流程
+
+1. **需求分析**
+   - 明确功能需求
+   - 确定页面结构
+   - 设计数据结构
+
+2. **API 对接**
+   - 在 `src/api/` 中定义接口
+   - 测试接口连通性
+   - 确定数据格式
+
+3. **页面开发**
+   - 创建页面组件
+   - 实现布局结构
+   - 集成 scTable/scForm 组件
+   - 实现业务逻辑
+
+4. **权限配置**
+   - 在后端添加菜单权限
+   - 配置前端路由
+   - 测试权限控制
+
+5. **测试优化**
+   - 功能测试
+   - 性能优化
+   - 兼容性测试
+
+#### 代码审查清单
+
+- [ ] 代码符合项目规范
+- [ ] 组件命名语义化
+- [ ] 无不必要的 console.log
+- [ ] API 接口已定义在 api 目录
+- [ ] 错误处理完善
+- [ ] 加载状态处理
+- [ ] 权限控制正确
+- [ ] 响应式适配
+- [ ] 性能优化（避免不必要的渲染）
+- [ ] 代码注释清晰
+
+### 23. 组件设计模式
+
+#### 组合式组件
+
+```vue
+<!-- ButtonGroup.vue -->
+<template>
+  <a-space>
+    <slot />
+  </a-space>
+</template>
+
+<!-- 使用示例 -->
+<ButtonGroup>
+  <a-button>按钮1</a-button>
+  <a-button>按钮2</a-button>
+  <a-button>按钮3</a-button>
+</ButtonGroup>
+```
+
+#### 容器组件模式
+
+```vue
+<!-- UserListContainer.vue (容器组件) -->
+<template>
+  <UserList
+    :data="users"
+    :loading="loading"
+    :pagination="pagination"
+    @refresh="handleRefresh"
+    @page-change="handlePageChange"
+  />
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import UserList from './UserList.vue'
+import { getUsers } from '@/api/users'
+
+const users = ref([])
+const loading = ref(false)
+const pagination = ref({
+  current: 1,
+  pageSize: 20,
+  total: 0
+})
+
+const fetchData = async () => {
+  loading.value = true
+  try {
+    const res = await getUsers(pagination.value)
+    users.value = res.data.list
+    pagination.value.total = res.data.total
+  } catch (error) {
+    console.error('获取数据失败:', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleRefresh = () => {
+  fetchData()
+}
+
+const handlePageChange = (page, pageSize) => {
+  pagination.value.current = page
+  pagination.value.pageSize = pageSize
+  fetchData()
+}
+
+onMounted(() => {
+  fetchData()
+})
+</script>
+
+<!-- UserList.vue (展示组件) -->
+<template>
+  <div class="user-list">
+    <a-table
+      :data-source="data"
+      :loading="loading"
+      :pagination="pagination"
+      @change="$emit('page-change', $event.current, $event.pageSize)"
+    >
+      <a-table-column title="姓名" data-index="name" />
+      <a-table-column title="邮箱" data-index="email" />
+      <a-table-column title="操作">
+        <template #default="{ record }">
+          <a-space>
+            <a-button type="link" @click="$emit('edit', record)">编辑</a-button>
+            <a-button type="link" danger @click="$emit('delete', record)">删除</a-button>
+          </a-space>
+        </template>
+      </a-table-column>
+    </a-table>
+  </div>
+</template>
+
+<script setup>
+defineProps({
+  data: Array,
+  loading: Boolean,
+  pagination: Object
+})
+
+defineEmits(['refresh', 'page-change', 'edit', 'delete'])
+</script>
+```
+
+#### 高阶组件 (HOC) 模式
+
+```javascript
+// composables/withLoading.js
+import { ref } from 'vue'
+
+export function withLoading(asyncFn) {
+  const loading = ref(false)
+  const error = ref(null)
+  const data = ref(null)
+
+  const execute = async (...args) => {
+    loading.value = true
+    error.value = null
+    try {
+      const result = await asyncFn(...args)
+      data.value = result
+      return result
+    } catch (err) {
+      error.value = err
+      throw err
+    } finally {
+      loading.value = false
+    }
+  }
+
+  return {
+    loading,
+    error,
+    data,
+    execute
+  }
+}
+
+// 使用示例
+<script setup>
+import { withLoading } from '@/composables/withLoading'
+
+const { loading, error, data, execute } = withLoading((id) => {
+  return api.users.getById(id)
+})
+
+const fetchUser = (id) => {
+  execute(id)
+}
+</script>
+```
+
+### 24. TypeScript 支持（可选）
+
+虽然项目使用 JavaScript 开发，但如果需要更好的类型检查，可以逐步引入 JSDoc 类型注释：
+
+```javascript
+/**
+ * @typedef {Object} User
+ * @property {number} id - 用户ID
+ * @property {string} name - 用户名
+ * @property {string} email - 邮箱
+ * @property {number} status - 状态
+ */
+
+/**
+ * 获取用户列表
+ * @param {Object} params - 查询参数
+ * @param {string} params.keyword - 关键词
+ * @param {number} params.page - 页码
+ * @param {number} params.page_size - 每页数量
+ * @returns {Promise<{list: User[], total: number, page: number, page_size: number}>}
+ */
+export async function getUsers(params) {
+  return await request.get('/admin/users', { params })
+}
+
+/**
+ * 创建用户
+ * @param {Object} data - 用户数据
+ * @param {string} data.name - 用户名
+ * @param {string} data.email - 邮箱
+ * @param {string} data.password - 密码
+ * @returns {Promise<User>}
+ */
+export async function createUser(data) {
+  return await request.post('/admin/users', data)
+}
+```
+
+### 25. 无障碍设计 (Accessibility)
+
+```vue
+<!-- 使用语义化标签 -->
+<template>
+  <nav aria-label="主导航">
+    <ul>
+      <li><a href="/home" aria-label="首页">首页</a></li>
+      <li><a href="/users" aria-label="用户管理">用户管理</a></li>
+    </ul>
+  </nav>
+  
+  <!-- 表单标签关联 -->
+  <form @submit="handleSubmit">
+    <label for="username">用户名</label>
+    <input 
+      id="username" 
+      v-model="formData.username"
+      aria-label="用户名输入框"
+      aria-required="true"
+    />
+    
+    <!-- 按钮添加描述 -->
+    <button 
+      type="submit" 
+      aria-label="提交表单"
+      :disabled="isSubmitting"
+    >
+      {{ isSubmitting ? '提交中...' : '提交' }}
+    </button>
+  </form>
+  
+  <!-- 图片添加 alt 属性 -->
+  <img 
+    :src="imageUrl" 
+    :alt="imageAlt || '图片'"
+  />
+  
+  <!-- 使用 ARIA 属性增强可访问性 -->
+  <div
+    role="alert"
+    aria-live="polite"
+    v-if="message"
+  >
+    {{ message }}
+  </div>
+</template>
+```
+
+### 26. 响应式设计
+
+```vue
+<template>
+  <div class="responsive-container">
+    <!-- 使用 Grid 布局 -->
+    <div class="grid-container">
+      <div class="grid-item">内容1</div>
+      <div class="grid-item">内容2</div>
+      <div class="grid-item">内容3</div>
+    </div>
+    
+    <!-- 使用 Flex 布局 -->
+    <div class="flex-container">
+      <div class="flex-item">左侧</div>
+      <div class="flex-item">中间</div>
+      <div class="flex-item">右侧</div>
+    </div>
+  </div>
+</template>
+
+<style scoped lang="scss">
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  
+  // 响应式：小屏幕时单列
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+  }
+  
+  // 中等屏幕时两列
+  @media (min-width: 769px) and (max-width: 1024px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.flex-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  
+  .flex-item {
+    flex: 1 1 300px; // 基础宽度 300px，可伸缩
+    
+    @media (max-width: 768px) {
+      flex: 1 1 100%; // 小屏幕时占满一行
+    }
+  }
+}
+
+// 使用 CSS 变量实现主题切换
+.responsive-container {
+  --primary-color: #1890ff;
+  --text-color: #333;
+  --background-color: #fff;
+  
+  // 暗色主题
+  &.dark-theme {
+    --primary-color: #177ddc;
+    --text-color: #fff;
+    --background-color: #141414;
+  }
+  
+  background-color: var(--background-color);
+  color: var(--text-color);
+}
+</style>
+```
+
 ### 18. 代码质量
 
 - 遵循 Vue 3 官方风格指南
@@ -1514,9 +2602,241 @@ npm run lint
 
 ### 19. 性能优化
 
+#### 基础优化
+
 - 合理使用 `v-if` 和 `v-show`
 - 列表渲染必须设置 `key`
 - 大列表使用虚拟滚动
 - 图片懒加载
 - 路由懒加载
 - 组件按需引入（除图标外）
+
+#### v-if vs v-show 选择
+
+```vue
+<!-- v-if: 适合条件很少改变的场景，有更高的初始渲染开销 -->
+<div v-if="showDetail">
+  <DetailComponent />
+</div>
+
+<!-- v-show: 适合频繁切换的场景，有更高的初始渲染开销 -->
+<div v-show="isVisible">
+  <VisibleComponent />
+</div>
+```
+
+#### 计算属性缓存
+
+```vue
+<script setup>
+import { computed, ref } from 'vue'
+
+const items = ref([1, 2, 3, 4, 5])
+
+// ✅ 使用计算属性（有缓存）
+const filteredItems = computed(() => {
+  return items.value.filter(item => item > 2)
+})
+
+// ❌ 避免在模板中使用方法（每次都会重新计算）
+function filterItems() {
+  return items.value.filter(item => item > 2)
+}
+</script>
+```
+
+#### 防抖与节流
+
+```javascript
+// utils/performance.js
+export function debounce(func, wait) {
+  let timeout
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout)
+      func(...args)
+    }
+    clearTimeout(timeout)
+    timeout = setTimeout(later, wait)
+  }
+}
+
+export function throttle(func, limit) {
+  let inThrottle
+  return function(...args) {
+    if (!inThrottle) {
+      func.apply(this, args)
+      inThrottle = true
+      setTimeout(() => inThrottle = false, limit)
+    }
+  }
+}
+
+// 使用示例
+import { debounce } from '@/utils/performance'
+
+const handleSearch = debounce((value) => {
+  console.log('搜索:', value)
+}, 300)
+```
+
+#### 虚拟滚动（大列表优化）
+
+```vue
+<template>
+  <a-list
+    :data-source="largeList"
+    :virtual-list-props="{ height: 500 }"
+  >
+    <template #renderItem="{ item }">
+      <a-list-item>{{ item.name }}</a-list-item>
+    </template>
+  </a-list>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+
+const largeList = ref(
+  Array.from({ length: 10000 }, (_, index) => ({
+    id: index,
+    name: `Item ${index}`
+  }))
+)
+</script>
+```
+
+#### 图片懒加载
+
+```vue
+<template>
+  <img 
+    v-lazy="imageUrl" 
+    alt="懒加载图片"
+    class="lazy-image"
+  />
+</template>
+
+<script setup>
+const imageUrl = 'https://example.com/large-image.jpg'
+</script>
+
+<style scoped>
+.lazy-image {
+  width: 100%;
+  height: 200px;
+  object-fit: cover;
+}
+</style>
+```
+
+#### 组件懒加载
+
+```javascript
+// router/index.js
+const routes = [
+  {
+    path: '/users',
+    component: () => import('@/pages/auth/users/index.vue') // 路由懒加载
+  }
+]
+
+// 组件内动态导入
+<script setup>
+const ModalComponent = defineAsyncComponent(() => 
+  import('@/components/ModalComponent.vue')
+)
+</script>
+```
+
+#### Keep Alive 缓存
+
+```vue
+<template>
+  <router-view v-slot="{ Component }">
+    <keep-alive :include="cachedViews">
+      <component :is="Component" :key="$route.path" />
+    </keep-alive>
+  </router-view>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+
+const cachedViews = ref(['UserList', 'RoleList']) // 需要缓存的组件名称
+</script>
+```
+
+#### 性能监控
+
+```javascript
+// utils/performance.js
+export function measurePerformance(name, fn) {
+  const start = performance.now()
+  const result = fn()
+  const end = performance.now()
+  console.log(`${name} 执行耗时: ${(end - start).toFixed(2)}ms`)
+  return result
+}
+
+// 使用示例
+import { measurePerformance } from '@/utils/performance'
+
+const heavyOperation = () => {
+  measurePerformance('heavyOperation', () => {
+    // 执行耗时操作
+    for (let i = 0; i < 1000000; i++) {
+      // 计算密集型任务
+    }
+  })
+}
+```
+
+### 20. 调试技巧
+
+#### Vue DevTools
+
+使用 Vue DevTools 进行组件调试：
+- 查看组件树和 Props/State
+- 时间旅行调试（Pinia）
+- 性能分析
+
+#### 控制台日志
+
+```javascript
+// 使用 console.group 组织日志
+console.group('用户操作')
+console.log('操作类型', action)
+console.log('用户数据', userData)
+console.groupEnd()
+
+// 使用 console.table 查看表格数据
+console.table(users.value)
+
+// 使用 console.time 测量性能
+console.time('API请求')
+await fetchUsers()
+console.timeEnd('API请求')
+```
+
+#### 错误边界
+
+在生产环境中记录错误信息：
+
+```javascript
+// main.js
+app.config.errorHandler = (err, instance, info) => {
+  console.error('全局错误:', err)
+  console.error('错误信息:', info)
+  
+  // 发送到错误监控系统
+  if (import.meta.env.PROD) {
+    sendErrorToMonitoring({
+      error: err.message,
+      info,
+      component: instance?.$options?.name,
+      stack: err.stack
+    })
+  }
+}
+```

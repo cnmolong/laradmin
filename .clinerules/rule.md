@@ -1018,11 +1018,13 @@ use Exception;
 class BusinessException extends Exception
 {
     protected $code;
+    protected $data;
 
-    public function __construct(string $message, int $code = 400)
+    public function __construct(string $message, int $code = 400, $data = null)
     {
         parent::__construct($message, $code);
         $this->code = $code;
+        $this->data = $data;
     }
 
     public function render()
@@ -1030,8 +1032,86 @@ class BusinessException extends Exception
         return response()->json([
             'code' => $this->code,
             'message' => $this->message,
-            'data' => null
+            'data' => $this->data
         ], $this->code);
+    }
+}
+```
+
+### 常见业务异常示例
+
+```php
+// 资源不存在异常
+class NotFoundException extends BusinessException
+{
+    public function __construct(string $resource = '资源')
+    {
+        parent::__construct($resource . '不存在', 404);
+    }
+}
+
+// 权限不足异常
+class ForbiddenException extends BusinessException
+{
+    public function __construct(string $message = '权限不足')
+    {
+        parent::__construct($message, 403);
+    }
+}
+
+// 参数验证异常
+class ValidationException extends BusinessException
+{
+    public function __construct(array $errors)
+    {
+        parent::__construct('参数验证失败', 422, $errors);
+    }
+}
+```
+
+### 异常捕获与处理
+
+在控制器中使用 try-catch 捕获异常:
+
+```php
+<?php
+
+namespace App\Http\Controllers\Auth\Admin;
+
+use App\Exceptions\NotFoundException;
+use App\Exceptions\ForbiddenException;
+
+class User extends Controller
+{
+    public function update(Request $request, int $id)
+    {
+        try {
+            $user = $this->userService->getById($id);
+            
+            if (!$user) {
+                throw new NotFoundException('用户');
+            }
+            
+            $result = $this->userService->update($id, $request->all());
+            
+            return response()->json([
+                'code' => 200,
+                'message' => '更新成功',
+                'data' => $result
+            ]);
+        } catch (NotFoundException $e) {
+            // 已捕获特定异常，直接抛出让 render 处理
+            throw $e;
+        } catch (\Exception $e) {
+            // 捕获其他未预期的异常
+            \Log::error('用户更新失败: ' . $e->getMessage(), [
+                'user_id' => $id,
+                'request' => $request->all(),
+                'trace' => $e->getTraceAsString()
+            ]);
+            
+            throw new BusinessException('操作失败，请稍后重试', 500);
+        }
     }
 }
 ```
@@ -1058,6 +1138,126 @@ php artisan module:test PostTest Blog
 php artisan test
 ```
 
+### 测试示例
+
+#### 控制器测试
+
+```php
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Auth\User;
+use Tests\TestCase;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+
+class UserTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_get_user_list()
+    {
+        $user = User::factory()->create();
+        
+        $response = $this->actingAs($user, 'api')
+            ->getJson('/admin/users');
+        
+        $response->assertStatus(200)
+            ->assertJsonStructure([
+                'code',
+                'message',
+                'data' => [
+                    'list',
+                    'total',
+                    'page',
+                    'page_size'
+                ]
+            ]);
+    }
+
+    public function test_create_user()
+    {
+        $admin = User::factory()->create(['is_admin' => true]);
+        
+        $userData = [
+            'name' => '测试用户',
+            'email' => 'test@example.com',
+            'password' => 'password123'
+        ];
+        
+        $response = $this->actingAs($admin, 'api')
+            ->postJson('/admin/users', $userData);
+        
+        $response->assertStatus(200)
+            ->assertJson([
+                'code' => 200,
+                'message' => '创建成功'
+            ]);
+            
+        $this->assertDatabaseHas('auth_users', [
+            'email' => 'test@example.com'
+        ]);
+    }
+}
+```
+
+#### 服务层测试
+
+```php
+<?php
+
+namespace Tests\Unit;
+
+use Tests\TestCase;
+use App\Models\Auth\User;
+use App\Services\Auth\UserService;
+
+class UserServiceTest extends TestCase
+{
+    private $userService;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->userService = app(UserService::class);
+    }
+
+    public function test_create_user()
+    {
+        $data = [
+            'name' => '测试用户',
+            'email' => 'test@example.com',
+            'password' => 'password123'
+        ];
+        
+        $user = $this->userService->create($data);
+        
+        $this->assertInstanceOf(User::class, $user);
+        $this->assertEquals('测试用户', $user->name);
+        $this->assertEquals('test@example.com', $user->email);
+        $this->assertNotNull($user->password);
+    }
+
+    public function test_get_user_by_id()
+    {
+        $user = User::factory()->create();
+        
+        $foundUser = $this->userService->getById($user->id);
+        
+        $this->assertNotNull($foundUser);
+        $this->assertEquals($user->id, $foundUser->id);
+    }
+}
+```
+
+### 测试最佳实践
+
+1. **使用测试工厂**：使用 Model Factory 生成测试数据
+2. **独立性**：每个测试用例应该独立运行，不依赖其他测试
+3. **覆盖率**：确保核心业务逻辑有足够的测试覆盖
+4. **边界测试**：测试正常情况和异常情况
+5. **使用 RefreshDatabase**：测试后自动清理数据库
+
 ## 部署注意事项
 
 1. 生产环境关闭调试模式: `APP_ENV=production`, `APP_DEBUG=false`
@@ -1066,6 +1266,667 @@ php artisan test
 4. 配置日志轮转
 5. 设置适当的超时时间
 6. 确保所有模块的迁移都已执行
+
+## 常见问题解决方案
+
+### 1. 数据库连接问题
+
+**问题**: SQLSTATE[HY000] [2002] Connection refused
+
+**解决方案**:
+```bash
+# 检查 MySQL 服务状态
+systemctl status mysql
+
+# 启动 MySQL 服务
+systemctl start mysql
+
+# 检查数据库配置
+cat .env | grep DB_
+```
+
+### 2. Redis 连接问题
+
+**问题**: Connection refused [tcp://127.0.0.1:6379]
+
+**解决方案**:
+```bash
+# 检查 Redis 服务状态
+systemctl status redis
+
+# 启动 Redis 服务
+systemctl start redis
+
+# 测试连接
+redis-cli ping
+```
+
+### 3. JWT Token 过期问题
+
+**问题**: Token has expired
+
+**解决方案**:
+```php
+// 配置 JWT 过期时间
+// config/jwt.php
+'ttl' => env('JWT_TTL', 1440), // 过期时间（分钟）
+'refresh_ttl' => env('JWT_REFRESH_TTL', 20160), // 刷新令牌过期时间（分钟）
+
+// 前端处理 Token 过期
+// 在 request.js 拦截器中处理
+axios.interceptors.response.use(
+  response => response,
+  error => {
+    if (error.response?.status === 401) {
+      // Token 过期，刷新 Token 或跳转登录
+      return refreshToken().then(newToken => {
+        // 重新发送请求
+        const config = error.config
+        config.headers.Authorization = `Bearer ${newToken}`
+        return axios(config)
+      }).catch(() => {
+        // 刷新失败，跳转登录
+        router.push('/login')
+        return Promise.reject(error)
+      })
+    }
+    return Promise.reject(error)
+  }
+)
+```
+
+### 4. Swoole 热重载问题
+
+**问题**: 代码修改后没有生效
+
+**解决方案**:
+```bash
+# 平滑重启
+php bin/laravels reload
+
+# 如果还是不行，完全重启
+php bin/laravels restart
+
+# 开发环境使用文件监控
+bin/fswatch  # Linux/Mac
+```
+
+### 5. 模块路由不生效
+
+**问题**: 创建模块后路由无法访问
+
+**解决方案**:
+```bash
+# 确保模块已启用
+php artisan module:list
+
+# 启用模块
+php artisan module:enable ModuleName
+
+# 清除路由缓存
+php artisan route:clear
+
+# 重新生成路由
+php artisan route:cache
+```
+
+### 6. 权限验证不通过
+
+**问题**: 返回 403 Forbidden
+
+**解决方案**:
+```php
+// 检查中间件配置
+// app/Http/Middleware/AdminAuthMiddleware.php
+
+// 检查权限配置
+// 确保权限节点已在数据库中创建
+// 检查用户角色和权限分配
+
+// 调试权限
+\Log::info('当前用户权限:', [
+    'user_id' => auth('admin')->id(),
+    'roles' => auth('admin')->user()->roles->pluck('name'),
+    'permissions' => auth('admin')->user()->getAllPermissions()->pluck('name')
+]);
+```
+
+### 7. CORS 跨域问题
+
+**问题**: 前端请求后端时出现跨域错误
+
+**解决方案**:
+```php
+// app/Http/Middleware/CorsMiddleware.php
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+
+class CorsMiddleware
+{
+    public function handle($request, Closure $next)
+    {
+        $response = $next($request);
+        
+        $response->headers->set('Access-Control-Allow-Origin', '*');
+        $response->headers->set('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+        $response->headers->set('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Requested-With');
+        
+        if ($request->isMethod('OPTIONS')) {
+            return response('', 200);
+        }
+        
+        return $response;
+    }
+}
+
+// 在 bootstrap/app.php 中注册中间件
+->withMiddleware(function (Middleware $middleware) {
+    $middleware->append(App\Http\Middleware\CorsMiddleware::class);
+})
+```
+
+### 8. 内存泄漏问题
+
+**问题**: Worker 进程内存持续增长
+
+**解决方案**:
+```php
+// config/laravels.php
+'swoole' => [
+    'enable_coroutine' => true,
+    'worker_num' => 4,
+    'max_request' => 5000,  // 处理 5000 个请求后重启 Worker
+    'max_request_grace' => 500,  // 优雅重启时间
+]
+
+// 避免使用静态变量累积数据
+// ❌ 错误
+static $cache = [];
+$cache[] = $data; // 会持续增长
+
+// ✅ 正确
+$cache = [];
+// 或使用 Redis 缓存
+Cache::put('key', $data, $ttl);
+```
+
+### 9. 文件上传问题
+
+**问题**: 文件上传失败或文件大小限制
+
+**解决方案**:
+```php
+// 修改 php.ini 配置
+upload_max_filesize = 10M
+post_max_size = 10M
+max_execution_time = 300
+
+// Laravel 配置
+// config/filesystems.php
+'disks' => [
+    'public' => [
+        'driver' => 'local',
+        'root' => storage_path('app/public'),
+        'url' => env('APP_URL').'/storage',
+        'visibility' => 'public',
+    ],
+]
+
+// 控制器中验证
+public function upload(Request $request)
+{
+    $request->validate([
+        'file' => 'required|file|max:10240', // 最大 10MB
+        'type' => 'required|in:image,document'
+    ]);
+    
+    $file = $request->file('file');
+    $path = $file->store('uploads', 'public');
+    
+    return response()->json([
+        'code' => 200,
+        'message' => '上传成功',
+        'data' => [
+            'url' => asset('storage/' . $path)
+        ]
+    ]);
+}
+```
+
+### 10. 队列任务执行失败
+
+**问题**: 队列任务执行失败或重复执行
+
+**解决方案**:
+```bash
+# 查看队列状态
+php artisan queue:failed
+
+# 重试失败的任务
+php artisan queue:retry all
+
+# 清空失败队列
+php artisan queue:flush
+
+# 启动队列工作进程
+php artisan queue:work --tries=3 --timeout=300
+
+# 使用 Supervisor 管理队列进程
+// /etc/supervisor/conf.d/laravel-worker.conf
+[program:laravel-worker]
+process_name=%(program_name)s_%(process_num)02d
+command=php /path-to-your-project/artisan queue:work --sleep=3 --tries=3
+autostart=true
+autorestart=true
+user=www-data
+numprocs=4
+redirect_stderr=true
+stdout_logfile=/path-to-your-project/storage/logs/worker.log
+```
+
+## 最佳实践
+
+### 1. 服务层设计
+
+```php
+<?php
+
+namespace App\Services\Auth;
+
+use App\Models\Auth\User;
+use App\Exceptions\NotFoundException;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+
+class UserService
+{
+    /**
+     * 创建用户
+     */
+    public function create(array $data): User
+    {
+        return DB::transaction(function () use ($data) {
+            $data['password'] = Hash::make($data['password']);
+            $user = User::create($data);
+            
+            // 关联角色
+            if (!empty($data['role_ids'])) {
+                $user->roles()->attach($data['role_ids']);
+            }
+            
+            return $user;
+        });
+    }
+
+    /**
+     * 获取用户列表（分页）
+     */
+    public function getList(array $params): array
+    {
+        $query = User::query();
+        
+        // 搜索条件
+        if (!empty($params['keyword'])) {
+            $query->where(function ($q) use ($params) {
+                $q->where('name', 'like', '%' . $params['keyword'] . '%')
+                  ->orWhere('email', 'like', '%' . $params['keyword'] . '%');
+            });
+        }
+        
+        // 角色筛选
+        if (!empty($params['role_id'])) {
+            $query->whereHas('roles', function ($q) use ($params) {
+                $q->where('id', $params['role_id']);
+            });
+        }
+        
+        // 排序
+        $query->orderBy('created_at', 'desc');
+        
+        // 分页
+        $page = $params['page'] ?? 1;
+        $pageSize = $params['page_size'] ?? 20;
+        
+        $result = $query->paginate($pageSize, ['*'], 'page', $page);
+        
+        return [
+            'list' => $result->items(),
+            'total' => $result->total(),
+            'page' => $page,
+            'page_size' => $pageSize
+        ];
+    }
+
+    /**
+     * 更新用户
+     */
+    public function update(int $id, array $data): User
+    {
+        $user = $this->getById($id);
+        
+        if (!$user) {
+            throw new NotFoundException('用户');
+        }
+        
+        DB::transaction(function () use ($user, $data) {
+            // 更新密码
+            if (!empty($data['password'])) {
+                $data['password'] = Hash::make($data['password']);
+            } else {
+                unset($data['password']);
+            }
+            
+            $user->update($data);
+            
+            // 更新角色
+            if (isset($data['role_ids'])) {
+                $user->roles()->sync($data['role_ids']);
+            }
+        });
+        
+        return $user->fresh();
+    }
+
+    /**
+     * 删除用户
+     */
+    public function delete(int $id): bool
+    {
+        $user = $this->getById($id);
+        
+        if (!$user) {
+            throw new NotFoundException('用户');
+        }
+        
+        return $user->delete();
+    }
+
+    /**
+     * 根据 ID 获取用户
+     */
+    public function getById(int $id): ?User
+    {
+        return User::with(['roles', 'roles.permissions'])->find($id);
+    }
+}
+```
+
+### 2. 控制器最佳实践
+
+```php
+<?php
+
+namespace App\Http\Controllers\Auth\Admin;
+
+use Illuminate\Http\Request;
+use App\Services\Auth\UserService;
+use App\Exceptions\NotFoundException;
+
+class User extends Controller
+{
+    protected $userService;
+
+    public function __construct(UserService $userService)
+    {
+        $this->userService = $userService;
+    }
+
+    /**
+     * 获取用户列表
+     */
+    public function index(Request $request)
+    {
+        $result = $this->userService->getList($request->all());
+        
+        return response()->json([
+            'code' => 200,
+            'message' => 'success',
+            'data' => $result
+        ]);
+    }
+
+    /**
+     * 创建用户
+     */
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'name' => 'required|string|max:50',
+            'email' => 'required|email|unique:auth_users,email',
+            'password' => 'required|string|min:6',
+            'role_ids' => 'array',
+            'role_ids.*' => 'exists:auth_roles,id'
+        ]);
+        
+        $user = $this->userService->create($validated);
+        
+        return response()->json([
+            'code' => 200,
+            'message' => '创建成功',
+            'data' => $user
+        ]);
+    }
+
+    /**
+     * 获取用户详情
+     */
+    public function show(int $id)
+    {
+        $user = $this->userService->getById($id);
+        
+        if (!$user) {
+            throw new NotFoundException('用户');
+        }
+        
+        return response()->json([
+            'code' => 200,
+            'message' => 'success',
+            'data' => $user
+        ]);
+    }
+
+    /**
+     * 更新用户
+     */
+    public function update(Request $request, int $id)
+    {
+        $validated = $request->validate([
+            'name' => 'sometimes|string|max:50',
+            'email' => 'sometimes|email|unique:auth_users,email,' . $id,
+            'password' => 'sometimes|string|min:6',
+            'role_ids' => 'array',
+            'role_ids.*' => 'exists:auth_roles,id'
+        ]);
+        
+        $user = $this->userService->update($id, $validated);
+        
+        return response()->json([
+            'code' => 200,
+            'message' => '更新成功',
+            'data' => $user
+        ]);
+    }
+
+    /**
+     * 删除用户
+     */
+    public function destroy(int $id)
+    {
+        $this->userService->delete($id);
+        
+        return response()->json([
+            'code' => 200,
+            'message' => '删除成功',
+            'data' => null
+        ]);
+    }
+}
+```
+
+### 3. 数据库优化建议
+
+```php
+// 使用索引
+Schema::table('auth_users', function (Blueprint $table) {
+    $table->index('email');  // 单列索引
+    $table->index(['status', 'created_at']);  // 复合索引
+});
+
+// 使用 Eager Loading 避免 N+1 查询
+// ❌ 错误：会产生 N+1 查询
+$users = User::all();
+foreach ($users as $user) {
+    echo $user->role->name;
+}
+
+// ✅ 正确：使用预加载
+$users = User::with('role')->get();
+foreach ($users as $user) {
+    echo $user->role->name;
+}
+
+// 使用查询构建器优化
+// ❌ 错误：获取所有数据后过滤
+$users = User::all()->filter(function ($user) {
+    return $user->status === 1;
+});
+
+// ✅ 正确：在数据库层面过滤
+$users = User::where('status', 1)->get();
+
+// 使用分页
+$users = User::paginate(20);
+
+// 使用缓存
+use Illuminate\Support\Facades\Cache;
+
+$users = Cache::remember('users.list', 60, function () {
+    return User::with('roles')->get();
+});
+```
+
+### 4. 日志记录规范
+
+```php
+// 使用不同级别的日志
+\Log::debug('调试信息', ['data' => $data]);
+\Log::info('操作日志', ['user_id' => $userId, 'action' => 'create']);
+\Log::warning('警告信息', ['error' => $error]);
+\Log::error('错误信息', ['exception' => $e->getMessage()]);
+
+// 日志通道配置
+// config/logging.php
+'channels' => [
+    'daily' => [
+        'driver' => 'daily',
+        'path' => storage_path('logs/laravel.log'),
+        'level' => 'debug',
+        'days' => 14,
+    ],
+    
+    // 操作日志单独记录
+    'operation' => [
+        'driver' => 'daily',
+        'path' => storage_path('logs/operation.log'),
+        'level' => 'info',
+        'days' => 30,
+    ],
+]
+
+// 使用指定通道记录
+\Log::channel('operation')->info('用户登录', ['user_id' => $userId]);
+```
+
+### 5. 代码审查要点
+
+#### 安全性检查
+
+- [ ] SQL 注入防护：使用参数绑定
+- [ ] XSS 防护：输出时转义
+- [ ] CSRF 防护：表单添加 CSRF token
+- [ ] 文件上传：验证文件类型和大小
+- [ ] 敏感数据：加密存储
+- [ ] 权限验证：所有接口都需要权限验证
+
+#### 性能检查
+
+- [ ] 避免使用 `select(*)`，只查询需要的字段
+- [ ] 使用索引优化查询
+- [ ] 使用缓存减少数据库查询
+- [ ] 使用 Eager Loading 避免 N+1 查询
+- [ ] 大数据量使用分页
+
+#### 代码质量检查
+
+- [ ] 方法职责单一
+- [ ] 命名规范清晰
+- [ ] 注释完整
+- [ ] 错误处理完善
+- [ ] 代码复用性好
+
+### 6. 监控和告警
+
+#### 性能监控
+
+```php
+// 记录请求耗时
+$startTime = microtime(true);
+
+// 执行业务逻辑...
+
+$endTime = microtime(true);
+$duration = ($endTime - $startTime) * 1000; // 毫秒
+
+if ($duration > 1000) {
+    \Log::warning('慢查询告警', [
+        'action' => $action,
+        'duration' => $duration,
+        'params' => $params
+    ]);
+}
+
+// 使用 Laravel Telescope
+// telescope 配置
+// config/telescope.php
+'watchers' => [
+    Watchers\RequestWatcher::class => true,
+    Watchers\QueryWatcher::class => true,
+    Watchers\JobWatcher::class => true,
+]
+```
+
+#### 异常告警
+
+```php
+// app/Exceptions/Handler.php
+public function report(Throwable $exception)
+{
+    // 生产环境发送告警
+    if ($this->shouldReport($exception) && app()->environment('production')) {
+        $this->sendAlert($exception);
+    }
+    
+    parent::report($exception);
+}
+
+private function sendAlert($exception)
+{
+    // 发送到邮件、钉钉、企业微信等
+    $message = sprintf(
+        "错误类型: %s\n错误信息: %s\n文件: %s:%d\n",
+        get_class($exception),
+        $exception->getMessage(),
+        $exception->getFile(),
+        $exception->getLine()
+    );
+    
+    // 发送告警
+    // Mail::raw($message, ...);
+}
+```
 
 ## 安全规范
 
