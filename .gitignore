@@ -24,3 +24,9 @@ Homestead.yaml
 Thumbs.db
 *lock*
 /storage/*laravels*
+
+# Documentation
+/docs
+
+# Development rules
+/.clinerules
