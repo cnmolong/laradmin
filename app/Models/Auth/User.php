@@ -3,11 +3,12 @@
 namespace App\Models\Auth;
 
 use App\Traits\ModelTrait;
-use Illuminate\Database\Eloquent\Model;
+use App\Services\Auth\PermissionCacheService;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Cache;
 use Tymon\JWTAuth\Contracts\JWTSubject;
 
 class User extends Authenticatable implements JWTSubject
@@ -40,79 +41,120 @@ class User extends Authenticatable implements JWTSubject
         'last_login_at' => 'datetime',
     ];
 
-    /**
-     * 关联部门
-     */
+    protected $with = ['roles.permissions'];
+
+    protected $permissionCodes = null;
+
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class, 'department_id');
     }
 
-    /**
-     * 关联角色
-     */
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(Role::class, 'auth_user_role', 'user_id', 'role_id')
             ->withTimestamps();
     }
 
-    /**
-     * 获取用户的所有权限
-     */
     public function permissions()
     {
         return $this->roles()->with('permissions');
     }
 
-    /**
-     * 检查用户是否有指定权限
-     */
     public function hasPermission(string $permissionCode): bool
     {
-        foreach ($this->roles as $role) {
-            foreach ($role->permissions as $permission) {
-                if ($permission->name === $permissionCode) {
-                    return true;
-                }
+        if ($this->permissionCodes === null) {
+            $this->permissionCodes = $this->getPermissionCodes();
+        }
+
+        return in_array($permissionCode, $this->permissionCodes);
+    }
+
+    public function hasAnyPermission(array $permissionCodes): bool
+    {
+        foreach ($permissionCodes as $code) {
+            if ($this->hasPermission($code)) {
+                return true;
             }
         }
         return false;
     }
 
-    /**
-     * 检查用户是否有指定角色
-     */
+    public function hasAllPermissions(array $permissionCodes): bool
+    {
+        foreach ($permissionCodes as $code) {
+            if (!$this->hasPermission($code)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public function getPermissionCodes(): array
+    {
+        $cacheKey = "user:{$this->id}:permission_codes";
+        
+        return Cache::remember($cacheKey, now()->addMinutes(60), function () {
+            $codes = [];
+            foreach ($this->roles as $role) {
+                foreach ($role->permissions as $permission) {
+                    $codes[] = $permission->name;
+                }
+            }
+            return array_unique($codes);
+        });
+    }
+
     public function hasRole(string $roleCode): bool
     {
         return $this->roles()->where('code', $roleCode)->exists();
     }
 
-    /**
-     * 判断用户是否为超级管理员
-     */
+    public function hasAnyRole(array $roleCodes): bool
+    {
+        return $this->roles()->whereIn('code', $roleCodes)->exists();
+    }
+
     public function isSuperAdmin(): bool
     {
         return $this->hasRole('super_admin');
     }
 
-    /**
-     * 获取 JWT 标识符
-     *
-     * @return mixed
-     */
+    public function isActive(): bool
+    {
+        return $this->status === 1;
+    }
+
+    public function clearPermissionCache(): void
+    {
+        Cache::forget("user:{$this->id}:permission_codes");
+        Cache::forget("user:{$this->id}:permissions");
+        Cache::forget("user:{$this->id}:menu_tree");
+        $this->permissionCodes = null;
+    }
+
     public function getJWTIdentifier()
     {
         return $this->getKey();
     }
 
-    /**
-     * 获取 JWT 自定义声明
-     *
-     * @return array
-     */
     public function getJWTCustomClaims()
     {
         return [];
+    }
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::updated(function ($user) {
+            if ($user->isDirty(['status'])) {
+                $user->clearPermissionCache();
+            }
+        });
+
+        static::deleted(function ($user) {
+            $user->clearPermissionCache();
+        });
     }
 }

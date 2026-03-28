@@ -2,20 +2,16 @@
 
 use Illuminate\Support\Facades\Route;
 
-// 公开路由（不需要认证）
-Route::post('/auth/login', [\App\Http\Controllers\Auth\Admin\Auth::class, 'login']);
+Route::post('/auth/login', [\App\Http\Controllers\Auth\Admin\Auth::class, 'login'])
+    ->middleware('rate.limit:login');
 
-// 需要认证的路由
 Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
-    // Auth 模块
     Route::prefix('auth')->group(function () {
-        // 认证相关
         Route::post('/logout', [\App\Http\Controllers\Auth\Admin\Auth::class, 'logout']);
         Route::post('/refresh', [\App\Http\Controllers\Auth\Admin\Auth::class, 'refresh']);
         Route::get('/me', [\App\Http\Controllers\Auth\Admin\Auth::class, 'me']);
         Route::post('/change-password', [\App\Http\Controllers\Auth\Admin\Auth::class, 'changePassword']);
 
-        // 用户管理
         Route::prefix('user')->group(function () {
             Route::get('/', [\App\Http\Controllers\Auth\Admin\User::class, 'index']);
             Route::get('/{id}', [\App\Http\Controllers\Auth\Admin\User::class, 'show']);
@@ -31,7 +27,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::get('/download-template', [\App\Http\Controllers\Auth\Admin\User::class, 'downloadTemplate']);
         });
 
-        // 角色管理
         Route::prefix('role')->group(function () {
             Route::get('/', [\App\Http\Controllers\Auth\Admin\Role::class, 'index']);
             Route::get('/all', [\App\Http\Controllers\Auth\Admin\Role::class, 'getAll']);
@@ -47,7 +42,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/batch-copy', [\App\Http\Controllers\Auth\Admin\Role::class, 'batchCopy']);
         });
 
-        // 权限管理
         Route::prefix('permission')->group(function () {
             Route::get('/', [\App\Http\Controllers\Auth\Admin\Permission::class, 'index']);
             Route::get('/tree', [\App\Http\Controllers\Auth\Admin\Permission::class, 'tree']);
@@ -60,7 +54,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/batch-status', [\App\Http\Controllers\Auth\Admin\Permission::class, 'batchUpdateStatus']);
         });
 
-        // 部门管理
         Route::prefix('department')->group(function () {
             Route::get('/', [\App\Http\Controllers\Auth\Admin\Department::class, 'index']);
             Route::get('/tree', [\App\Http\Controllers\Auth\Admin\Department::class, 'tree']);
@@ -76,7 +69,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::get('/download-template', [\App\Http\Controllers\Auth\Admin\Department::class, 'downloadTemplate']);
         });
 
-        // 在线用户管理
         Route::prefix('online-user')->group(function () {
             Route::get('/count', [\App\Http\Controllers\Auth\Admin\User::class, 'getOnlineCount']);
             Route::get('/', [\App\Http\Controllers\Auth\Admin\User::class, 'getOnlineUsers']);
@@ -86,9 +78,7 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
         });
     });
 
-    // 系统管理模块
     Route::prefix('system')->group(function () {
-        // 系统配置管理
         Route::prefix('setting')->group(function () {
             Route::get('/', [\App\Http\Controllers\System\Admin\Config::class, 'index']);
             Route::get('/all', [\App\Http\Controllers\System\Admin\Config::class, 'getByGroup']);
@@ -101,7 +91,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/batch-status', [\App\Http\Controllers\System\Admin\Config::class, 'batchUpdateStatus']);
         });
 
-        // 系统操作日志
         Route::prefix('log')->group(function () {
             Route::get('/', [\App\Http\Controllers\System\Admin\Log::class, 'index']);
             Route::get('/export', [\App\Http\Controllers\System\Admin\Log::class, 'export']);
@@ -112,7 +101,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/clear', [\App\Http\Controllers\System\Admin\Log::class, 'clearLogs']);
         });
 
-        // 数据字典管理
         Route::prefix('dictionary')->group(function () {
             Route::get('/', [\App\Http\Controllers\System\Admin\Dictionary::class, 'index']);
             Route::get('/all', [\App\Http\Controllers\System\Admin\Dictionary::class, 'all']);
@@ -124,7 +112,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/batch-status', [\App\Http\Controllers\System\Admin\Dictionary::class, 'batchUpdateStatus']);
         });
 
-        // 数据字典项管理
         Route::prefix('dictionary-item')->group(function () {
             Route::get('/', [\App\Http\Controllers\System\Admin\Dictionary::class, 'getItemsList']);
             Route::get('/all', [\App\Http\Controllers\System\Admin\Dictionary::class, 'getAllItems']);
@@ -135,7 +122,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/batch-status', [\App\Http\Controllers\System\Admin\Dictionary::class, 'batchUpdateItemsStatus']);
         });
 
-        // 任务管理
         Route::prefix('task')->group(function () {
             Route::get('/', [\App\Http\Controllers\System\Admin\Task::class, 'index']);
             Route::get('/all', [\App\Http\Controllers\System\Admin\Task::class, 'all']);
@@ -149,7 +135,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/{id}/run', [\App\Http\Controllers\System\Admin\Task::class, 'run']);
         });
 
-        // 城市数据管理
         Route::prefix('city')->group(function () {
             Route::get('/', [\App\Http\Controllers\System\Admin\City::class, 'index']);
             Route::get('/tree', [\App\Http\Controllers\System\Admin\City::class, 'tree']);
@@ -165,7 +150,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/batch-status', [\App\Http\Controllers\System\Admin\City::class, 'batchUpdateStatus']);
         });
 
-        // 文件上传管理
         Route::prefix('upload')->group(function () {
             Route::post('/', [\App\Http\Controllers\System\Admin\Upload::class, 'upload']);
             Route::post('/multiple', [\App\Http\Controllers\System\Admin\Upload::class, 'uploadMultiple']);
@@ -174,7 +158,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
             Route::post('/batch-delete', [\App\Http\Controllers\System\Admin\Upload::class, 'batchDelete']);
         });
 
-        // 通知管理
         Route::prefix('notification')->group(function () {
             Route::get('/', [\App\Http\Controllers\System\Admin\Notification::class, 'index']);
             Route::get('/unread', [\App\Http\Controllers\System\Admin\Notification::class, 'unread']);
@@ -192,7 +175,6 @@ Route::middleware(['auth.check:admin', 'log.request'])->group(function () {
         });
     });
 
-    // WebSocket 管理
     Route::prefix('websocket')->group(function () {
         Route::get('/online-count', [\App\Http\Controllers\System\WebSocket::class, 'getOnlineCount']);
         Route::get('/online-users', [\App\Http\Controllers\System\WebSocket::class, 'getOnlineUsers']);
