@@ -5,6 +5,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use App\Http\Middleware\AuthCheckMiddleware;
+use App\Http\Middleware\RateLimitMiddleware;
 
 return Application::configure(basePath: dirname(__DIR__))
 	->withRouting(
@@ -23,11 +24,12 @@ return Application::configure(basePath: dirname(__DIR__))
 		$middleware->alias([
 			'auth.check' => \App\Http\Middleware\AuthCheckMiddleware::class,
 			'log.request' => \App\Http\Middleware\LogRequestMiddleware::class,
+			'rate.limit' => \App\Http\Middleware\RateLimitMiddleware::class,
 		]);
 	})
 	->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(function(Request $request, Throwable $e){
-			return $request->expectsJson();
+			return $request->expectsJson() || $request->is('api/*') || $request->is('admin/*');
 		});
 	})
 	->withEvents(discover: [
