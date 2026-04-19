@@ -1,0 +1,17 @@
+services:
+  php:
+    build: .
+    container_name: laradmin-php
+    volumes:
+      - .:/var/www/html
+      - vendor_data:/var/www/html/vendor
+    environment:
+      - LARAVELS_LISTEN_IP=0.0.0.0
+    ports:
+      - "8000:8000"
+    working_dir: /var/www/html
+    stdin_open: true
+    tty: true
+
+volumes:
+  vendor_data:
